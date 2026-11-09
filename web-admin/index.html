@@ -1,41 +1,65 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chính Sách Quyền Riêng Tư - Ứng Dụng Bảo Vệ Rừng</title>
-    <meta name="description" content="Chính sách quyền riêng tư và Điều khoản bảo mật chính thức của Ứng dụng Bảo Vệ Rừng (Package: com.baoverung.app). Tuân thủ tiêu chuẩn bảo mật Google Play Console.">
-    <meta name="keywords" content="Bảo vệ rừng, com.baoverung.app, chính sách quyền riêng tư, privacy policy, Nguyễn Bá Hưng, lâm nghiệp đại thành">
-    <meta property="og:title" content="Chính Sách Quyền Riêng Tư - Ứng Dụng Bảo Vệ Rừng">
-    <meta property="og:description" content="Chính sách quyền riêng tư và cam kết bảo vệ dữ liệu người dùng của Ứng dụng Bảo Vệ Rừng (com.baoverung.app).">
+    <title>ỨNG DỤNG BẢO VỆ RỪNG (Bảo Vệ Rừng) - Trợ Thủ Số Hóa Ngoại Tuyến Chuyên Sâu Cho Lâm Nghiệp</title>
+    <meta name="description" content="Ứng dụng Bảo Vệ Rừng (Bảo Vệ Rừng) trên Android và Web Quản trị. Đọc 15+ định dạng GIS offline, 5000+ hệ chiếu VN-2000, Camera đóng dấu thực địa, Mô hình 3D, Báo cáo Gmail, Xuất Word và Đồng bộ Drive. Tác giả: KS. Nguyễn Bá Hưng.">
+    <meta name="keywords" content="Bảo vệ rừng, com.baoverung.app, Bảo Vệ Rừng, GIS lâm nghiệp, VN-2000, bản đồ offline, Shapefile, MapInfo, DGN, AutoCAD, Nguyễn Bá Hưng, Đại Thành Lâm Đồng">
+    <meta property="og:title" content="ỨNG DỤNG BẢO VỆ RỪNG (Bảo Vệ Rừng) - Giải Pháp Thực Địa Lâm Nghiệp">
+    <meta property="og:description" content="Bản đồ GIS ngoại tuyến, Camera đóng dấu tọa độ VN-2000, Báo cáo Gmail tức thì, Xuất biên bản Word và Web Quản trị chuyên dụng.">
+    <meta property="og:image" content="logo.webp">
     <link rel="icon" type="image/webp" href="logo.webp">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome 6 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Google Fonts: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
+                        sans: ['"Be Vietnam Pro"', 'sans-serif'],
                     },
                     colors: {
-                        primary: '#10b981',
-                        accent: '#06b6d4',
+                        forest: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            300: '#86efac',
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                            950: '#052e16',
+                        }
                     }
                 }
             }
         }
     </script>
     <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+        .bg-grid {
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(16, 185, 129, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(16, 185, 129, 0.05) 1px, transparent 1px);
+        }
         .glass-panel {
             background: rgba(15, 23, 42, 0.75);
             backdrop-filter: blur(16px);
@@ -43,295 +67,1710 @@
             border: 1px solid rgba(255, 255, 255, 0.08);
         }
         .glass-card {
-            background: rgba(15, 23, 42, 0.6);
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.85) 100%);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(16, 185, 129, 0.15);
+        }
+        .text-glow {
+            text-shadow: 0 0 24px rgba(16, 185, 129, 0.45);
+        }
+        .border-glow {
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.25);
+        }
+        /* Fraction Label Typography */
+        .fraction-box {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            line-height: 1.15;
+            padding: 2px 6px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 4px;
+            border: 1px dashed rgba(52, 211, 153, 0.4);
+        }
+        .fraction-num {
+            border-bottom: 1.5px solid #34d399;
+            width: 100%;
+            text-align: center;
+            padding-bottom: 2px;
+            font-weight: 700;
+        }
+        .fraction-den {
+            padding-top: 2px;
+            width: 100%;
+            text-align: center;
+            font-size: 0.9em;
+            color: #a7f3d0;
         }
     </style>
 </head>
 <body class="bg-[#030712] text-slate-100 selection:bg-emerald-500 selection:text-slate-950">
-    <!-- Glow Background -->
+
+    <!-- Top Glow Background -->
     <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-gradient-to-b from-emerald-600/15 via-teal-700/10 to-transparent blur-3xl pointer-events-none -z-10"></div>
     <div class="fixed bottom-0 right-0 w-[600px] h-[400px] bg-emerald-900/10 blur-3xl pointer-events-none -z-10"></div>
 
-    <!-- Navigation Header: Hiển thị thanh lịch cho Google Play duyệt (các tính năng khác tạm ẩn khỏi navbar chính) -->
-    <header class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md" id="main-header">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+    
+    <!-- Navigation Header -->
+    <header class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md" id="main-header">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
             
             <!-- Logo & Brand -->
-            <a href="/" class="flex items-center gap-3 group shrink-0">
-                <div class="relative w-11 h-11 rounded-xl overflow-hidden p-0.5 bg-gradient-to-tr from-emerald-500 via-teal-400 to-emerald-300 shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform flex items-center justify-center">
+            <a href="index.html" class="flex items-center gap-3 group shrink-0">
+                <div class="relative w-11 h-11 rounded-xl overflow-hidden p-0.5 bg-gradient-to-tr from-emerald-500 via-teal-400 to-emerald-300 shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform">
                     <img src="logo.webp" alt="Logo Ứng dụng Bảo Vệ Rừng" class="w-full h-full object-cover rounded-[10px]">
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="text-base sm:text-lg font-black tracking-tight text-white uppercase group-hover:text-emerald-400 transition-colors">BẢO VỆ RỪNG</span>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Chính Thức</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Lâm nghiệp</span>
                     </div>
-                    <p class="text-[11px] text-slate-400 font-medium hidden sm:block">Chính Sách Quyền Riêng Tư (Privacy Policy)</p>
+                    <p class="text-[11px] text-slate-400 font-medium hidden sm:block">Chuyên sâu Lâm nghiệp Thực địa Ngoại tuyến</p>
                 </div>
             </a>
 
-            <!-- Action Buttons: Tải APK v1.3 & Google Play -->
-            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <!-- Nav Links (Desktop) -->
+            <nav class="hidden lg:flex items-center gap-4 xl:gap-5 font-semibold">
+                <a href="index.html" class="text-emerald-400 font-bold transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-house text-xs text-emerald-400"></i> Trang chủ</a>
+<a href="tinh-nang.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-compass text-xs text-emerald-400"></i> Tính năng</a>
+<a href="bao-cao-gmail.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-envelope-open-text text-xs text-emerald-400"></i> Báo cáo Gmail</a>
+<a href="thu-vien-anh.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-images text-xs text-emerald-400"></i> Thư viện 18 ảnh</a>
+<a href="quy-trinh.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-route text-xs text-emerald-400"></i> Quy trình</a>
+<a href="tac-gia.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-user-gear text-xs text-emerald-400"></i> Tác giả</a>
+<a href="chinh-sach-quyen-rieng-tu.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-shield-halved text-xs text-emerald-400"></i> Chính sách riêng tư</a>
+
+            </nav>
+
+            <!-- Action Buttons: Google Play, Direct APK & Web Admin -->
+            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
                 <!-- Direct APK Download Button -->
                 <a href="/BaoVeRung-v1.3.apk" 
                    title="Tải tệp cài đặt APK trực tiếp v1.3"
-                   class="relative group overflow-hidden px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-400 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5">
-                    <i class="fa-solid fa-download text-slate-950 text-sm"></i>
-                    <span>Tải APK v1.3</span>
+                   class="relative group overflow-hidden px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/50 hover:border-amber-400 text-amber-300 font-bold text-xs shadow-md hover:shadow-amber-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-download text-amber-400 text-sm"></i>
+                    <span class="hidden sm:inline">Tải APK v1.3</span>
                 </a>
-
+            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
                 <!-- Google Play Button -->
                 <a href="https://play.google.com/store/apps/details?id=com.baoverung.app" 
                    target="_blank" 
                    rel="noopener noreferrer"
-                   title="Mở Google Play Store"
+                   title="Mở Google Play Store để cài đặt ứng dụng"
                    class="relative group overflow-hidden px-2.5 sm:px-3.5 py-2 rounded-xl bg-slate-900 border border-emerald-500/50 hover:border-emerald-400 text-white font-bold text-xs shadow-md hover:shadow-emerald-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5">
                     <i class="fa-brands fa-google-play text-emerald-400 text-sm"></i>
                     <span class="hidden sm:inline">Google Play</span>
+                </a>
+
+                <!-- Web Admin Button -->
+                <a href="/quantri" 
+                   title="Mở Cổng Web Quản Trị Hệ Thống Trung Tâm" 
+                   class="relative group overflow-hidden px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/30 hover:shadow-emerald-400/50 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-server text-xs"></i>
+                    <span>Quản trị</span>
+                </a>
+
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg bg-slate-900 text-slate-300 hover:text-white" aria-label="Menu">
+                    <i class="fa-solid fa-bars text-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Menu -->
+        <div id="mobile-nav" class="hidden lg:hidden border-t border-slate-800 bg-slate-950/95 backdrop-blur-xl px-4 py-5 space-y-2">
+            <a href="index.html" class="block py-2 text-sm font-semibold text-emerald-400 font-bold bg-emerald-500/10 rounded-lg px-2"><i class="fa-solid fa-house w-5 text-emerald-400"></i> Trang chủ</a>
+<a href="tinh-nang.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-compass w-5 text-emerald-400"></i> Tính năng</a>
+<a href="bao-cao-gmail.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-envelope-open-text w-5 text-emerald-400"></i> Báo cáo Gmail</a>
+<a href="thu-vien-anh.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-images w-5 text-emerald-400"></i> Thư viện 18 ảnh</a>
+<a href="quy-trinh.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-route w-5 text-emerald-400"></i> Quy trình</a>
+<a href="tac-gia.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-user-gear w-5 text-emerald-400"></i> Tác giả</a>
+<a href="chinh-sach-quyen-rieng-tu.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-shield-halved w-5 text-emerald-400"></i> Chính sách riêng tư</a>
+
+            <div class="pt-3 border-t border-slate-800 flex flex-col gap-2">
+                <a href="https://play.google.com/store/apps/details?id=com.baoverung.app" target="_blank" rel="noopener noreferrer" class="w-full text-center py-2.5 rounded-xl bg-slate-900 border border-emerald-500 text-emerald-400 font-bold flex items-center justify-center gap-2 text-sm">
+                    <i class="fa-brands fa-google-play"></i> Tải trên Google Play (com.baoverung.app)
+                </a>
+                <a href="/quantri" class="w-full text-center py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black flex items-center justify-center gap-2 text-sm">
+                    <i class="fa-solid fa-server"></i> Mở Web Quản Trị (/quantri)
                 </a>
             </div>
         </div>
     </header>
 
-    <!-- Main Content Area -->
-    <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-24">
-        
-        <!-- Header Banner -->
-        <div class="p-8 sm:p-12 rounded-3xl glass-card border border-emerald-500/30 mb-12 relative overflow-hidden">
-            <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-4">
-                <i class="fa-solid fa-shield-halved"></i> Chính Sách Bảo Mật Chính Thức &bull; Google Play Console Compliant
-            </div>
-            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight mb-4 uppercase">
-                CHÍNH SÁCH QUYỀN RIÊNG TƯ
-            </h1>
-            <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl">
-                Văn bản cam kết minh bạch và bảo vệ tối đa dữ liệu của người dùng khi sử dụng <strong>Ứng dụng Bảo Vệ Rừng</strong> (gói ứng dụng <code>com.baoverung.app</code>). Văn bản tuân thủ toàn diện các quy chuẩn bảo mật của Google Play Console và pháp luật hiện hành.
-            </p>
-            <div class="mt-6 flex flex-wrap items-center gap-4 text-xs text-slate-400 border-t border-slate-800/80 pt-4">
-                <span><i class="fa-regular fa-calendar-check text-emerald-400"></i> Ngày cập nhật: <strong>14/08/2026</strong></span>
-                <span>&bull;</span>
-                <span><i class="fa-solid fa-code text-cyan-400"></i> Package Name: <strong>com.baoverung.app</strong></span>
-                <span>&bull;</span>
-                <span><i class="fa-solid fa-user-tie text-amber-400"></i> Tác giả: <strong>KS. Nguyễn Bá Hưng</strong></span>
-            </div>
-        </div>
 
-        <!-- Privacy Policy Content Sections -->
-        <div class="space-y-10 text-slate-300 text-sm sm:text-base leading-relaxed">
-            
-            <!-- Section 1 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">1</span>
-                    DỮ LIỆU THU THẬP VÀ QUYỀN TRUY CẬP HỆ THỐNG
-                </h2>
-                <p class="mb-4 text-slate-300">
-                    Để phục vụ trọn vẹn nghiệp vụ tuần tra bảo vệ rừng, kiểm tra hiện trường lâm nghiệp và quản trị số ngoại tuyến, ứng dụng yêu cầu người dùng cấp các quyền sau:
-                </p>
+    <!-- Main Content -->
+    <main class="pt-24 pb-20">
 
-                <div class="space-y-6">
-                    <!-- 1a. Tọa độ -->
-                    <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800">
-                        <h3 class="font-bold text-white text-base mb-2 flex items-center gap-2">
-                            <i class="fa-solid fa-location-crosshairs text-emerald-400"></i>
-                            a. Thông tin Tọa độ & Vị trí (Location Data - Foreground & Background)
-                        </h3>
-                        <ul class="list-disc list-inside space-y-1.5 text-slate-300 text-xs sm:text-sm pl-2">
-                            <li><strong>Quyền truy cập:</strong> Quyền vị trí chính xác (GPS độ chính xác cao) ở cả chế độ ứng dụng đang mở (Foreground) và chạy nền (Background Service).</li>
-                            <li><strong>Mục đích sử dụng:</strong>
-                                <ul class="list-circle list-inside pl-5 mt-1 space-y-1 text-slate-400">
-                                    <li>Định vị thời gian thực trên ảnh vệ tinh ngoại tuyến và các lớp bản đồ chuyên ngành (Shapefile, TAB, MIF, DGN, AutoCAD, MBTiles...).</li>
-                                    <li>Tự động ghi vệt tuần tra rừng (Tracklog / GPX) liên tục ngay cả khi tắt màn hình, khóa phím hoặc để máy trong túi đi rừng.</li>
-                                    <li>Đóng dấu tọa độ VN-2000 (kinh độ, vĩ độ, độ cao, độ chính xác) trực tiếp lên ảnh chụp hiện trường để phục vụ làm bằng chứng pháp lý.</li>
-                                    <li>Tính toán cự ly hành trình, vận tốc di chuyển, diện tích lô rừng tuần tra thực tế.</li>
-                                </ul>
-                            </li>
-                            <li><strong>Phạm vi chia sẻ:</strong> Dữ liệu vị trí chỉ lưu trữ nội bộ trên máy của cán bộ tuần tra và chỉ được đóng gói gửi về cơ quan chủ quản (qua email báo cáo định kỳ) theo lệnh của chính người dùng. Tuyệt đối không chia sẻ cho bên thứ ba hoặc nhà quảng cáo.</li>
-                        </ul>
-                    </div>
-
-                    <!-- 1b. Máy ảnh -->
-                    <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800">
-                        <h3 class="font-bold text-white text-base mb-2 flex items-center gap-2">
-                            <i class="fa-solid fa-camera text-cyan-400"></i>
-                            b. Máy ảnh / Camera (Camera Hardware & Storage)
-                        </h3>
-                        <ul class="list-disc list-inside space-y-1.5 text-slate-300 text-xs sm:text-sm pl-2">
-                            <li><strong>Quyền truy cập:</strong> Quyền chụp ảnh và quay phim thực địa.</li>
-                            <li><strong>Mục đích sử dụng:</strong>
-                                <ul class="list-circle list-inside pl-5 mt-1 space-y-1 text-slate-400">
-                                    <li>Chụp ảnh hiện trường các vụ phá rừng, khai thác gỗ trái phép, lấn chiếm đất lâm nghiệp, cháy rừng hoặc theo dõi diễn biến rừng.</li>
-                                    <li>Tự động đóng dấu thủy vân (watermark) chứa: Tọa độ WGS84, Tọa độ VN-2000 kinh tuyến trục địa phương, Thời gian chụp, Tên lô khoảnh tiểu khu, Tên cán bộ tuần tra.</li>
-                                </ul>
-                            </li>
-                            <li><strong>Cam kết:</strong> Ứng dụng không tự ý kích hoạt camera ngoài thao tác chụp ảnh của người dùng, không can thiệp vào các tệp ảnh cá nhân khác trong máy.</li>
-                        </ul>
-                    </div>
-
-                    <!-- 1c. Bộ nhớ -->
-                    <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800">
-                        <h3 class="font-bold text-white text-base mb-2 flex items-center gap-2">
-                            <i class="fa-solid fa-hard-drive text-amber-400"></i>
-                            c. Bộ nhớ thiết bị & Quản lý Tệp (Storage & All Files Access)
-                        </h3>
-                        <ul class="list-disc list-inside space-y-1.5 text-slate-300 text-xs sm:text-sm pl-2">
-                            <li><strong>Quyền truy cập:</strong> Đọc và ghi tệp vào bộ nhớ trong hoặc thẻ nhớ ngoài (Scoped Storage / MANAGE_EXTERNAL_STORAGE trên Android 11+).</li>
-                            <li><strong>Mục đích sử dụng:</strong>
-                                <ul class="list-circle list-inside pl-5 mt-1 space-y-1 text-slate-400">
-                                    <li>Nạp và hiển thị trực tiếp các tệp bản đồ GIS chuyên ngành lâm nghiệp có dung lượng lớn được chép từ máy tính vào điện thoại: Shapefile (.shp), MapInfo (.tab, .mif), MicroStation (.dgn v7/v8), AutoCAD (.dxf), GeoJSON, KML/KMZ, MBTiles bản đồ vệ tinh.</li>
-                                    <li>Lưu trữ cục bộ cơ sở dữ liệu khảo sát (SQLite / Realm), nhật ký vệt tuần tra và ảnh chụp đóng dấu hiện trường.</li>
-                                    <li>Kết xuất báo cáo tuần tra tự động ra tệp Word (.docx) và bảng biểu thống kê để in ấn tại hạt kiểm lâm / ban quản lý rừng.</li>
-                                </ul>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <!-- 1d. Thông báo & Dịch vụ nền -->
-                    <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800">
-                        <h3 class="font-bold text-white text-base mb-2 flex items-center gap-2">
-                            <i class="fa-solid fa-bell text-rose-400"></i>
-                            d. Dịch vụ Nền & Thông báo (Foreground Service & Notifications)
-                        </h3>
-                        <ul class="list-disc list-inside space-y-1.5 text-slate-300 text-xs sm:text-sm pl-2">
-                            <li>Duy trì thông báo đang hoạt động khi bật chế độ "Ghi nhận tuần tra rừng" để hệ điều hành Android không ngắt tiến trình GPS khi điện thoại tắt màn hình hoặc tiết kiệm pin.</li>
-                            <li>Nhắc nhở cán bộ kiểm tra tổng kết và gửi báo cáo tuần tra hằng ngày vào khung giờ 17:00 chiều sau khi kết thúc chuyến đi rừng.</li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 2 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">2</span>
-                    NGUYÊN TẮC HOẠT ĐỘNG NGOẠI TUYẾN (OFFLINE-FIRST)
-                </h2>
-                <div class="p-5 rounded-xl bg-emerald-950/20 border border-emerald-500/30 space-y-3">
-                    <p class="text-slate-200">
-                        <strong>Ứng dụng Bảo Vệ Rừng</strong> được kiến trúc theo nguyên tắc <strong>Offline-First (Ngoại tuyến tuyệt đối)</strong> nhằm đảm bảo an toàn, bảo mật thông tin và tính sẵn sàng cao nhất tại các khu vực rừng sâu hẻo lánh không có sóng di động:
-                    </p>
-                    <ul class="list-disc list-inside space-y-2 text-slate-300 text-xs sm:text-sm pl-2">
-                        <li>Toàn bộ thuật toán chuyển đổi tọa độ VN-2000, nạp và bóc tách dữ liệu GIS (Shapefile, TAB, MIF, DGN, AutoCAD), hiển thị địa hình 3D đều được tính toán trực tiếp trên CPU của điện thoại người dùng, không gửi dữ liệu qua bất kỳ máy chủ trung gian nào.</li>
-                        <li>Người dùng hoàn toàn nắm quyền sở hữu và kiểm soát 100% dữ liệu tọa độ, bản đồ, hình ảnh hiện trường được lưu trữ trên máy của mình.</li>
-                        <li>Ứng dụng không chứa mã theo dõi quảng cáo, không tích hợp SDK phân tích hành vi của bên thứ ba, không thu thập danh bạ, tin nhắn, tài khoản ngân hàng hoặc bất kỳ thông tin cá nhân nào khác của người dùng.</li>
-                    </ul>
-                </div>
-            </section>
-
-            <!-- Section 3 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">3</span>
-                    CƠ CHẾ BÁO CÁO DỮ LIỆU & BẢO MẬT ĐƯỜNG TRUYỀN
-                </h2>
-                <div class="space-y-4 text-xs sm:text-sm">
-                    <p>
-                        Khi cán bộ tuần tra ra khỏi rừng và có kết nối mạng (Wifi hoặc 4G/5G), ứng dụng cung cấp tính năng gửi báo cáo kết quả tuần tra về địa chỉ email quản trị của cơ quan chủ quản (qua giao thức SMTP an toàn hoặc gọi ứng dụng Gmail mặc định trên máy).
-                    </p>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                            <h4 class="font-bold text-white mb-1 text-emerald-400"><i class="fa-solid fa-lock text-xs"></i> Mã hóa an toàn TLS/HTTPS</h4>
-                            <p class="text-slate-400 text-xs">Mọi kết nối truyền tải báo cáo đều được mã hóa bằng giao thức HTTPS/TLS đạt tiêu chuẩn công nghiệp cao nhất, chống nghe lén và can thiệp trên đường truyền.</p>
-                        </div>
-                        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                            <h4 class="font-bold text-white mb-1 text-emerald-400"><i class="fa-solid fa-user-shield text-xs"></i> Quyền xóa và trích xuất dữ liệu</h4>
-                            <p class="text-slate-400 text-xs">Người dùng có toàn quyền xem lại, xuất khẩu (export sang GPX/KML/Word/Excel) hoặc xóa vĩnh viễn bất kỳ bản ghi tọa độ, nhật ký, ảnh chụp nào khỏi thiết bị tại mục quản lý dữ liệu trong ứng dụng.</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 4 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">4</span>
-                    CƠ CHẾ QUẢN TRỊ NỘI BỘ VÀ BẢO MẬT DỮ LIỆU
-                </h2>
-                <div class="space-y-4 text-xs sm:text-sm">
-                    <p>
-                        Dữ liệu tuần tra và quản trị tài nguyên rừng là tài liệu nghiệp vụ nội bộ của các đơn vị lâm nghiệp:
-                    </p>
-                    <ul class="list-disc list-inside space-y-1.5 text-slate-300 pl-2">
-                        <li>Hệ thống quản trị cơ sở dữ liệu chuyên ngành chỉ hoạt động trong mạng nội bộ của đơn vị hoặc được phân quyền nghiêm ngặt cho cán bộ phụ trách.</li>
-                        <li>Trang web không mở quyền truy cập công khai cho người dùng bên ngoài, tuyệt đối không thương mại hóa hay chia sẻ dữ liệu tuần tra ra cộng đồng.</li>
-                    </ul>
-                </div>
-            </section>
-
-            <!-- Section 5 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">5</span>
-                    QUYỀN RIÊNG TƯ CỦA TRẺ EM & ĐỐI TƯỢNG SỬ DỤNG
-                </h2>
-                <p class="text-slate-300 text-xs sm:text-sm">
-                    Ứng dụng Bảo Vệ Rừng là phần mềm nghiệp vụ chuyên ngành lâm nghiệp, được phát triển nhằm phục vụ cán bộ kiểm lâm, lực lượng chuyên trách bảo vệ rừng, chủ rừng và cán bộ kỹ thuật nông lâm nghiệp. Ứng dụng không hướng tới đối tượng người dùng dưới 13 tuổi và không cố ý thu thập dữ liệu cá nhân của trẻ em.
-                </p>
-            </section>
-
-            <!-- Section 6 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">6</span>
-                    CAM KẾT THAY ĐỔI & CẬP NHẬT CHÍNH SÁCH
-                </h2>
-                <p class="text-slate-300 text-xs sm:text-sm mb-3">
-                    Chúng tôi có thể cập nhật Chính sách quyền riêng tư này theo định kỳ để phản ánh kịp thời các thay đổi về tính năng của ứng dụng hoặc tuân thủ các quy định bảo mật mới nhất của Google Play Console và pháp luật Việt Nam.
-                </p>
-                <p class="text-slate-300 text-xs sm:text-sm">
-                    Mọi sửa đổi sẽ được công bố công khai và minh bạch ngay trên trang này tại địa chỉ: <a href="https://baoverung.vercel.app/chinh-sach-quyen-rieng-tu" class="text-emerald-400 underline font-bold">https://baoverung.vercel.app/chinh-sach-quyen-rieng-tu</a> và trên kho ứng dụng Google Play Store.
-                </p>
-            </section>
-
-            <!-- Section 7 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel border border-emerald-500/30">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">7</span>
-                    THÔNG TIN LIÊN HỆ TÁC GIẢ & HỖ TRỢ KỸ THUẬT
-                </h2>
-                <p class="mb-4 text-slate-300 text-xs sm:text-sm">
-                    Nếu bạn có bất kỳ câu hỏi, góp ý hoặc yêu cầu hỗ trợ nào liên quan đến Chính sách quyền riêng tư hoặc việc sử dụng Ứng dụng Bảo Vệ Rừng, vui lòng liên hệ với tác giả phát triển:
-                </p>
+        <!-- ================= HERO SECTION ================= -->
+        <section class="relative pt-12 pb-20 sm:pt-16 sm:pb-28 overflow-hidden bg-grid">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-                    <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
-                        <div class="text-slate-400">Tác giả phát triển:</div>
-                        <div class="text-white font-bold text-base">KS. NGUYỄN BÁ HƯNG</div>
-                        <div class="text-emerald-400 font-medium">Chuyên ngành Lâm nghiệp & Công nghệ Thông tin</div>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
-                        <div class="text-slate-400">Đơn vị công tác:</div>
-                        <div class="text-white font-bold text-base">Công ty TNHH MTV Lâm Nghiệp Đại Thành</div>
-                        <div class="text-slate-300">Tỉnh Lâm Đồng, Việt Nam</div>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
-                        <div class="text-slate-400">Điện thoại / Zalo trực tiếp:</div>
-                        <div class="text-emerald-400 font-mono font-black text-lg">
-                            <a href="tel:0983407464" class="hover:underline">0983.407.464</a>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                    
+                    <!-- Left: Hero Headline & Actions -->
+                    <div class="lg:col-span-7 space-y-6">
+                        
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-emerald-400 text-xs font-semibold backdrop-blur-md">
+                            <i class="fa-solid fa-tree text-emerald-400"></i>
+                            <span>SẢN PHẨM TỪ THỰC TIỄN RỪNG ĐẠI THÀNH - LÂM ĐỒNG</span>
                         </div>
-                        <div class="text-xs text-slate-400">Tư vấn, hỗ trợ kỹ thuật và giải đáp nghiệp vụ 24/7</div>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
-                        <div class="text-slate-400">Kênh kết nối trực tuyến:</div>
-                        <div class="flex items-center gap-2 pt-1">
-                            <a href="https://zalo.me/0983407464" target="_blank" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 transition-colors">
-                                <i class="fa-solid fa-comment-dots"></i> Zalo
+
+                        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.15]">
+                            ỨNG DỤNG <br>
+                            <span class="bg-gradient-to-r from-emerald-400 via-teal-300 to-green-400 bg-clip-text text-transparent text-glow">BẢO VỆ RỪNG</span>
+                            <span class="text-xl sm:text-2xl font-bold text-slate-300 block mt-1 tracking-normal">(Bảo Vệ Rừng - com.baoverung.app)</span>
+                        </h1>
+
+                        <p class="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
+                            Giải pháp số hóa toàn diện được thiết kế từ nhu cầu đi rừng thực tế của anh em kỹ sư, kiểm lâm và lực lượng chuyên trách. Hoạt động <strong class="text-emerald-400">100% ngoại tuyến (Offline)</strong>, không cần sóng điện thoại: Đọc 15+ định dạng GIS, định vị VN-2000 63 tỉnh, camera đóng dấu tọa độ, báo cáo dữ liệu Gmail và kết xuất hồ sơ Word ngay dưới tán rừng.
+                        </p>
+
+                        <!-- Key Quick Stats -->
+                        <div class="grid grid-cols-3 gap-3 pt-2 pb-1">
+                            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                                <div class="text-xl sm:text-2xl font-extrabold text-emerald-400 font-mono">15+</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Định dạng GIS Offline</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                                <div class="text-xl sm:text-2xl font-extrabold text-teal-400 font-mono">5000+</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Hệ quy chiếu VN-2000</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                                <div class="text-xl sm:text-2xl font-extrabold text-cyan-400 font-mono">1 Chạm</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Báo cáo Gmail & Word</div>
+                            </div>
+                        </div>
+
+                        <!-- CTA Action Buttons -->
+                        <div class="flex flex-wrap items-center gap-3.5 pt-2">
+                            <!-- Direct APK Download button -->
+                            <a href="/BaoVeRung-v1.3.apk" 
+                               class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-400 to-amber-400 text-slate-950 font-black text-sm sm:text-base shadow-xl shadow-amber-500/25 hover:shadow-amber-400/40 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2.5">
+                                <i class="fa-solid fa-download text-lg"></i>
+                                <span>Tải trực tiếp APK v1.3</span>
                             </a>
-                            <a href="https://www.facebook.com/vp.thecoin/" target="_blank" class="px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold text-xs flex items-center gap-1.5 transition-colors">
-                                <i class="fa-brands fa-facebook-f"></i> Facebook
+
+                            <!-- Direct Google Play button -->
+                            <a href="https://play.google.com/store/apps/details?id=com.baoverung.app" 
+                               target="_blank" 
+                               rel="noopener noreferrer"
+                               class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-sm sm:text-base shadow-xl shadow-emerald-500/25 hover:shadow-emerald-400/40 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-3">
+                                <i class="fa-brands fa-google-play text-lg"></i>
+                                <span>Tải ngay trên Google Play</span>
+                            </a>
+
+                            <!-- Web Admin Button -->
+                            <a href="/quantri" 
+                               target="_blank" 
+                               class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-100 border border-emerald-500/40 hover:border-emerald-400 font-bold text-sm sm:text-base shadow-lg transition-all flex items-center justify-center gap-2.5">
+                                <i class="fa-solid fa-server text-emerald-400"></i>
+                                <span>Cổng Web Quản trị</span>
+                            </a>
+
+                            <!-- Explore Gallery Button -->
+                            <a href="#gallery" 
+                               class="w-full sm:w-auto px-4 py-3.5 text-slate-400 hover:text-white font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors">
+                                <i class="fa-solid fa-image"></i>
+                                <span>Xem 18 ảnh thực địa</span>
                             </a>
                         </div>
+
+                        <!-- Author verification badge -->
+                        <div class="flex items-center gap-3 pt-3 text-xs text-slate-400">
+                            <span class="flex h-2.5 w-2.5 relative">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                            </span>
+                            <span>Tác giả: <strong>KS. Nguyễn Bá Hưng</strong> &bull; Phòng Kỹ thuật Công ty TNHH MTV ĐTPT Đại Thành</span>
+                        </div>
+
+                    </div>
+
+                    <!-- Right: Visual Hero Mockup with Real Screenshots -->
+                    <div class="lg:col-span-5 relative flex justify-center">
+                        
+                        <!-- Glow behind mockup -->
+                        <div class="absolute -inset-4 bg-gradient-to-tr from-emerald-500/20 via-teal-500/20 to-transparent blur-2xl rounded-3xl -z-10"></div>
+
+                        <!-- Phone Mockup Container -->
+                        <div class="relative w-[290px] sm:w-[320px] rounded-[40px] p-3 bg-slate-900 border-4 border-slate-700 shadow-2xl shadow-emerald-950/60">
+                            
+                            <!-- Phone Notch & Speaker -->
+                            <div class="w-32 h-4 bg-slate-950 rounded-full mx-auto mb-2 flex items-center justify-center">
+                                <div class="w-10 h-1 bg-slate-800 rounded-full"></div>
+                            </div>
+
+                            <!-- Screen: Main GIS Map -->
+                            <div class="relative rounded-[28px] overflow-hidden aspect-[9/19] bg-slate-950 cursor-pointer group"
+                                 onclick="openLightbox('giao%20dien%20man%20h%C3%ACnh.jpg', 'Giao diện thực địa', 'Giao diện bản đồ ngoại tuyến hiển thị phân số lô rừng và la bàn số')">
+                                <img src="giao%20dien%20man%20h%C3%ACnh.jpg" 
+                                     alt="Giao diện màn hình ứng dụng Bảo Vệ Rừng" 
+                                     class="w-full h-full object-cover">
+                                
+                                <!-- Floating Overlay: Coordinates & Compass -->
+                                <div class="absolute bottom-3 left-3 right-3 p-2.5 rounded-xl bg-slate-950/90 backdrop-blur-md border border-slate-700/80 text-[11px] text-slate-200 flex items-center justify-between">
+                                    <div class="flex items-center gap-1.5 font-mono text-emerald-400">
+                                        <i class="fa-solid fa-location-crosshairs text-xs"></i>
+                                        <span>VN-2000 (Lâm Đồng)</span>
+                                    </div>
+                                    <div class="font-bold text-amber-300">
+                                        <i class="fa-solid fa-compass text-xs"></i> 47° NE
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bottom Phone Bar -->
+                            <div class="w-24 h-1 bg-slate-700 rounded-full mx-auto mt-2"></div>
+                        </div>
+
+                        <!-- Floating Badge 1: Google Play -->
+                        <div class="absolute -bottom-6 -left-4 sm:-left-8 p-3.5 rounded-2xl bg-slate-900/90 border border-emerald-500/50 shadow-xl backdrop-blur-md hidden sm:flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl">
+                                <i class="fa-brands fa-google-play"></i>
+                            </div>
+                            <div>
+                                <div class="text-[11px] text-slate-400 font-medium">Phát hành chính thức</div>
+                                <a href="https://play.google.com/store/apps/details?id=com.baoverung.app" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-emerald-300 hover:underline">
+                                    com.baoverung.app <i class="fa-solid fa-up-right-from-square text-[9px]"></i>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Floating Badge 2: Gmail Report -->
+                        <div class="absolute -top-4 -right-4 sm:-right-6 p-3 rounded-2xl bg-slate-900/90 border border-amber-500/40 shadow-xl backdrop-blur-md hidden sm:flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center text-base">
+                                <i class="fa-solid fa-envelope-open-text"></i>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-medium">Báo cáo tức thì</div>
+                                <div class="text-xs font-bold text-amber-300">Gửi dữ liệu qua Gmail</div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= GOOGLE PLAY DOWNLOAD BANNER ================= -->
+        <section id="download" class="py-10 bg-slate-900/60 border-y border-slate-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-emerald-950/80 via-slate-900 to-teal-950/80 border border-emerald-500/30 flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-3xl shadow-inner">
+                            <i class="fa-brands fa-google-play"></i>
+                        </div>
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider">Cài đặt dễ dàng</span>
+                            <h2 class="text-lg sm:text-2xl font-black text-white mt-1">Tải Ứng dụng Bảo Vệ Rừng trên Cửa Hàng Google Play</h2>
+                            <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Tương thích hoàn hảo với mọi điện thoại Android từ phiên bản 8.0 trở lên. Dữ liệu gói ID: <code class="text-emerald-400 font-mono">com.baoverung.app</code></p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 w-full md:w-auto">
+                        <a href="https://play.google.com/store/apps/details?id=com.baoverung.app" 
+                           target="_blank" 
+                           rel="noopener noreferrer"
+                           class="w-full md:w-auto px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm flex items-center justify-center gap-2.5 shadow-lg shadow-emerald-500/30 hover:scale-105 active:scale-95 transition-all">
+                            <i class="fa-brands fa-google-play text-base"></i>
+                            <span>Mở link Google Play</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-xs ml-1"></i>
+                        </a>
                     </div>
                 </div>
-            </section>
+            </div>
+        </section>
 
+        <!-- ================= SPECIAL SPOTLIGHT: BÁO CÁO QUA GMAIL ================= -->
+        <section id="gmail-report" class="py-16 sm:py-24 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                    
+                    <!-- Screenshot: bao cao qua gmail.jpg -->
+                    <div class="lg:col-span-5 order-2 lg:order-1">
+                        <div class="relative rounded-3xl overflow-hidden glass-card border border-red-500/30 p-2 shadow-2xl cursor-pointer group"
+                             onclick="openLightbox('bao%20cao%20qua%20gmail.jpg', 'Báo cáo qua Gmail', 'Chức năng gửi toàn bộ dữ liệu tuần tra, ảnh đóng dấu tọa độ và file KML/GPX qua hòm thư Gmail cơ quan')">
+                            <div class="rounded-2xl overflow-hidden aspect-[9/16] max-h-[520px] bg-slate-950 mx-auto">
+                                <img src="bao%20cao%20qua%20gmail.jpg" 
+                                     alt="Báo cáo dữ liệu qua Gmail trong ứng dụng Bảo Vệ Rừng" 
+                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            </div>
+                            <div class="absolute bottom-5 left-5 right-5 p-3 rounded-xl bg-slate-950/90 backdrop-blur-md border border-slate-700/80 text-xs text-slate-200 flex items-center justify-between">
+                                <span class="font-bold text-red-400 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-envelope-circle-check"></i> bao cao qua gmail.jpg
+                                </span>
+                                <span class="text-emerald-400 text-[11px] font-mono">Bấm để phóng to &rarr;</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Details: Nghiệp vụ Báo Cáo Dữ Liệu Gmail Thực Địa -->
+                    <div class="lg:col-span-7 space-y-6 order-1 lg:order-2">
+                        
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/70 border border-red-500/40 text-red-400 text-xs font-bold">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>TÍNH NĂNG ĐẶC BIỆT MỚI BỔ SUNG</span>
+                        </div>
+
+                        <h2 class="text-2xl sm:text-4xl font-black text-white tracking-tight">
+                            Báo Cáo Dữ Liệu Khảo Sát Tức Thì <br>
+                            <span class="bg-gradient-to-r from-red-400 via-amber-300 to-emerald-400 bg-clip-text text-transparent">Trực Tiếp Qua Hòm Thư Gmail</span>
+                        </h2>
+
+                        <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                            Trước đây, anh em kiểm lâm hoặc cán bộ tuần tra sau khi kết thúc đợt kiểm tra rừng thường phải mất nhiều thời gian chờ đợi về trạm, cắm dây cáp nối máy tính, sao chép file thủ công rất dễ sót ảnh hay nhầm lẫn số liệu.
+                        </p>
+
+                        <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3">
+                            <h3 class="text-sm font-bold text-emerald-400 flex items-center gap-2">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>Giải pháp 1 chạm với Gmail trong Ứng dụng Bảo Vệ Rừng:</span>
+                            </h3>
+                            <ul class="text-xs sm:text-sm text-slate-300 space-y-2.5">
+                                <li class="flex items-start gap-2.5">
+                                    <i class="fa-solid fa-check text-emerald-400 mt-1"></i>
+                                    <span><strong>Đóng gói tự động:</strong> Tự động gom toàn bộ điểm Waypoint, vết hành trình Tracklog (file KML/GPX), bảng kê điều tra và các ảnh chụp đóng dấu hiện trường thành gói dữ liệu gọn nhẹ.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <i class="fa-solid fa-check text-emerald-400 mt-1"></i>
+                                    <span><strong>Gửi ngay khi vừa bắt được sóng:</strong> Vừa ra đến bìa rừng, đỉnh dốc hoặc trạm chốt có sóng 3G/4G/WiFi, chỉ cần ấn nút "Gửi báo cáo qua Gmail" là số liệu lập tức bay về hòm thư lãnh đạo cơ quan, phòng kỹ thuật.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5">
+                                    <i class="fa-solid fa-check text-emerald-400 mt-1"></i>
+                                    <span><strong>Chống thất lạc & có bằng chứng thời gian:</strong> Thư Gmail có tem mốc thời gian rõ ràng, người nhận có thể mở ngay file đính kèm trên Google Earth hoặc nạp vào phần mềm MapInfo/QGIS để kiểm tra tức thì.</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Highlights cards -->
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
+                                <div class="text-xs font-bold text-slate-200 flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-paperclip text-amber-400"></i> Đính kèm đa định dạng
+                                </div>
+                                <p class="text-[11px] text-slate-400">Tự động đính kèm file KML, GPX, bảng Excel và ảnh hiện trường nén tối ưu dung lượng.</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
+                                <div class="text-xs font-bold text-slate-200 flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-clock-rotate-left text-cyan-400"></i> Lưu vết nhật ký
+                                </div>
+                                <p class="text-[11px] text-slate-400">Lưu lại lịch sử các đợt đã gửi báo cáo, đảm bảo không bao giờ trùng lặp hay sót dữ liệu ca tuần tra.</p>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= 8 CORE TECHNICAL CAPABILITIES ================= -->
+        <section id="features" class="py-16 sm:py-24 bg-slate-950/60 border-t border-slate-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <div class="text-center max-w-3xl mx-auto mb-16 space-y-3">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
+                        <i class="fa-solid fa-microchip"></i>
+                        <span>CÔNG CỤ NGHỀ RỪNG NGOẠI TUYẾN</span>
+                    </div>
+                    <h2 class="text-2xl sm:text-4xl font-black text-white tracking-tight">
+                        Tính Năng Chuyên Sâu Chuẩn Xác Từng Lô Rừng
+                    </h2>
+                    <p class="text-slate-400 text-sm sm:text-base leading-relaxed">
+                        Thiết kế dành riêng cho điều kiện đi rừng khắc nghiệt nhất: pin tiết kiệm, giao diện một tay dễ bấm, không cần kết nối mạng viễn thông.
+                    </p>
+                </div>
+
+                <!-- 8 Cards Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+                    <!-- Feature 1: Đọc 15+ Định dạng GIS -->
+                    <div class="p-6 rounded-2xl glass-card border border-slate-800 hover:border-emerald-500/60 transition-all group flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-folder-tree"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white mb-2 group-hover:text-cyan-400 transition-colors">
+                                Đọc 15+ Định Dạng Bản Đồ
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Đọc trực tiếp ngoại tuyến: MapInfo (.TAB), Shapefile (.SHP), MicroStation (.DGN), AutoCAD (.DXF/.DWG), MBTiles, KML/KMZ, GeoJSON, GPX và PDF Overlay. Không cần chuyển đổi định dạng trung gian.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-cyan-400/90 font-medium flex items-center justify-between">
+                            <span>các file gis được them .jpg</span>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </div>
+                    </div>
+
+                    <!-- Feature 2: Nhãn Phân Số 2 Tầng & Sửa Font -->
+                    <div class="p-6 rounded-2xl glass-card border border-slate-800 hover:border-emerald-500/60 transition-all group flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-layer-group"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white mb-2 group-hover:text-emerald-400 transition-colors">
+                                Nhãn Phân Số & Sửa Lỗi Font
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Hiển thị nhãn 2 tầng lâm nghiệp chuẩn xác: <span class="fraction-box font-mono text-[10px]"><span class="fraction-num">Lô 1 - Khoảnh 2 - TK 150</span><span class="fraction-den">RTN (TXG) - 12.5 ha</span></span>. Giữ 100% cột thuộc tính gốc, tự động sửa lỗi phông chữ TCVN3, VNI sang Unicode dựng sẵn.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-emerald-400/90 font-medium flex items-center justify-between">
+                            <span>quan lý lơp gis.jpg</span>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </div>
+                    </div>
+
+                    <!-- Feature 3: VN-2000 & 5000+ Hệ Chiếu -->
+                    <div class="p-6 rounded-2xl glass-card border border-slate-800 hover:border-emerald-500/60 transition-all group flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-earth-americas"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white mb-2 group-hover:text-indigo-400 transition-colors">
+                                VN-2000 & 5000+ Hệ Quy Chiếu
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Tích hợp đầy đủ kinh tuyến trục 63 tỉnh thành cả nước (múi 3° và 6°). Hỗ trợ làm mịn tín hiệu vệ tinh GNSS và chuyển đổi tức thì VN-2000 sang WGS-84 để đối chiếu nhanh với máy GPS cầm tay Garmin.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-indigo-400/90 font-medium flex items-center justify-between">
+                            <span>hơn 5000 he chieu.jpg</span>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </div>
+                    </div>
+
+                    <!-- Feature 4: Địa hình 3D & Đường Đồng Mức -->
+                    <div class="p-6 rounded-2xl glass-card border border-slate-800 hover:border-emerald-500/60 transition-all group flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-mountain-sun"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white mb-2 group-hover:text-amber-400 transition-colors">
+                                Mô Hình 3D & Đường Đồng Mức
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Bản đồ 2D kết hợp mô hình không gian Google 3D Terrain, tự động vẽ đường đồng mức độ cao giúp nhận biết độ dốc, vách đứng, khe tụ thủy để lập phương án dẫn đường an toàn khi lội rừng sâu.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-amber-400/90 font-medium flex items-center justify-between">
+                            <span>che do 3d dong muc.jpg</span>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </div>
+                    </div>
+
+                    <!-- Feature 5: Camera Đóng Dấu Thực Địa -->
+                    <div class="p-6 rounded-2xl glass-card border border-slate-800 hover:border-emerald-500/60 transition-all group flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-camera-retro"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white mb-2 group-hover:text-rose-400 transition-colors">
+                                Camera Đóng Dấu Hiện Trường
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Tự động đóng dấu tọa độ VN-2000, WGS-84, hướng chụp (°), độ cao (m), thời gian, tên cán bộ, phòng ban và đơn vị lên ảnh. Tùy chọn 9:16, 3:4, 1:1 hoặc Full, làm bằng chứng pháp lý rõ ràng.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-rose-400/90 font-medium flex items-center justify-between">
+                            <span>ảnh đóng dấu.jpg</span>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </div>
+                    </div>
+
+                    <!-- Feature 6: Nhật Ký & Theo Dõi Thực Địa -->
+                    <div class="p-6 rounded-2xl glass-card border border-slate-800 hover:border-emerald-500/60 transition-all group flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-route"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white mb-2 group-hover:text-sky-400 transition-colors">
+                                Nhật Ký Tuần Tra & Sự Vụ
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Ghi nhận nhật ký tuần tra rừng hằng ngày gắn vết Tracklog ngầm nền, phân loại sự vụ vi phạm lâm luật, báo cáo tác động tự nhiên (sạt lở, cháy rừng) và điều tra động thực vật quý hiếm (IUCN, NĐ 85/2025).
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-sky-400/90 font-medium flex items-center justify-between">
+                            <span>NK tuan tra hang ngay.jpg</span>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </div>
+                    </div>
+
+                    <!-- Feature 7: Xuất Mẫu Báo Cáo Word -->
+                    <div class="p-6 rounded-2xl glass-card border border-slate-800 hover:border-emerald-500/60 transition-all group flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-400 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-file-word"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white mb-2 group-hover:text-blue-400 transition-colors">
+                                Xuất Biên Bản Word (.docx)
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Tự động tổng hợp dữ liệu khảo sát hiện trường thành tệp văn bản Word (.docx) chuẩn mẫu biên bản kiểm tra rừng, chèn sẵn ảnh đóng dấu tọa độ và bảng biểu số liệu, sẵn sàng in nộp ký duyệt.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-blue-400/90 font-medium flex items-center justify-between">
+                            <span>Mau xuat wrod bao cao.jpg</span>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </div>
+                    </div>
+
+                    <!-- Feature 8: Web Quản Trị & Đồng Bộ Drive -->
+                    <div class="p-6 rounded-2xl glass-card border border-slate-800 hover:border-emerald-500/60 transition-all group flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-xl mb-4 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-server"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white mb-2 group-hover:text-emerald-400 transition-colors">
+                                Web Quản Trị & Drive Theo Ngày
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Tự động đồng bộ lên Google Drive theo thư mục ngày <code class="text-emerald-400">YYYY-MM-DD</code> kèm tên cán bộ, quét chống trùng lặp. Kết nối Web Quản trị trung tâm (/quantri) để theo dõi toàn bộ máy cơ quan.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-emerald-400/90 font-medium flex items-center justify-between">
+                            <span>he thong quan tri bang web.jpg</span>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= GALLERY OF 18 AUTHENTIC SCREENSHOTS ================= -->
+        <section id="gallery" class="py-16 sm:py-24">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-emerald-400 text-xs font-bold mb-3">
+                            <i class="fa-solid fa-photo-film"></i>
+                            <span>THƯ VIỆN ẢNH CHỤP THỰC TẾ (18 MỤC)</span>
+                        </div>
+                        <h2 class="text-2xl sm:text-4xl font-black text-white tracking-tight">
+                            Minh Họa Toàn Diện Mọi Thao Tác Đi Rừng
+                        </h2>
+                        <p class="text-slate-400 text-xs sm:text-sm mt-1">
+                            Hình chụp màn hình thực tế từ điện thoại hiện trường và hệ thống Web Quản trị trung tâm.
+                        </p>
+                    </div>
+
+                    <!-- Category Filter Buttons -->
+                    <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                        <button class="gallery-filter-btn px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold transition-all" data-filter="all">
+                            Tất cả (18)
+                        </button>
+                        <button class="gallery-filter-btn px-3.5 py-1.5 rounded-xl glass-panel text-slate-300 hover:text-white transition-all" data-filter="gis">
+                            Bản đồ & GIS
+                        </button>
+                        <button class="gallery-filter-btn px-3.5 py-1.5 rounded-xl glass-panel text-slate-300 hover:text-white transition-all" data-filter="3d">
+                            Địa hình & 3D
+                        </button>
+                        <button class="gallery-filter-btn px-3.5 py-1.5 rounded-xl glass-panel text-slate-300 hover:text-white transition-all" data-filter="camera">
+                            Camera đóng dấu
+                        </button>
+                        <button class="gallery-filter-btn px-3.5 py-1.5 rounded-xl glass-panel text-slate-300 hover:text-white transition-all" data-filter="survey">
+                            Nhật ký tuần tra
+                        </button>
+                        <button class="gallery-filter-btn px-3.5 py-1.5 rounded-xl glass-panel text-slate-300 hover:text-white transition-all" data-filter="report">
+                            Gmail & Word
+                        </button>
+                        <button class="gallery-filter-btn px-3.5 py-1.5 rounded-xl glass-panel text-slate-300 hover:text-white transition-all" data-filter="admin">
+                            Quản trị & Cán bộ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Gallery Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5" id="gallery-container">
+                    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="admin">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('google%20play%20t%E1%BA%A3i.jpg', 'Google Play Store', 'Tải trên Google Play: Ứng dụng Bảo Vệ Rừng (Bảo Vệ Rừng) đã phát hành chính thức trên Google Play (ID: com.baoverung.app). Cài đặt trực tiếp, cập nhật tự động cho mọi dòng điện thoại Android.')">
+                <img src="google%20play%20t%E1%BA%A3i.jpg" 
+                     alt="Tải trên Google Play" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-brands fa-google-play text-emerald-400"></i>
+                    <span>Google Play Store</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Tải trên Google Play</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Ứng dụng Bảo Vệ Rừng (Bảo Vệ Rừng) đã phát hành chính thức trên Google Play (ID: com.baoverung.app). Cài đặt trực tiếp, cập nhật tự động cho mọi dòng điện thoại Android.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">google play tải.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('google%20play%20t%E1%BA%A3i.jpg', 'Google Play Store', 'Tải trên Google Play: Ứng dụng Bảo Vệ Rừng (Bảo Vệ Rừng) đã phát hành chính thức trên Google Play (ID: com.baoverung.app). Cài đặt trực tiếp, cập nhật tự động cho mọi dòng điện thoại Android.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
         </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="admin">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('m%C3%A0n%20h%C3%ACnh%20%C4%91%C4%83ng%20nh%E1%BA%ADp.jpg', 'Bảo mật & Cán bộ', 'Màn hình Đăng nhập: Đăng nhập phân quyền bảo mật theo từng cán bộ kiểm lâm và đơn vị quản lý, bảo vệ an toàn toàn bộ dữ liệu điều tra thực địa.')">
+                <img src="m%C3%A0n%20h%C3%ACnh%20%C4%91%C4%83ng%20nh%E1%BA%ADp.jpg" 
+                     alt="Màn hình Đăng nhập" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-shield-halved text-amber-400"></i>
+                    <span>Bảo mật & Cán bộ</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Màn hình Đăng nhập</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Đăng nhập phân quyền bảo mật theo từng cán bộ kiểm lâm và đơn vị quản lý, bảo vệ an toàn toàn bộ dữ liệu điều tra thực địa.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">màn hình đăng nhập.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('m%C3%A0n%20h%C3%ACnh%20%C4%91%C4%83ng%20nh%E1%BA%ADp.jpg', 'Bảo mật & Cán bộ', 'Màn hình Đăng nhập: Đăng nhập phân quyền bảo mật theo từng cán bộ kiểm lâm và đơn vị quản lý, bảo vệ an toàn toàn bộ dữ liệu điều tra thực địa.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="admin">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('Ho%20so%20dang%20nhap.jpg', 'Hồ sơ công tác', 'Hồ sơ Cán bộ & Đơn vị: Lưu trữ thông tin cán bộ tuần tra, tổ đội trút dữ liệu, phòng ban kỹ thuật và công ty chủ rừng để tự động gắn vào ảnh đóng dấu và biên bản.')">
+                <img src="Ho%20so%20dang%20nhap.jpg" 
+                     alt="Hồ sơ Cán bộ & Đơn vị" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-id-card-clip text-teal-400"></i>
+                    <span>Hồ sơ công tác</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Hồ sơ Cán bộ & Đơn vị</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Lưu trữ thông tin cán bộ tuần tra, tổ đội trút dữ liệu, phòng ban kỹ thuật và công ty chủ rừng để tự động gắn vào ảnh đóng dấu và biên bản.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">Ho so dang nhap.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('Ho%20so%20dang%20nhap.jpg', 'Hồ sơ công tác', 'Hồ sơ Cán bộ & Đơn vị: Lưu trữ thông tin cán bộ tuần tra, tổ đội trút dữ liệu, phòng ban kỹ thuật và công ty chủ rừng để tự động gắn vào ảnh đóng dấu và biên bản.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="gis">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('giao%20dien%20man%20h%C3%ACnh.jpg', 'Màn hình chính', 'Giao diện Bản đồ Ngoại tuyến: Giao diện bản đồ GIS thực địa trực quan, kết hợp la bàn số, định vị tâm tọa độ thực, thanh công cụ đo vẽ nhanh khi đang lội rừng.')">
+                <img src="giao%20dien%20man%20h%C3%ACnh.jpg" 
+                     alt="Giao diện Bản đồ Ngoại tuyến" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-map-location-dot text-emerald-400"></i>
+                    <span>Màn hình chính</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Giao diện Bản đồ Ngoại tuyến</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Giao diện bản đồ GIS thực địa trực quan, kết hợp la bàn số, định vị tâm tọa độ thực, thanh công cụ đo vẽ nhanh khi đang lội rừng.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">giao dien man hình.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('giao%20dien%20man%20h%C3%ACnh.jpg', 'Màn hình chính', 'Giao diện Bản đồ Ngoại tuyến: Giao diện bản đồ GIS thực địa trực quan, kết hợp la bàn số, định vị tâm tọa độ thực, thanh công cụ đo vẽ nhanh khi đang lội rừng.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="gis">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('c%C3%A1c%20file%20gis%20%C4%91%C6%B0%E1%BB%A3c%20them%20.jpg', 'Đa định dạng GIS', 'Nạp 15+ Lớp GIS Ngoại tuyến: Nạp trực tiếp không cần mạng Internet các định dạng Shapefile (.SHP), MapInfo (.TAB), MicroStation (.DGN), AutoCAD (.DXF/.DWG), MBTiles, KML/KMZ, GeoJSON, GPX.')">
+                <img src="c%C3%A1c%20file%20gis%20%C4%91%C6%B0%E1%BB%A3c%20them%20.jpg" 
+                     alt="Nạp 15+ Lớp GIS Ngoại tuyến" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-folder-tree text-cyan-400"></i>
+                    <span>Đa định dạng GIS</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Nạp 15+ Lớp GIS Ngoại tuyến</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Nạp trực tiếp không cần mạng Internet các định dạng Shapefile (.SHP), MapInfo (.TAB), MicroStation (.DGN), AutoCAD (.DXF/.DWG), MBTiles, KML/KMZ, GeoJSON, GPX.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">các file gis được them .jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('c%C3%A1c%20file%20gis%20%C4%91%C6%B0%E1%BB%A3c%20them%20.jpg', 'Đa định dạng GIS', 'Nạp 15+ Lớp GIS Ngoại tuyến: Nạp trực tiếp không cần mạng Internet các định dạng Shapefile (.SHP), MapInfo (.TAB), MicroStation (.DGN), AutoCAD (.DXF/.DWG), MBTiles, KML/KMZ, GeoJSON, GPX.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="gis">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('quan%20l%C3%BD%20l%C6%A1p%20gis.jpg', 'Lớp & Nhãn 2 tầng', 'Quản lý Lớp & Nhãn Phân số: Bật tắt lớp, chỉnh độ trong suốt, tra cứu thuộc tính lô rừng nguyên bản (tự sửa lỗi phông chữ TCVN3/VNI sang Unicode) và nhãn phân số 2 tầng lâm nghiệp.')">
+                <img src="quan%20l%C3%BD%20l%C6%A1p%20gis.jpg" 
+                     alt="Quản lý Lớp & Nhãn Phân số" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-layer-group text-blue-400"></i>
+                    <span>Lớp & Nhãn 2 tầng</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Quản lý Lớp & Nhãn Phân số</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Bật tắt lớp, chỉnh độ trong suốt, tra cứu thuộc tính lô rừng nguyên bản (tự sửa lỗi phông chữ TCVN3/VNI sang Unicode) và nhãn phân số 2 tầng lâm nghiệp.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">quan lý lơp gis.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('quan%20l%C3%BD%20l%C6%A1p%20gis.jpg', 'Lớp & Nhãn 2 tầng', 'Quản lý Lớp & Nhãn Phân số: Bật tắt lớp, chỉnh độ trong suốt, tra cứu thuộc tính lô rừng nguyên bản (tự sửa lỗi phông chữ TCVN3/VNI sang Unicode) và nhãn phân số 2 tầng lâm nghiệp.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="gis">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('h%C6%A1n%205000%20he%20chieu.jpg', 'VN-2000 & WGS-84', 'Hơn 5000 Hệ quy chiếu: Hệ tọa độ VN-2000 nội bộ 63 tỉnh thành cả nước (múi 3° và 6°), kinh tuyến trục địa phương chuẩn Bộ TN&MT cùng hơn 5000 hệ tọa độ thế giới.')">
+                <img src="h%C6%A1n%205000%20he%20chieu.jpg" 
+                     alt="Hơn 5000 Hệ quy chiếu" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-earth-americas text-indigo-400"></i>
+                    <span>VN-2000 & WGS-84</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Hơn 5000 Hệ quy chiếu</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Hệ tọa độ VN-2000 nội bộ 63 tỉnh thành cả nước (múi 3° và 6°), kinh tuyến trục địa phương chuẩn Bộ TN&MT cùng hơn 5000 hệ tọa độ thế giới.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">hơn 5000 he chieu.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('h%C6%A1n%205000%20he%20chieu.jpg', 'VN-2000 & WGS-84', 'Hơn 5000 Hệ quy chiếu: Hệ tọa độ VN-2000 nội bộ 63 tỉnh thành cả nước (múi 3° và 6°), kinh tuyến trục địa phương chuẩn Bộ TN&MT cùng hơn 5000 hệ tọa độ thế giới.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="gis">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('chuyen%20doi%20toa%20do.jpg', 'Công cụ trút số liệu', 'Chuyển đổi Tọa độ Tức thì: Chuyển đổi qua lại giữa tọa độ trắc địa VN-2000 (X, Y) và tọa độ vệ tinh WGS-84 (Kinh độ, Vĩ độ) ngay dưới tán rừng để đối chiếu máy GPS Garmin.')">
+                <img src="chuyen%20doi%20toa%20do.jpg" 
+                     alt="Chuyển đổi Tọa độ Tức thì" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-arrows-rotate text-purple-400"></i>
+                    <span>Công cụ trút số liệu</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Chuyển đổi Tọa độ Tức thì</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Chuyển đổi qua lại giữa tọa độ trắc địa VN-2000 (X, Y) và tọa độ vệ tinh WGS-84 (Kinh độ, Vĩ độ) ngay dưới tán rừng để đối chiếu máy GPS Garmin.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">chuyen doi toa do.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('chuyen%20doi%20toa%20do.jpg', 'Công cụ trút số liệu', 'Chuyển đổi Tọa độ Tức thì: Chuyển đổi qua lại giữa tọa độ trắc địa VN-2000 (X, Y) và tọa độ vệ tinh WGS-84 (Kinh độ, Vĩ độ) ngay dưới tán rừng để đối chiếu máy GPS Garmin.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="3d">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('duong%20dong%20muc%202d.jpg', 'Địa hình 2D', 'Đường đồng mức Địa hình 2D: Nội suy và hiển thị đường đồng mức địa hình độ phân giải cao, hỗ trợ nhận diện sống núi, yên ngựa, sườn dốc và thung lũng khi lập phương án mở tuyến.')">
+                <img src="duong%20dong%20muc%202d.jpg" 
+                     alt="Đường đồng mức Địa hình 2D" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-mountain text-emerald-400"></i>
+                    <span>Địa hình 2D</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Đường đồng mức Địa hình 2D</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Nội suy và hiển thị đường đồng mức địa hình độ phân giải cao, hỗ trợ nhận diện sống núi, yên ngựa, sườn dốc và thung lũng khi lập phương án mở tuyến.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">duong dong muc 2d.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('duong%20dong%20muc%202d.jpg', 'Địa hình 2D', 'Đường đồng mức Địa hình 2D: Nội suy và hiển thị đường đồng mức địa hình độ phân giải cao, hỗ trợ nhận diện sống núi, yên ngựa, sườn dốc và thung lũng khi lập phương án mở tuyến.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="3d">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('che%20do%203d%20dong%20muc.jpg', 'Không gian 3D', 'Mô hình 3D Terrain & Đồng mức: Góc nhìn 3D trực quan độ dốc và hiểm trở của vách núi, giúp anh em bảo vệ rừng hình dung toàn cảnh thực địa trước khi vượt đèo lội suối.')">
+                <img src="che%20do%203d%20dong%20muc.jpg" 
+                     alt="Mô hình 3D Terrain & Đồng mức" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-cube text-amber-400"></i>
+                    <span>Không gian 3D</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Mô hình 3D Terrain & Đồng mức</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Góc nhìn 3D trực quan độ dốc và hiểm trở của vách núi, giúp anh em bảo vệ rừng hình dung toàn cảnh thực địa trước khi vượt đèo lội suối.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">che do 3d dong muc.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('che%20do%203d%20dong%20muc.jpg', 'Không gian 3D', 'Mô hình 3D Terrain & Đồng mức: Góc nhìn 3D trực quan độ dốc và hiểm trở của vách núi, giúp anh em bảo vệ rừng hình dung toàn cảnh thực địa trước khi vượt đèo lội suối.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="camera">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('%E1%BA%A3nh%20%C4%91%C3%B3ng%20d%E1%BA%A5u.jpg', 'Bằng chứng pháp lý', 'Camera Thực địa Đóng dấu: Tự động đóng dấu tọa độ VN-2000, WGS-84, hướng la bàn (°), độ cao (m), ngày giờ, tên cán bộ và phòng ban/đơn vị lên ảnh chụp; hỗ trợ tỷ lệ 9:16, 3:4, 1:1, Full.')">
+                <img src="%E1%BA%A3nh%20%C4%91%C3%B3ng%20d%E1%BA%A5u.jpg" 
+                     alt="Camera Thực địa Đóng dấu" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-camera-retro text-rose-400"></i>
+                    <span>Bằng chứng pháp lý</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Camera Thực địa Đóng dấu</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Tự động đóng dấu tọa độ VN-2000, WGS-84, hướng la bàn (°), độ cao (m), ngày giờ, tên cán bộ và phòng ban/đơn vị lên ảnh chụp; hỗ trợ tỷ lệ 9:16, 3:4, 1:1, Full.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">ảnh đóng dấu.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('%E1%BA%A3nh%20%C4%91%C3%B3ng%20d%E1%BA%A5u.jpg', 'Bằng chứng pháp lý', 'Camera Thực địa Đóng dấu: Tự động đóng dấu tọa độ VN-2000, WGS-84, hướng la bàn (°), độ cao (m), ngày giờ, tên cán bộ và phòng ban/đơn vị lên ảnh chụp; hỗ trợ tỷ lệ 9:16, 3:4, 1:1, Full.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="survey">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('NK%20tuan%20tra%20hang%20ngay.jpg', 'Vết Tracklog', 'Nhật ký Tuần tra Hằng ngày: Ghi nhận nhật ký tuần tra thực tế, lưu hành trình tuyến đường đi ngầm nền (Tracklog), thống kê cự ly (km), thời gian và các điểm chốt quan sát.')">
+                <img src="NK%20tuan%20tra%20hang%20ngay.jpg" 
+                     alt="Nhật ký Tuần tra Hằng ngày" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-route text-sky-400"></i>
+                    <span>Vết Tracklog</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Nhật ký Tuần tra Hằng ngày</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Ghi nhận nhật ký tuần tra thực tế, lưu hành trình tuyến đường đi ngầm nền (Tracklog), thống kê cự ly (km), thời gian và các điểm chốt quan sát.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">NK tuan tra hang ngay.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('NK%20tuan%20tra%20hang%20ngay.jpg', 'Vết Tracklog', 'Nhật ký Tuần tra Hằng ngày: Ghi nhận nhật ký tuần tra thực tế, lưu hành trình tuyến đường đi ngầm nền (Tracklog), thống kê cự ly (km), thời gian và các điểm chốt quan sát.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="survey">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('NK%20bao%20cao%20tac%20dong%20TN.jpg', 'Thiên tai & Sự vụ', 'Báo cáo Tác động Tự nhiên: Phiếu ghi nhận sạt lở đất, cây ngã đổ chắn đường tuần tra, lũ quét, xói mòn ven suối, sâu bệnh hại rừng hoặc nguy cơ cháy rừng mùa khô.')">
+                <img src="NK%20bao%20cao%20tac%20dong%20TN.jpg" 
+                     alt="Báo cáo Tác động Tự nhiên" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-triangle-exclamation text-orange-400"></i>
+                    <span>Thiên tai & Sự vụ</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Báo cáo Tác động Tự nhiên</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Phiếu ghi nhận sạt lở đất, cây ngã đổ chắn đường tuần tra, lũ quét, xói mòn ven suối, sâu bệnh hại rừng hoặc nguy cơ cháy rừng mùa khô.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">NK bao cao tac dong TN.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('NK%20bao%20cao%20tac%20dong%20TN.jpg', 'Thiên tai & Sự vụ', 'Báo cáo Tác động Tự nhiên: Phiếu ghi nhận sạt lở đất, cây ngã đổ chắn đường tuần tra, lũ quét, xói mòn ven suối, sâu bệnh hại rừng hoặc nguy cơ cháy rừng mùa khô.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="survey">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('NK%20dong%20thuc%20vat.jpg', 'Đa dạng sinh học', 'Nhật ký Động Thực vật Rừng: Thu thập vị trí quan sát, chụp ảnh loài quý hiếm, tra cứu danh lục Sách Đỏ IUCN, Nghị định 84/2021/NĐ-CP và Nghị định 85/2025/NĐ-CP.')">
+                <img src="NK%20dong%20thuc%20vat.jpg" 
+                     alt="Nhật ký Động Thực vật Rừng" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-paw text-lime-400"></i>
+                    <span>Đa dạng sinh học</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Nhật ký Động Thực vật Rừng</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Thu thập vị trí quan sát, chụp ảnh loài quý hiếm, tra cứu danh lục Sách Đỏ IUCN, Nghị định 84/2021/NĐ-CP và Nghị định 85/2025/NĐ-CP.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">NK dong thuc vat.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('NK%20dong%20thuc%20vat.jpg', 'Đa dạng sinh học', 'Nhật ký Động Thực vật Rừng: Thu thập vị trí quan sát, chụp ảnh loài quý hiếm, tra cứu danh lục Sách Đỏ IUCN, Nghị định 84/2021/NĐ-CP và Nghị định 85/2025/NĐ-CP.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="survey">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('quan%20ly%20du%20lieu%20khao%20sat.jpg', 'Waypoint & Polygon', 'Quản lý Dữ liệu Khảo sát: Quản trị danh sách điểm mốc (Waypoint), vùng đo diện tích (Polygon ha), tuyến đường và đồng bộ tự động lên Google Drive theo thư mục ngày.')">
+                <img src="quan%20ly%20du%20lieu%20khao%20sat.jpg" 
+                     alt="Quản lý Dữ liệu Khảo sát" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-draw-polygon text-teal-400"></i>
+                    <span>Waypoint & Polygon</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Quản lý Dữ liệu Khảo sát</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Quản trị danh sách điểm mốc (Waypoint), vùng đo diện tích (Polygon ha), tuyến đường và đồng bộ tự động lên Google Drive theo thư mục ngày.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">quan ly du lieu khao sat.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('quan%20ly%20du%20lieu%20khao%20sat.jpg', 'Waypoint & Polygon', 'Quản lý Dữ liệu Khảo sát: Quản trị danh sách điểm mốc (Waypoint), vùng đo diện tích (Polygon ha), tuyến đường và đồng bộ tự động lên Google Drive theo thư mục ngày.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="report">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('bao%20cao%20qua%20gmail.jpg', 'Báo cáo Gmail', 'Báo cáo Tức thì qua Gmail: Chỉ 1 chạm gửi trọn gói dữ liệu khảo sát (tọa độ, ảnh đóng dấu, file KML/GPX, ghi chú sự vụ) qua Gmail về máy chỉ huy tại văn phòng cơ quan.')">
+                <img src="bao%20cao%20qua%20gmail.jpg" 
+                     alt="Báo cáo Tức thì qua Gmail" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-envelope-open-text text-red-400"></i>
+                    <span>Báo cáo Gmail</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Báo cáo Tức thì qua Gmail</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Chỉ 1 chạm gửi trọn gói dữ liệu khảo sát (tọa độ, ảnh đóng dấu, file KML/GPX, ghi chú sự vụ) qua Gmail về máy chỉ huy tại văn phòng cơ quan.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">bao cao qua gmail.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('bao%20cao%20qua%20gmail.jpg', 'Báo cáo Gmail', 'Báo cáo Tức thì qua Gmail: Chỉ 1 chạm gửi trọn gói dữ liệu khảo sát (tọa độ, ảnh đóng dấu, file KML/GPX, ghi chú sự vụ) qua Gmail về máy chỉ huy tại văn phòng cơ quan.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="report">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('Mau%20xuat%20wrod%20bao%20cao.jpg', 'Hồ sơ Word chuẩn', 'Xuất Biên bản Word (.docx): Kết xuất toàn bộ dữ liệu đi rừng thành file văn bản Word (.docx) chuẩn mẫu biên bản kiểm tra rừng, chèn sẵn ảnh hiện trường đóng dấu tọa độ để ký duyệt.')">
+                <img src="Mau%20xuat%20wrod%20bao%20cao.jpg" 
+                     alt="Xuất Biên bản Word (.docx)" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-file-word text-blue-500"></i>
+                    <span>Hồ sơ Word chuẩn</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Xuất Biên bản Word (.docx)</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Kết xuất toàn bộ dữ liệu đi rừng thành file văn bản Word (.docx) chuẩn mẫu biên bản kiểm tra rừng, chèn sẵn ảnh hiện trường đóng dấu tọa độ để ký duyệt.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">Mau xuat wrod bao cao.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('Mau%20xuat%20wrod%20bao%20cao.jpg', 'Hồ sơ Word chuẩn', 'Xuất Biên bản Word (.docx): Kết xuất toàn bộ dữ liệu đi rừng thành file văn bản Word (.docx) chuẩn mẫu biên bản kiểm tra rừng, chèn sẵn ảnh hiện trường đóng dấu tọa độ để ký duyệt.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+        <div class="gallery-item group relative rounded-2xl overflow-hidden glass-card border border-slate-700/60 hover:border-emerald-500/80 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/20 hover:-translate-y-1.5 flex flex-col"
+             data-category="admin">
+            <div class="relative w-full aspect-[4/3] bg-slate-950 overflow-hidden cursor-pointer"
+                 onclick="openLightbox('he%20thong%20quan%20tri%20bang%20web.jpg', 'Web Admin /quantri', 'Hệ thống Web Quản trị Trung tâm: Cổng Web Quản trị (tích hợp trực tiếp qua nút trên website - /quantri) giúp lãnh đạo, phòng kỹ thuật giám sát nhiệm vụ tuần tra trên máy tính cơ quan.')">
+                <img src="he%20thong%20quan%20tri%20bang%20web.jpg" 
+                     alt="Hệ thống Web Quản trị Trung tâm" 
+                     loading="lazy"
+                     class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent opacity-60 group-hover:opacity-40 transition-opacity"></div>
+                
+                <!-- Category Badge -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-300">
+                    <i class="fa-solid fa-server text-emerald-400"></i>
+                    <span>Web Admin /quantri</span>
+                </div>
+
+                <!-- Zoom hint -->
+                <div class="absolute top-3 right-3 z-10 w-7 h-7 rounded-full bg-slate-900/80 backdrop-blur-md flex items-center justify-center text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col justify-between bg-slate-900/80">
+                <div>
+                    <h3 class="text-sm font-bold text-white mb-1.5 group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
+                        <span>Hệ thống Web Quản trị Trung tâm</span>
+                    </h3>
+                    <p class="text-xs text-slate-300 line-clamp-3 leading-relaxed">Cổng Web Quản trị (tích hợp trực tiếp qua nút trên website - /quantri) giúp lãnh đạo, phòng kỹ thuật giám sát nhiệm vụ tuần tra trên máy tính cơ quan.</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400 font-mono truncate max-w-[170px]">he thong quan tri bang web.jpg</span>
+                    <button type="button" 
+                            onclick="openLightbox('he%20thong%20quan%20tri%20bang%20web.jpg', 'Web Admin /quantri', 'Hệ thống Web Quản trị Trung tâm: Cổng Web Quản trị (tích hợp trực tiếp qua nút trên website - /quantri) giúp lãnh đạo, phòng kỹ thuật giám sát nhiệm vụ tuần tra trên máy tính cơ quan.')"
+                            class="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+                        <span>Xem chi tiết</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= WEB ADMIN SYSTEM PREVIEW (/quantri) ================= -->
+        <section class="py-16 sm:py-24 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 border-t border-slate-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <div class="p-6 sm:p-10 rounded-3xl bg-slate-950 border border-slate-800 shadow-2xl relative overflow-hidden">
+                    
+                    <div class="flex flex-col lg:flex-row items-center justify-between gap-8 mb-8 pb-8 border-b border-slate-800">
+                        <div>
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-400 text-xs font-bold mb-2">
+                                <i class="fa-solid fa-server"></i>
+                                <span>TRUNG TÂM GIÁM SÁT & ĐIỀU HÀNH THỰC ĐỊA</span>
+                            </div>
+                            <h2 class="text-2xl sm:text-3xl font-black text-white">
+                                Cổng Web Quản Trị Hệ Thống Toàn Lâm Phần
+                            </h2>
+                            <p class="text-slate-400 text-xs sm:text-sm mt-1 max-w-2xl">
+                                Dành riêng cho lãnh đạo đơn vị, phòng kế hoạch kỹ thuật hoặc trạm trưởng theo dõi trực tiếp vị trí các tổ tuần tra, biến động rừng và tổng hợp toàn bộ báo cáo từ điện thoại cán bộ.
+                            </p>
+                        </div>
+                        
+                        <!-- Open /quantri button -->
+                        <div class="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+                            <a href="/quantri" 
+                               target="_blank" 
+                               class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-sm sm:text-base shadow-xl shadow-emerald-500/30 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2.5">
+                                <i class="fa-solid fa-server"></i>
+                                <span>Mở Web Quản trị (/quantri)</span>
+                                <i class="fa-solid fa-up-right-from-square text-xs"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Web Admin Mockup Image Container -->
+                    <div class="rounded-2xl overflow-hidden border border-slate-800 bg-slate-900 shadow-2xl relative cursor-pointer group"
+                         onclick="openLightbox('he%20thong%20quan%20tri%20bang%20web.jpg', 'Web Quản trị trung tâm', 'Bảng điều khiển Web Quản trị giám sát toàn bộ hoạt động tuần tra trên máy tính cơ quan (/quantri)')">
+                        
+                        <!-- Browser Window Header Mockup -->
+                        <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="w-3 h-3 rounded-full bg-rose-500/80"></div>
+                                <div class="w-3 h-3 rounded-full bg-amber-500/80"></div>
+                                <div class="w-3 h-3 rounded-full bg-emerald-500/80"></div>
+                                <span class="text-xs font-mono text-slate-400 ml-3 hidden sm:inline">bvr-field/web-admin//quantri &mdash; Trung Tâm Giám Sát Lâm Nghiệp</span>
+                            </div>
+                            <span class="text-[11px] text-emerald-400 font-semibold flex items-center gap-1.5">
+                                <i class="fa-solid fa-circle-dot text-[9px] animate-pulse"></i> Trực tuyến
+                            </span>
+                        </div>
+
+                        <!-- Image -->
+                        <div class="w-full aspect-[16/9] max-h-[500px] overflow-hidden bg-slate-950">
+                            <img src="he%20thong%20quan%20tri%20bang%20web.jpg" 
+                                 alt="Hệ thống quản trị bằng web" 
+                                 class="w-full h-full object-cover object-top group-hover:scale-102 transition-transform duration-500">
+                        </div>
+
+                        <!-- Hover hint -->
+                        <div class="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                            <span class="px-5 py-2.5 rounded-xl bg-slate-900/90 text-white font-bold text-xs border border-slate-700 backdrop-blur-md flex items-center gap-2">
+                                <i class="fa-solid fa-magnifying-glass-plus text-emerald-400"></i> Phóng to ảnh chụp Web Admin
+                            </span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= WORKFLOW & FIELD PROTOCOL ================= -->
+        <section id="workflow" class="py-16 sm:py-24 border-t border-slate-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <div class="text-center max-w-3xl mx-auto mb-16 space-y-3">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
+                        <i class="fa-solid fa-list-check"></i>
+                        <span>QUY TRÌNH THỰC ĐỊA CHUẨN</span>
+                    </div>
+                    <h2 class="text-2xl sm:text-4xl font-black text-white tracking-tight">
+                        Chu Trình Khép Kín Từ Hiện Trường Đến Văn Phòng
+                    </h2>
+                    <p class="text-slate-400 text-xs sm:text-sm">
+                        Được tinh chỉnh qua hàng trăm chuyến tuần tra thực tế tại các cánh rừng Tây Nguyên và Lâm Đồng.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 relative">
+                    
+                    <!-- Step 1 -->
+                    <div class="p-6 rounded-2xl glass-card border border-slate-800 relative space-y-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 font-black text-sm flex items-center justify-center font-mono">
+                            01
+                        </div>
+                        <h3 class="text-sm font-bold text-white">Chuẩn bị trước khi xuất phát</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Nạp sẵn file bản đồ quy hoạch 3 loại rừng (.TAB, .SHP, .DGN), chọn hệ chiếu VN-2000 của tỉnh, kiểm tra thông tin cán bộ và dung lượng máy.
+                        </p>
+                        <div class="text-[11px] text-slate-400 pt-2 font-mono flex items-center gap-1">
+                            <i class="fa-solid fa-file-import text-cyan-400"></i> Nạp GIS Offline
+                        </div>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div class="p-6 rounded-2xl glass-card border border-slate-800 relative space-y-3">
+                        <div class="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-400 font-black text-sm flex items-center justify-center font-mono">
+                            02
+                        </div>
+                        <h3 class="text-sm font-bold text-white">Tuần tra bám vết & Đo đạc</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Bật Tracklog ghi vết ngầm nền, sử dụng mô hình 3D và đường đồng mức để chọn sống núi an toàn; đo chu vi, diện tích các lô rừng nghi biến động.
+                        </p>
+                        <div class="text-[11px] text-slate-400 pt-2 font-mono flex items-center gap-1">
+                            <i class="fa-solid fa-route text-sky-400"></i> Tracklog & Polygon
+                        </div>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div class="p-6 rounded-2xl glass-card border border-slate-800 relative space-y-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 font-black text-sm flex items-center justify-center font-mono">
+                            03
+                        </div>
+                        <h3 class="text-sm font-bold text-white">Ghi nhận sự vụ & Chụp ảnh</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Camera tự động đóng dấu tọa độ VN-2000, hướng chụp, cao độ, tên cán bộ; lập phiếu sự vụ vi phạm, sạt lở hoặc phát hiện loài động thực vật quý hiếm.
+                        </p>
+                        <div class="text-[11px] text-slate-400 pt-2 font-mono flex items-center gap-1">
+                            <i class="fa-solid fa-camera-retro text-rose-400"></i> Đóng dấu tọa độ
+                        </div>
+                    </div>
+
+                    <!-- Step 4 -->
+                    <div class="p-6 rounded-2xl glass-card border border-slate-800 relative space-y-3">
+                        <div class="w-10 h-10 rounded-xl bg-red-500/20 text-red-400 font-black text-sm flex items-center justify-center font-mono">
+                            04
+                        </div>
+                        <h3 class="text-sm font-bold text-white">Báo cáo Gmail & Xuất Word</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Vừa ra trạm chốt có sóng: 1 chạm gửi báo cáo qua Gmail về cơ quan, đồng bộ Drive tự động theo ngày và xuất tệp Word (.docx) nghiệm thu ngay lập tức.
+                        </p>
+                        <div class="text-[11px] text-slate-400 pt-2 font-mono flex items-center gap-1">
+                            <i class="fa-solid fa-envelope-open-text text-amber-400"></i> Báo cáo Gmail & Word
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= AUTHOR & RESEARCH CORNER ================= -->
+        <section id="author" class="py-16 sm:py-24 bg-slate-950/80 border-t border-slate-800 relative">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                    
+                    <!-- Left: Author Card -->
+                    <div class="lg:col-span-5">
+                        <div class="p-6 sm:p-8 rounded-3xl glass-card border border-emerald-500/40 relative overflow-hidden shadow-2xl">
+                            
+                            <!-- Header Info -->
+                            <div class="flex items-center gap-4 mb-6">
+                                <div class="w-16 h-16 rounded-2xl overflow-hidden border-2 border-emerald-400 p-0.5 bg-slate-900 shadow-md">
+                                    <img src="logo.webp" alt="Tác giả Nguyễn Bá Hưng" class="w-full h-full object-cover rounded-[14px]">
+                                </div>
+                                <div>
+                                    <span class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">TÁC GIẢ & PHÁT TRIỂN</span>
+                                    <h3 class="text-xl font-black text-white mt-1">KS. NGUYỄN BÁ HƯNG</h3>
+                                    <p class="text-xs text-slate-300">Kỹ sư Lâm nghiệp Thực địa</p>
+                                </div>
+                            </div>
+
+                            <!-- Work Unit -->
+                            <div class="space-y-3 text-xs sm:text-sm text-slate-300 border-t border-slate-800 pt-4">
+                                <div class="flex items-start gap-2.5">
+                                    <i class="fa-solid fa-building-user text-emerald-400 mt-1"></i>
+                                    <div>
+                                        <strong>Đơn vị công tác:</strong><br>
+                                        Phòng Quản lý, Sử dụng và Phát triển rừng (Phòng Kỹ thuật) &ndash; <strong>Công ty TNHH MTV Đầu tư Phát triển Đại Thành</strong> (xã Thuận An, tỉnh Lâm Đồng).
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start gap-2.5">
+                                    <i class="fa-solid fa-compass-drafting text-teal-400 mt-1"></i>
+                                    <div>
+                                        <strong>Chuyên môn:</strong> Hoạch định phương án QLRBV, kế hoạch kỹ thuật lâm sinh, GIS chuyên ngành và ứng dụng di động bảo vệ rừng.
+                                    </div>
+                                </div>
+
+                                <div class="flex items-start gap-2.5">
+                                    <i class="fa-solid fa-phone text-amber-400 mt-1"></i>
+                                    <div>
+                                        <strong>Điện thoại / Zalo:</strong> <span class="text-white font-bold font-mono">0983.407.464</span>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-start gap-2.5">
+                                    <i class="fa-brands fa-facebook text-blue-400 mt-1"></i>
+                                    <div>
+                                        <strong>Facebook:</strong> 
+                                        <a href="https://www.facebook.com/vp.thecoin/" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline">
+                                            facebook.com/vp.thecoin <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Direct Quote -->
+                            <div class="mt-6 p-4 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs italic text-slate-300 leading-relaxed">
+                                &ldquo;Với mình, lâm nghiệp không chỉ là những chuyến đi rừng thực địa vất vả mà còn là sự kết hợp giữa quản lý tài nguyên bền vững, nghiên cứu khoa học và chuyển đổi số phục vụ trực tiếp cho anh em giữ rừng.&rdquo;
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Right: Practical Experience & 2 Research Projects -->
+                    <div class="lg:col-span-7 space-y-6">
+                        
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
+                            <i class="fa-solid fa-flask-vial"></i>
+                            <span>HOẠT ĐỘNG NGHIÊN CỨU & PHÁT TRIỂN</span>
+                        </div>
+
+                        <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                            Gắn Liền Với Nghiên Cứu Khoa Học & Cây Dược Liệu Dưới Tán Rừng
+                        </h2>
+
+                        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+                            Đã trực tiếp chủ trì và tham gia thực hiện <strong>02 đề tài nghiên cứu khoa học cấp thiết</strong> tại địa bàn tỉnh Đắk Nông (cũ), góp phần bảo tồn nguồn gen quý và mở ra hướng sinh kế lâm sản ngoài gỗ cho đồng bào:
+                        </p>
+
+                        <!-- 2 Research Projects Cards -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            
+                            <!-- Project 1 -->
+                            <div class="p-5 rounded-2xl glass-card border border-slate-800 space-y-2">
+                                <div class="flex items-center gap-2 text-amber-400 text-xs font-bold">
+                                    <i class="fa-solid fa-seedling text-sm"></i>
+                                    <span>ĐỀ TÀI KHOA HỌC 01</span>
+                                </div>
+                                <h4 class="text-sm font-bold text-white">Nghiên Cứu Cây Sâm Cau (Sâm Tiên Mao)</h4>
+                                <p class="text-xs text-slate-300 leading-relaxed">
+                                    Nghiên cứu đặc điểm sinh thái, phân bố tự nhiên và quy trình nhân giống, trồng bán tự nhiên cây Sâm cau dưới tán rừng phòng hộ nhằm phục hồi loài dược liệu quý.
+                                </p>
+                            </div>
+
+                            <!-- Project 2 -->
+                            <div class="p-5 rounded-2xl glass-card border border-slate-800 space-y-2">
+                                <div class="flex items-center gap-2 text-emerald-400 text-xs font-bold">
+                                    <i class="fa-solid fa-leaf text-sm"></i>
+                                    <span>ĐỀ TÀI KHOA HỌC 02</span>
+                                </div>
+                                <h4 class="text-sm font-bold text-white">Ứng Dụng Kỹ Thuật Trồng & Nhân Giống Cây An Xoa</h4>
+                                <p class="text-xs text-slate-300 leading-relaxed">
+                                    Xây dựng mô hình kỹ thuật trồng, chăm sóc và thu hái bền vững cây An xoa dưới tán rừng, nâng cao giá trị kinh tế trên một đơn vị diện tích đất lâm nghiệp.
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <!-- Philosophy box -->
+                        <div class="p-4 rounded-2xl bg-emerald-950/30 border border-emerald-500/30 text-xs text-slate-300 space-y-1.5">
+                            <div class="font-bold text-emerald-400 flex items-center gap-2">
+                                <i class="fa-solid fa-code"></i> Tự phát triển phần mềm từ nhu cầu thực địa
+                            </div>
+                            <p class="leading-relaxed">
+                                Xuất phát từ những bất cập ngoài hiện trường khi các phần mềm GIS nước ngoài vừa đắt đỏ, vừa không hỗ trợ nhãn phân số tiếng Việt và hệ tọa độ VN-2000 nội bộ, tác giả đã tự nghiên cứu lập trình <strong>Ứng dụng Bảo Vệ Rừng</strong> để hỗ trợ đồng nghiệp trên toàn quốc tối ưu hóa công tác quản lý bảo vệ rừng.
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= FAQ SECTION ================= -->
+        <section class="py-16 sm:py-24 border-t border-slate-800 bg-slate-950/40">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <div class="text-center mb-12">
+                    <h2 class="text-2xl sm:text-3xl font-black text-white">Câu Hỏi Thường Gặp Của Anh Em Đi Rừng</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">Giải đáp các thắc mắc phổ biến nhất khi ứng dụng thực tế ngoài hiện trường.</p>
+                </div>
+
+                <div class="space-y-4 text-xs sm:text-sm">
+                    
+                    <div class="p-5 rounded-2xl glass-card border border-slate-800">
+                        <h4 class="font-bold text-white flex items-center gap-2 mb-2">
+                            <i class="fa-solid fa-circle-question text-emerald-400"></i>
+                            <span>1. Ứng dụng có cần kết nối mạng 3G/4G hay Internet khi vào rừng sâu không?</span>
+                        </h4>
+                        <p class="text-slate-300 leading-relaxed pl-6">
+                            <strong>Hoàn toàn không.</strong> Tất cả tính năng: nạp bản đồ GIS (Shapefile, TAB, DGN, KML), định vị VN-2000, đo vẽ vùng, chụp ảnh đóng dấu tọa độ và ghi nhật ký đều chạy trực tiếp ngoại tuyến (Offline) bằng chip định vị vệ tinh GPS của điện thoại. Khi ra khỏi rừng có sóng, anh em mới cần mạng để bấm gửi báo cáo qua Gmail hoặc đồng bộ Google Drive.
+                        </p>
+                    </div>
+
+                    <div class="p-5 rounded-2xl glass-card border border-slate-800">
+                        <h4 class="font-bold text-white flex items-center gap-2 mb-2">
+                            <i class="fa-solid fa-circle-question text-emerald-400"></i>
+                            <span>2. Cài đặt ứng dụng trên điện thoại Android như thế nào?</span>
+                        </h4>
+                        <p class="text-slate-300 leading-relaxed pl-6">
+                            Rất đơn giản, bạn chỉ cần bấm vào nút <strong>"Tải ngay trên Google Play"</strong> trên trang web này hoặc tìm kiếm mã gói <code class="text-emerald-400 font-mono">com.baoverung.app</code> trên kho ứng dụng CH Play để cài đặt và cập nhật tự động.
+                        </p>
+                    </div>
+
+                    <div class="p-5 rounded-2xl glass-card border border-slate-800">
+                        <h4 class="font-bold text-white flex items-center gap-2 mb-2">
+                            <i class="fa-solid fa-circle-question text-emerald-400"></i>
+                            <span>3. Web Quản trị (nút "Quản trị hệ thống") dùng để làm gì?</span>
+                        </h4>
+                        <p class="text-slate-300 leading-relaxed pl-6">
+                            Web Quản trị dùng cho lãnh đạo cơ quan, phòng kỹ thuật hoặc cán bộ tổng hợp trên máy tính để bàn/laptop. Bạn có thể mở trực tiếp bằng cách nhấn nút <strong>"Quản trị hệ thống"</strong> trên trang web này (tệp <code class="text-emerald-400 font-mono">/quantri</code>) để quản lý toàn bộ cơ sở dữ liệu lâm phận.
+                        </p>
+                    </div>
+
+                    <div class="p-5 rounded-2xl glass-card border border-slate-800">
+                        <h4 class="font-bold text-white flex items-center gap-2 mb-2">
+                            <i class="fa-solid fa-circle-question text-emerald-400"></i>
+                            <span>4. Nhãn phân số 2 tầng và phông chữ cũ TCVN3/VNI có bị lỗi không?</span>
+                        </h4>
+                        <p class="text-slate-300 leading-relaxed pl-6">
+                            Không hề. Ứng dụng tích hợp bộ giải mã font thông minh, tự động nhận diện và chuyển đổi phông chữ TCVN3 (ABC), VNI sang tiếng Việt chuẩn Unicode dựng sẵn NFC. Nhãn phân số hiển thị đúng chuẩn ngành: Dòng trên là Tiểu khu/Khoảnh/Lô, dòng dưới là Loại rừng/Diện tích.
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
     </main>
 
+    <!-- ================= FOOTER ================= -->
+    
     <!-- Floating Quick Contact Widget -->
     <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3 select-none" id="floating-contacts">
         <!-- Zalo Button -->
@@ -354,7 +1793,7 @@
             </div>
         </a>
 
-        <!-- Phone Call Button -->
+        <!-- Phone Call Button (Pulsing) -->
         <a href="tel:0983407464" 
            title="Gọi điện trực tiếp: 0983.407.464" 
            class="group relative flex items-center gap-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 px-4 py-3 rounded-full shadow-2xl hover:shadow-emerald-500/50 hover:scale-105 transition-all font-black text-sm">
@@ -367,44 +1806,109 @@
         </a>
     </div>
 
+
     <!-- Footer Section -->
-    <footer class="bg-slate-950 border-t border-slate-800 text-slate-400 py-12">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                <!-- Col 1 -->
-                <div class="space-y-3">
+    <footer class="bg-slate-950 border-t border-slate-800 text-slate-400 py-12 sm:py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10 mb-12">
+                <!-- Col 1: Brand Info -->
+                <div class="space-y-4">
                     <div class="flex items-center gap-3">
                         <img src="logo.webp" alt="Logo" class="w-10 h-10 rounded-xl">
                         <div>
                             <span class="text-base font-black text-white uppercase">ỨNG DỤNG BẢO VỆ RỪNG</span>
-                            <p class="text-[11px] text-emerald-400 font-semibold">Chuyên sâu Lâm nghiệp Thực địa Ngoại tuyến</p>
+                            <p class="text-[11px] text-emerald-400 font-semibold">Chuyên sâu Lâm nghiệp Thực địa</p>
                         </div>
                     </div>
                     <p class="text-xs text-slate-400 leading-relaxed">
-                        Hệ thống số hóa chuyên nghiệp phục vụ công tác tuần tra bảo vệ rừng, kiểm tra hiện trường lâm nghiệp và quản lý tài nguyên rừng.
+                        Giải pháp công nghệ số hóa lâm nghiệp ngoại tuyến chuyên sâu cho lực lượng tuần tra bảo vệ rừng, chủ rừng và cán bộ lâm nghiệp trên toàn quốc.
                     </p>
+                    <div class="flex items-center gap-3 pt-2">
+                        <a href="https://zalo.me/0983407464" target="_blank" class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-blue-400 hover:border-blue-500 hover:text-white transition-all font-bold text-xs">Zalo</a>
+                        <a href="https://www.facebook.com/vp.thecoin/" target="_blank" class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-blue-400 hover:border-blue-500 hover:text-white transition-all"><i class="fa-brands fa-facebook-f text-sm"></i></a>
+                        <a href="tel:0983407464" class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400 hover:border-emerald-500 hover:text-white transition-all"><i class="fa-solid fa-phone text-sm"></i></a>
+                    </div>
                 </div>
 
-                <!-- Col 2: Liên kết chức năng (Đã mở khóa đầy đủ cho ai có liên kết) -->
-                <div class="space-y-3 md:text-right">
-                    <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider">HỆ THỐNG TRUY CẬP CHUYÊN SÂU</h4>
-                    <ul class="space-y-1.5 text-xs text-slate-400">
-                        <li><a href="/tinh-nang" class="hover:text-emerald-400 transition-colors"><i class="fa-solid fa-compass text-[10px] text-emerald-500 mr-1"></i> Tính năng chuyên sâu GIS & 3D</a></li>
-                        <li><a href="/thu-vien-anh" class="hover:text-emerald-400 transition-colors"><i class="fa-solid fa-images text-[10px] text-emerald-500 mr-1"></i> Thư viện 18 ảnh thực địa</a></li>
-                        <li><a href="/quy-trinh" class="hover:text-emerald-400 transition-colors"><i class="fa-solid fa-route text-[10px] text-emerald-500 mr-1"></i> Quy trình tuần tra 5 bước</a></li>
-                        <li><a href="/bao-cao-gmail" class="hover:text-emerald-400 transition-colors"><i class="fa-solid fa-envelope text-[10px] text-emerald-500 mr-1"></i> Báo cáo dữ liệu qua Gmail</a></li>
-                        <li><a href="/tac-gia" class="hover:text-emerald-400 transition-colors"><i class="fa-solid fa-user text-[10px] text-emerald-500 mr-1"></i> Tác giả & Đơn vị công tác</a></li>
-                        <li><a href="/quantri" class="hover:text-emerald-400 transition-colors"><i class="fa-solid fa-server text-[10px] text-emerald-500 mr-1"></i> Cổng Web Quản trị trung tâm</a></li>
-                        <li><a href="/BaoVeRung-v1.3.apk" class="text-amber-400 font-semibold hover:underline"><i class="fa-solid fa-download text-[10px] mr-1"></i> Tải ứng dụng APK v1.3</a></li>
+                <!-- Col 2: Navigation Links -->
+                <div>
+                    <h3 class="text-xs font-black text-white uppercase tracking-wider mb-4 text-emerald-400">Trang chuyên mục</h3>
+                    <ul class="space-y-2.5 text-xs font-medium">
+                        <li><a href="index.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-angle-right text-[10px] text-slate-600"></i> Trang chủ</a></li>
+                        <li><a href="tinh-nang.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-angle-right text-[10px] text-slate-600"></i> Tính năng chuyên sâu</a></li>
+                        <li><a href="bao-cao-gmail.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-angle-right text-[10px] text-slate-600"></i> Báo cáo Gmail & Nhắc nhở</a></li>
+                        <li><a href="thu-vien-anh.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-angle-right text-[10px] text-slate-600"></i> Thư viện 18 ảnh thực tế</a></li>
+                        <li><a href="quy-trinh.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-angle-right text-[10px] text-slate-600"></i> Quy trình tuần tra & Báo cáo</a></li>
+                    </ul>
+                </div>
+
+                <!-- Col 3: Legal & Admin -->
+                <div>
+                    <h3 class="text-xs font-black text-white uppercase tracking-wider mb-4 text-emerald-400">Chính sách & Quản trị</h3>
+                    <ul class="space-y-2.5 text-xs font-medium">
+                        <li><a href="chinh-sach-quyen-rieng-tu.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-shield-halved text-[10px] text-emerald-400"></i> Chính sách quyền riêng tư</a></li>
+                        <li><a href="/quantri" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-server text-[10px] text-teal-400"></i> Cổng Web Quản trị (/quantri)</a></li>
+                        <li><a href="tac-gia.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-user text-[10px] text-amber-400"></i> Thông tin tác giả</a></li>
+                        <li><a href="https://play.google.com/store/apps/details?id=com.baoverung.app" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-brands fa-google-play text-[10px] text-emerald-400"></i> Google Play Store</a></li>
+                    </ul>
+                </div>
+
+                <!-- Col 4: Contact & Author -->
+                <div>
+                    <h3 class="text-xs font-black text-white uppercase tracking-wider mb-4 text-emerald-400">Liên hệ & Hỗ trợ kỹ thuật</h3>
+                    <ul class="space-y-2.5 text-xs">
+                        <li class="flex items-start gap-2.5 text-slate-300">
+                            <i class="fa-solid fa-user-tie text-emerald-400 mt-0.5"></i>
+                            <div><strong>KS. Nguyễn Bá Hưng</strong><br><span class="text-[11px] text-slate-400">Kỹ sư Lâm sinh / Tác giả</span></div>
+                        </li>
+                        <li class="flex items-center gap-2.5 text-slate-300">
+                            <i class="fa-solid fa-phone text-amber-400"></i>
+                            <a href="tel:0983407464" class="hover:underline font-mono font-bold text-white">0983.407.464</a>
+                        </li>
+                        <li class="flex items-center gap-2.5 text-slate-300">
+                            <i class="fa-solid fa-comment-dots text-blue-400"></i>
+                            <a href="https://zalo.me/0983407464" target="_blank" class="hover:underline text-emerald-400">Zalo: 0983.407.464</a>
+                        </li>
+                        <li class="flex items-center gap-2.5 text-slate-300">
+                            <i class="fa-brands fa-facebook text-[#1877F2]"></i>
+                            <a href="https://www.facebook.com/vp.thecoin/" target="_blank" class="hover:underline text-emerald-400">facebook.com/vp.thecoin</a>
+                        </li>
+                        <li class="flex items-center gap-2.5 text-slate-300">
+                            <i class="fa-solid fa-envelope text-red-400"></i>
+                            <a href="mailto:Nguyenbahung.ctdt@gmail.com" class="hover:underline text-[11px]">Nguyenbahung.ctdt@gmail.com</a>
+                        </li>
+                        <li class="flex items-start gap-2.5 text-slate-400 text-[11px]">
+                            <i class="fa-solid fa-location-dot text-slate-500 mt-0.5"></i>
+                            <span>Thôn Đắc Thủy, xã Thuận An, tỉnh Lâm Đồng</span>
+                        </li>
                     </ul>
                 </div>
             </div>
 
-            <div class="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-                <p>&copy; 2026 Ứng dụng Bảo Vệ Rừng (com.baoverung.app). Tác giả: KS. Nguyễn Bá Hưng.</p>
-                <p>Website chính thức công bố Chính sách quyền riêng tư & Bản phát hành ứng dụng.</p>
+            <!-- Bottom Copyright -->
+            <div class="pt-8 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+                <p>© 2026 Ứng dụng Bảo Vệ Rừng. Bản quyền thuộc về KS. Nguyễn Bá Hưng.</p>
+                <div class="flex items-center gap-4">
+                    <a href="chinh-sach-quyen-rieng-tu.html" class="hover:text-emerald-400 transition-colors">Chính sách riêng tư</a>
+                    <span>•</span>
+                    <a href="/quantri" class="hover:text-emerald-400 transition-colors">Hệ thống Quản trị</a>
+                    <span>•</span>
+                    <a href="https://play.google.com/store/apps/details?id=com.baoverung.app" target="_blank" class="hover:text-emerald-400 transition-colors">Google Play</a>
+                </div>
             </div>
         </div>
     </footer>
+
+    <!-- Mobile Nav Script -->
+    <script>
+        const menuBtn = document.getElementById('mobile-menu-btn');
+        const mobileNav = document.getElementById('mobile-nav');
+        if (menuBtn && mobileNav) {
+            menuBtn.addEventListener('click', () => {
+                mobileNav.classList.toggle('hidden');
+            });
+        }
+    </script>
+
 </body>
 </html>
