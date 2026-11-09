@@ -7,7 +7,7 @@ import java.util.zip.ZipInputStream
 import kotlin.math.*
 
 /**
- * Calculates Geoid Undulation (N) using EGM data (egm.zip)
+ * Calculates Geoid Undulation (N) using EGM harmonic coefficients (bvr_geoid_egm.dat)
  * to convert GPS Ellipsoid height (h) to Orthometric Sea Level height (H = h - N).
  */
 object GeoidHeightCorrector {
@@ -16,7 +16,6 @@ object GeoidHeightCorrector {
     @Volatile
     private var isInitialized = false
 
-    // Simple cache for low degree C_nm and S_nm coefficients
     private const val MAX_DEGREE = 36
     private val C = Array(MAX_DEGREE + 1) { DoubleArray(MAX_DEGREE + 1) }
     private val S = Array(MAX_DEGREE + 1) { DoubleArray(MAX_DEGREE + 1) }
@@ -26,7 +25,7 @@ object GeoidHeightCorrector {
         synchronized(this) {
             if (isInitialized) return
             try {
-                val text = readAssetContent(context, "egm.zip")
+                val text = readAssetContent(context, "bvr_geoid_egm.dat")
                 if (text.isNotBlank()) {
                     parseCoefficients(text)
                 }
@@ -63,7 +62,7 @@ object GeoidHeightCorrector {
         val lines = content.lineSequence()
         for (line in lines) {
             val trimmed = line.trim()
-            if (trimmed.isEmpty()) continue
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
             val parts = trimmed.split("\\s+".toRegex())
             if (parts.size >= 4) {
                 val n = parts[0].toIntOrNull() ?: continue
@@ -93,7 +92,7 @@ object GeoidHeightCorrector {
             val sinPhi = sin(phi)
 
             var nSum = 0.0
-            
+
             for (n in 2..MAX_DEGREE) {
                 var mSum = 0.0
                 for (m in 0..n) {
@@ -105,9 +104,8 @@ object GeoidHeightCorrector {
                 nSum += mSum
             }
 
-            val computedN = nSum * 6378137.0 * 1000.0 // Approximate scaling
-            
-            // Boundary sanity check for Vietnam region (10m to 40m)
+            val computedN = nSum * 6378137.0 * 1000.0
+
             return if (computedN in -100.0..100.0 && latitude in 8.0..24.0 && longitude in 102.0..110.0) {
                 if (abs(computedN) < 1.0) estimateVietnamGeoid(latitude, longitude) else computedN
             } else {
@@ -127,8 +125,6 @@ object GeoidHeightCorrector {
     }
 
     private fun estimateVietnamGeoid(latitude: Double, longitude: Double): Double {
-        // Linear interpolation approximation for Vietnam territory
-        // Vietnam geoid undulation ranges from ~15m (South-West) to ~28m (North-East)
         val baseN = 20.0 + (latitude - 8.0) * 0.5 + (longitude - 102.0) * 0.4
         return baseN.coerceIn(12.0, 32.0)
     }

@@ -662,7 +662,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
         if (!session.isLoggedIn || session.isOfflineMode) return
         
         val key = session.registrationKey.ifEmpty {
-            getApplication<Application>().getSharedPreferences("vtool_prefs", Context.MODE_PRIVATE).getString("last_key", "") ?: ""
+            getApplication<Application>().getSharedPreferences("baoverung_prefs", Context.MODE_PRIVATE).getString("last_key", "") ?: ""
         }
         if (key.isEmpty()) {
             withContext(Dispatchers.Main) {
@@ -2672,7 +2672,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                             repository.prefs.updateExpiryDate(formattedExpiry)
                             
                             // Correctly update UserSession and Prefs for autoGpx and canSync
-                            val prefs = getApplication<Application>().getSharedPreferences("vtool_prefs", Context.MODE_PRIVATE)
+                            val prefs = getApplication<Application>().getSharedPreferences("baoverung_prefs", Context.MODE_PRIVATE)
                             prefs.edit()
                                 .putBoolean("user_auto_gpx", remoteAutoGpx)
                                 .putBoolean("user_can_sync", remoteCanSync)

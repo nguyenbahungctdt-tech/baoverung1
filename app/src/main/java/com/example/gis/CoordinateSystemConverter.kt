@@ -88,10 +88,10 @@ object CoordinateSystemConverter {
                 SYSTEMS.add(CoordinateSystem("WGS84", "WGS 84", "WGS84"))
             }
 
-            // Also load VN-2000 projections from ec.zip if available
-            loadZipProjections(context, "ec.zip", "VN2000")
-            // Also load Global EPSG projections from eg.zip if available
-            loadZipProjections(context, "eg.zip", "UTM")
+            // Load VN-2000 projections from bvr_vn2000_crs.json
+            loadExtraProjections(context, "bvr_vn2000_crs.json", "VN2000")
+            // Load Global EPSG projections from bvr_epsg_crs.json
+            loadExtraProjections(context, "bvr_epsg_crs.json", "UTM")
 
             // Deduplicate systems list cleanly by ID and Name/Central Meridian
             val uniqueSystems = SYSTEMS.distinctBy { sys ->
@@ -110,9 +110,9 @@ object CoordinateSystemConverter {
         }
     }
 
-    private fun loadZipProjections(context: Context, zipAsset: String, defaultProjType: String) {
+    private fun loadExtraProjections(context: Context, crsAsset: String, defaultProjType: String) {
         try {
-            val content = readAssetContent(context, zipAsset) ?: return
+            val content = readAssetContent(context, crsAsset) ?: return
             val array = org.json.JSONArray(content)
             val existingIds = SYSTEMS.map { it.id }.toSet()
             for (i in 0 until array.length()) {
@@ -143,9 +143,9 @@ object CoordinateSystemConverter {
                     )
                 }
             }
-            Log.d("CoordConv", "Loaded additional projections from $zipAsset, total systems: ${SYSTEMS.size}")
+            Log.d("CoordConv", "Loaded additional projections from $crsAsset, total systems: ${SYSTEMS.size}")
         } catch (e: Exception) {
-            Log.w("CoordConv", "Could not load $zipAsset: ${e.message}")
+            Log.w("CoordConv", "Could not load $crsAsset: ${e.message}")
         }
     }
 

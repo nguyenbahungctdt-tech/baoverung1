@@ -1,0 +1,557 @@
+{
+    "value":  [
+                  {
+                      "id":  "1",
+                      "code":  "NNP",
+                      "vn":  "Đất nông nghiệp",
+                      "hex":  "#FFFF64"
+                  },
+                  {
+                      "id":  "2",
+                      "code":  "SXN",
+                      "vn":  "Đất sản xuất nông nghiệp",
+                      "hex":  "#FFFC6E"
+                  },
+                  {
+                      "id":  "3",
+                      "code":  "CHN",
+                      "vn":  "Đất trồng cây hàng năm",
+                      "hex":  "#FFFC78"
+                  },
+                  {
+                      "id":  "4",
+                      "code":  "LUA",
+                      "vn":  "Đất trồng lúa",
+                      "hex":  "#FFFC82"
+                  },
+                  {
+                      "id":  "5",
+                      "code":  "LUC",
+                      "vn":  "Đất chuyên trồng lúa nước",
+                      "hex":  "#FFFC8C"
+                  },
+                  {
+                      "id":  "6",
+                      "code":  "LUK",
+                      "vn":  "Đất trồng lúa nước còn lại",
+                      "hex":  "#FFFC96"
+                  },
+                  {
+                      "id":  "7",
+                      "code":  "LUN",
+                      "vn":  "Đất trồng lúa nương",
+                      "hex":  "#FFFCB4"
+                  },
+                  {
+                      "id":  "8",
+                      "code":  "COC",
+                      "vn":  "Đất cỏ dùng vào chăn nuôi",
+                      "hex":  "#E6E682"
+                  },
+                  {
+                      "id":  "9",
+                      "code":  "HNK",
+                      "vn":  "Đất trồng cây hàng năm khác",
+                      "hex":  "#FFF0B4"
+                  },
+                  {
+                      "id":  "10",
+                      "code":  "BHK",
+                      "vn":  "Đất bằng trồng cây hàng năm khác",
+                      "hex":  "#FFF0B4"
+                  },
+                  {
+                      "id":  "11",
+                      "code":  "NHK",
+                      "vn":  "Đất nương rẫy trồng cây hàng năm khác",
+                      "hex":  "#FFF0B4"
+                  },
+                  {
+                      "id":  "12",
+                      "code":  "CLN",
+                      "vn":  "Đất trồng cây lâu năm",
+                      "hex":  "#FFD2A0"
+                  },
+                  {
+                      "id":  "13",
+                      "code":  "LNC",
+                      "vn":  "Đất trồng cây công nghiệp lâu năm",
+                      "hex":  "#FFD7AA"
+                  },
+                  {
+                      "id":  "14",
+                      "code":  "LNQ",
+                      "vn":  "Đất trồng cây ăn quả lâu năm",
+                      "hex":  "#FFD7AA"
+                  },
+                  {
+                      "id":  "15",
+                      "code":  "LNK",
+                      "vn":  "Đất trồng cây lâu năm khác",
+                      "hex":  "#FFD7AA"
+                  },
+                  {
+                      "id":  "16",
+                      "code":  "LNP",
+                      "vn":  "Đất lâm nghiệp",
+                      "hex":  "#AAFF32"
+                  },
+                  {
+                      "id":  "17",
+                      "code":  "RSX",
+                      "vn":  "Đất rừng sản xuất",
+                      "hex":  "#B4FFB4"
+                  },
+                  {
+                      "id":  "18",
+                      "code":  "RSN",
+                      "vn":  "Đất có rừng sản xuất là rừng tự nhiên",
+                      "hex":  "#B4FFB4"
+                  },
+                  {
+                      "id":  "19",
+                      "code":  "RST",
+                      "vn":  "Đất có rừng sản xuất là rừng trồng",
+                      "hex":  "#B4FFB4"
+                  },
+                  {
+                      "id":  "20",
+                      "code":  "RSK",
+                      "vn":  "Đất khoanh nuôi phục hồi rừng sản xuất",
+                      "hex":  "#B4FFB4"
+                  },
+                  {
+                      "id":  "21",
+                      "code":  "RSM",
+                      "vn":  "Đất đang được sử dụng để phát triển rừng sản xuất",
+                      "hex":  "#B4FFB4"
+                  },
+                  {
+                      "id":  "22",
+                      "code":  "RPH",
+                      "vn":  "Đất rừng phòng hộ",
+                      "hex":  "#BEFF1E"
+                  },
+                  {
+                      "id":  "23",
+                      "code":  "RPN",
+                      "vn":  "Đất có rừng phòng hộ là rừng tự nhiên",
+                      "hex":  "#BEFF1E"
+                  },
+                  {
+                      "id":  "24",
+                      "code":  "RPT",
+                      "vn":  "Đất có rừng phòng hộ là rừng trồng",
+                      "hex":  "#BEFF1E"
+                  },
+                  {
+                      "id":  "25",
+                      "code":  "RPK",
+                      "vn":  "Đất khoanh nuôi phục hồi rừng phòng hộ",
+                      "hex":  "#BEFF1E"
+                  },
+                  {
+                      "id":  "26",
+                      "code":  "RPM",
+                      "vn":  "Đất đang được sử dụng để phát triển rừng phòng hộ",
+                      "hex":  "#BEFF1E"
+                  },
+                  {
+                      "id":  "27",
+                      "code":  "RDD",
+                      "vn":  "Đất rừng đặc dụng",
+                      "hex":  "#6EFF64"
+                  },
+                  {
+                      "id":  "28",
+                      "code":  "RDN",
+                      "vn":  "Đất có rừng đặc dụng là rừng tự nhiên",
+                      "hex":  "#6EFF64"
+                  },
+                  {
+                      "id":  "29",
+                      "code":  "RDT",
+                      "vn":  "Đất có rừng đặc dụng là rừng trồng",
+                      "hex":  "#6EFF64"
+                  },
+                  {
+                      "id":  "30",
+                      "code":  "RDK",
+                      "vn":  "Đất khoanh nuôi phục hồi rừng đặc dụng",
+                      "hex":  "#6EFF64"
+                  },
+                  {
+                      "id":  "31",
+                      "code":  "RDM",
+                      "vn":  "Đất đang được sử dụng để phát triển rừng đặc dụng",
+                      "hex":  "#6EFF64"
+                  },
+                  {
+                      "id":  "32",
+                      "code":  "NTS",
+                      "vn":  "Đất nuôi trồng thủy sản",
+                      "hex":  "#AAFFFF"
+                  },
+                  {
+                      "id":  "33",
+                      "code":  "TSL",
+                      "vn":  "Đất nuôi trồng thủy sản nước lợ, mặn",
+                      "hex":  "#AAFFFF"
+                  },
+                  {
+                      "id":  "34",
+                      "code":  "TSN",
+                      "vn":  "Đất chuyên nuôi trồng thủy sản nước ngọt",
+                      "hex":  "#AAFFFF"
+                  },
+                  {
+                      "id":  "35",
+                      "code":  "LMU",
+                      "vn":  "Đất làm muối",
+                      "hex":  "#FFFFFE"
+                  },
+                  {
+                      "id":  "36",
+                      "code":  "NKH",
+                      "vn":  "Đất nông nghiệp khác",
+                      "hex":  "#F5FFB4"
+                  },
+                  {
+                      "id":  "37",
+                      "code":  "PNN",
+                      "vn":  "Đất phi nông nghiệp",
+                      "hex":  "#FFFF64"
+                  },
+                  {
+                      "id":  "38",
+                      "code":  "OTC",
+                      "vn":  "Đất ở",
+                      "hex":  "#FFB4FF"
+                  },
+                  {
+                      "id":  "39",
+                      "code":  "ONT",
+                      "vn":  "Đất ở tại nông thôn",
+                      "hex":  "#FFD0FF"
+                  },
+                  {
+                      "id":  "40",
+                      "code":  "ODT",
+                      "vn":  "Đất ở tại đô thị",
+                      "hex":  "#FFA0FF"
+                  },
+                  {
+                      "id":  "41",
+                      "code":  "CDG",
+                      "vn":  "Đất chuyên dùng",
+                      "hex":  "#FFA0AA"
+                  },
+                  {
+                      "id":  "42",
+                      "code":  "CTS",
+                      "vn":  "Đất trụ sở cơ quan, công trình sự nghiệp",
+                      "hex":  "#FFA0AA"
+                  },
+                  {
+                      "id":  "43",
+                      "code":  "TSC",
+                      "vn":  "Đất trụ sở cơ quan, công trình sự nghiệp của Nhà nước",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "44",
+                      "code":  "TSK",
+                      "vn":  "Đất trụ sở khác",
+                      "hex":  "#FAAAA0"
+                  },
+                  {
+                      "id":  "45",
+                      "code":  "CQP",
+                      "vn":  "Đất quốc phòng",
+                      "hex":  "#FF6450"
+                  },
+                  {
+                      "id":  "46",
+                      "code":  "CAN",
+                      "vn":  "Đất an ninh",
+                      "hex":  "#FF5046"
+                  },
+                  {
+                      "id":  "47",
+                      "code":  "CSK",
+                      "vn":  "Đất sản xuất, kinh doanh phi nông nghiệp",
+                      "hex":  "#FFA0AA"
+                  },
+                  {
+                      "id":  "48",
+                      "code":  "SKK",
+                      "vn":  "Đất khu công nghiệp",
+                      "hex":  "#FAAAA0"
+                  },
+                  {
+                      "id":  "49",
+                      "code":  "SKN",
+                      "vn":  "Đất cụm công nghiệp",
+                      "hex":  "#FAAAA0"
+                  },
+                  {
+                      "id":  "50",
+                      "code":  "SKT",
+                      "vn":  "Đất khu chế xuất",
+                      "hex":  "#FAAAA0"
+                  },
+                  {
+                      "id":  "51",
+                      "code":  "SKC",
+                      "vn":  "Đất cơ sở sản xuất, kinh doanh",
+                      "hex":  "#FAAAA0"
+                  },
+                  {
+                      "id":  "52",
+                      "code":  "SKS",
+                      "vn":  "Đất cho hoạt động khoáng sản",
+                      "hex":  "#CDAACD"
+                  },
+                  {
+                      "id":  "53",
+                      "code":  "SKX",
+                      "vn":  "Đất sản xuất vật liệu xây dựng, gốm sứ",
+                      "hex":  "#CDAACD"
+                  },
+                  {
+                      "id":  "54",
+                      "code":  "CCC",
+                      "vn":  "Đất có mục đích công cộng",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "55",
+                      "code":  "DGT",
+                      "vn":  "Đất giao thông",
+                      "hex":  "#FFAA32"
+                  },
+                  {
+                      "id":  "56",
+                      "code":  "DTL",
+                      "vn":  "Đất thủy lợi",
+                      "hex":  "#AAFFFF"
+                  },
+                  {
+                      "id":  "57",
+                      "code":  "DNL",
+                      "vn":  "Đất công trình năng lượng",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "58",
+                      "code":  "DBV",
+                      "vn":  "Đất công trình bưu chính viễn thông",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "59",
+                      "code":  "DVH",
+                      "vn":  "Đất xây dựng cơ sở văn hóa",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "60",
+                      "code":  "DYT",
+                      "vn":  "Đất xây dựng cơ sở y tế",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "61",
+                      "code":  "DGD",
+                      "vn":  "Đất xây dựng cơ sở giáo dục và đào tạo",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "62",
+                      "code":  "DTT",
+                      "vn":  "Đất xây dựng cơ sở thể dục thể thao",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "63",
+                      "code":  "DKH",
+                      "vn":  "Đất xây dựng cơ sở khoa học và công nghệ",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "64",
+                      "code":  "DXH",
+                      "vn":  "Đất xây dựng cơ sở dịch vụ xã hội",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "65",
+                      "code":  "DSN",
+                      "vn":  "Đất xây dựng công trình sự nghiệp",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "66",
+                      "code":  "DTS",
+                      "vn":  "Đất xây dựng trụ sở của tổ chức sự nghiệp",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "67",
+                      "code":  "DNG",
+                      "vn":  "Đất xây dựng cơ sở ngoại giao",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "68",
+                      "code":  "DSK",
+                      "vn":  "Đất xây dựng công trình sự nghiệp khác",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "69",
+                      "code":  "DCH",
+                      "vn":  "Đất chợ",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "70",
+                      "code":  "TMD",
+                      "vn":  "Đất thương mại, dịch vụ",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "71",
+                      "code":  "DDL",
+                      "vn":  "Đất danh lam thắng cảnh",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "72",
+                      "code":  "DSH",
+                      "vn":  "Đất sinh hoạt cộng đồng",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "73",
+                      "code":  "DKV",
+                      "vn":  "Đất khu vui chơi, giải trí công cộng",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "74",
+                      "code":  "DCK",
+                      "vn":  "Đất công trình công cộng khác",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "75",
+                      "code":  "DDT",
+                      "vn":  "Đất có di tích lịch sử văn hóa",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "76",
+                      "code":  "DRA",
+                      "vn":  "Đất bãi thải, xử lý chất thải",
+                      "hex":  "#CDAACD"
+                  },
+                  {
+                      "id":  "77",
+                      "code":  "TTN",
+                      "vn":  "Đất tôn giáo, tín ngưỡng",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "78",
+                      "code":  "TON",
+                      "vn":  "Đất cơ sở tôn giáo",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "79",
+                      "code":  "TIN",
+                      "vn":  "Đất cơ sở tín ngưỡng",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "80",
+                      "code":  "NTD",
+                      "vn":  "Đất nghĩa trang, nghĩa địa, nhà tang lễ, nhà hỏa táng",
+                      "hex":  "#D2D2D2"
+                  },
+                  {
+                      "id":  "81",
+                      "code":  "SMN",
+                      "vn":  "Đất sông suối và mặt nước chuyên dùng",
+                      "hex":  "#B4FFFF"
+                  },
+                  {
+                      "id":  "82",
+                      "code":  "SON",
+                      "vn":  "Đất sông, ngòi, kênh, rạch, suối",
+                      "hex":  "#A0FFFF"
+                  },
+                  {
+                      "id":  "83",
+                      "code":  "MNC",
+                      "vn":  "Đất có mặt nước chuyên dùng",
+                      "hex":  "#B4FFFF"
+                  },
+                  {
+                      "id":  "84",
+                      "code":  "PNK",
+                      "vn":  "Đất phi nông nghiệp khác",
+                      "hex":  "#FFAAA0"
+                  },
+                  {
+                      "id":  "85",
+                      "code":  "CSD",
+                      "vn":  "Đất chưa sử dụng",
+                      "hex":  "#FFFFFE"
+                  },
+                  {
+                      "id":  "86",
+                      "code":  "BCS",
+                      "vn":  "Đất bằng chưa sử dụng",
+                      "hex":  "#FFFFFE"
+                  },
+                  {
+                      "id":  "87",
+                      "code":  "DCS",
+                      "vn":  "Đất đồi núi chưa sử dụng",
+                      "hex":  "#FFFFFE"
+                  },
+                  {
+                      "id":  "88",
+                      "code":  "NCS",
+                      "vn":  "Núi đá không có rừng cây",
+                      "hex":  "#E6E6C8"
+                  },
+                  {
+                      "id":  "89",
+                      "code":  "MVB",
+                      "vn":  "Đất có mặt nước ven biển",
+                      "hex":  "#B4FFFF"
+                  },
+                  {
+                      "id":  "90",
+                      "code":  "MVT",
+                      "vn":  "Đất mặt nước ven biển nuôi trồng thủy sản",
+                      "hex":  "#B4FFFF"
+                  },
+                  {
+                      "id":  "91",
+                      "code":  "MVR",
+                      "vn":  "Đất mặt nước ven biển có rừng",
+                      "hex":  "#B4FFFF"
+                  },
+                  {
+                      "id":  "92",
+                      "code":  "MVK",
+                      "vn":  "Đất mặt nước ven biển có mục đích khác",
+                      "hex":  "#B4FFFF"
+                  }
+              ],
+    "Count":  92
+}

@@ -16,7 +16,9 @@ add_library(gdal_reader SHARED gdal_reader.cpp)
 target_link_options(gdal_reader PRIVATE "-Wl,-z,max-page-size=16384")
 
 find_library(log-lib log)
+find_library(z-lib z)
 
 target_link_libraries(gdal_reader
         ${log-lib}
+        ${z-lib}
         gdal_lib)

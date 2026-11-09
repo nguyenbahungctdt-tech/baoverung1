@@ -18,9 +18,9 @@ import com.baoverung.app.data.model.GisShapeType
 
 import com.baoverung.app.data.model.GpsPoint
 
-import io.dgn.V8ElementVisitor
 
-import io.dgn.VdgnNative
+
+
 
 import org.apache.poi.poifs.filesystem.DirectoryNode
 
@@ -64,7 +64,7 @@ import kotlin.math.sqrt
 
  * Bộ đọc file MicroStation DGN chuyên dụng cho Lâm nghiệp Việt Nam:
 
- * - Hỗ trợ đầy đủ cả **DGN V8** (container OLE2 CFBF `D0 CF 11 E0` qua native `libvdgn.so` + fallback POIFS/zlib)
+ * - Hỗ trợ đầy đủ cả **DGN V8** (container OLE2 CFBF `D0 CF 11 E0` qua native `BvrCadDgnNative` + fallback POIFS/zlib)
 
  *   và **DGN V7** (ISFF 2D/3D với chuẩn số nguyên 32-bit middle-endian PDP-11 & số thực VAX D-Float).
 
@@ -81,7 +81,7 @@ import kotlin.math.sqrt
 object DgnParser {
     init {
         try { System.loadLibrary("c++_shared") } catch (_: Throwable) {}
-        try { System.loadLibrary("vdgn") } catch (_: Throwable) {}
+        
     }
 
     private const val TAG = "DgnParser"
@@ -624,7 +624,7 @@ object DgnParser {
 
     // =========================================================================================
 
-    // 1. DGN V8 PARSER (Native libvdgn.so V8ElementVisitor + Fallback POIFS/zlib)
+    // 1. DGN V8 PARSER (Native BvrCadDgnNative BvrDgnV8Visitor + Fallback POIFS/zlib)
 
     // =========================================================================================
 
@@ -666,7 +666,7 @@ object DgnParser {
 
      * Tạo file tạm chuẩn hóa `filecad_fix.dgn` (định dạng 2D DGN V7 ISFF chuẩn với TCB `0x08 0x09 0xFE 0x02`)
 
-     * từ file DGN gốc (hỗ trợ cả DGN V8 OLE2 CFBF đọc qua `libvdgn.so` lẫn DGN V7 2D/3D)
+     * từ file DGN gốc (hỗ trợ cả DGN V8 OLE2 CFBF đọc qua `BvrCadDgnNative` lẫn DGN V7 2D/3D)
 
      * để C++ Native GDAL/OGR (`libgdal.so` / `libgdal_reader.so`) mở và đọc trực tiếp.
 
@@ -1283,15 +1283,15 @@ object DgnParser {
             Log.w(TAG, "POIFS parse attempt notice for ${file.name}: ${t.message}")
         }
 
-        // 2. Dự phòng: Thử đọc qua thư viện native Rust libvdgn.so (io.dgn.VdgnNative)
+        // 2. Dự phòng: Thử đọc qua thư viện native Rust BvrCadDgnNative (BvrCadDgnNative)
         try {
             val nativeResult = tryParseDgnV8WithNative(file, layerId)
             if (nativeResult.isNotEmpty()) {
-                Log.i(TAG, "Parsed ${nativeResult.size} DGN V8 features via VdgnNative (${file.name})")
+                Log.i(TAG, "Parsed ${nativeResult.size} DGN V8 features via BvrCadDgnNative (${file.name})")
                 return nativeResult
             }
         } catch (t: Throwable) {
-            Log.w(TAG, "VdgnNative parse attempt notice for ${file.name}: ${t.message}")
+            Log.w(TAG, "BvrCadDgnNative parse attempt notice for ${file.name}: ${t.message}")
         }
 
         return emptyList()
@@ -1355,27 +1355,27 @@ object DgnParser {
 
 
 
-            // Đọc trực tiếp qua native libvdgn.so với bộ giới hạn chuẩn DEFAULT_LIMITS của vTools
+            // Đọc trực tiếp qua native BvrCadDgnNative với bộ giới hạn chuẩn DEFAULT_LIMITS của hệ thống
 
             try {
 
                 directBuf.rewind()
 
-                VdgnNative.readV8Streaming(directBuf, VdgnNative.DEFAULT_LIMITS, false, true, visitor)
+                BvrCadDgnNative.readV8Streaming(directBuf, BvrCadDgnNative.DEFAULT_LIMITS, false, true, visitor)
 
             } catch (e: Throwable) {
 
-                Log.w(TAG, "VdgnNative default limits notice (${e.message}), retrying streaming with minimal overhead")
+                Log.w(TAG, "BvrCadDgnNative default limits notice (${e.message}), retrying streaming with minimal overhead")
 
                 try {
 
                     directBuf.rewind()
 
-                    VdgnNative.readV8Streaming(directBuf, VdgnNative.DEFAULT_LIMITS, false, false, visitor)
+                    BvrCadDgnNative.readV8Streaming(directBuf, BvrCadDgnNative.DEFAULT_LIMITS, false, false, visitor)
 
                 } catch (e2: Throwable) {
 
-                    Log.w(TAG, "VdgnNative retry also notice: ${e2.message}")
+                    Log.w(TAG, "BvrCadDgnNative retry also notice: ${e2.message}")
 
                 }
 
@@ -1389,7 +1389,7 @@ object DgnParser {
 
         } catch (t: Throwable) {
 
-            Log.w(TAG, "VdgnNative streaming failed for ${file.name}: ${t.message}")
+            Log.w(TAG, "BvrCadDgnNative streaming failed for ${file.name}: ${t.message}")
 
             emptyList()
 
@@ -4606,7 +4606,7 @@ open class DgnV8Visitor(
     private val layerId: Long,
     private val rawOut: MutableList<DgnParser.RawDgnFeature>,
     private val nextSeq: () -> Int
-) : V8ElementVisitor {
+) : BvrDgnV8Visitor {
 
     private var currentModelName: String = "Default"
     private var uorPerMaster: Double = 1000.0

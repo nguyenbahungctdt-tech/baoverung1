@@ -1486,7 +1486,7 @@ fun GisLayerStyleDialog(
                             val title = when (colorMode) {
                                 "TT16_2023" -> "Chú giải TT16/2023 BNNPTNT:"
                                 "TT33_2018" -> "Chú giải TT33/2018 BNNPTNT:"
-                                "LAND_TYPE" -> "Chú giải Loại đất (lt.zip):"
+                                "LAND_TYPE" -> "Chú giải Loại đất (Quy chuẩn BNNMT):"
                                 "AUTO" -> "Bảng màu tự động đa sắc theo danh mục:"
                                 else -> "Tô màu tự chọn theo giá trị thuộc tính:"
                             }

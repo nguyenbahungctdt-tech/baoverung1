@@ -61,7 +61,7 @@ object DxfParser {
     }
 
     /**
-     * Chuyển đổi file DWG (mọi phiên bản R14..R2018+) sang file DXF tạm qua thư viện native `libvcad.so` (`io.cad.Utils`).
+     * Chuyển đổi file DWG (mọi phiên bản R14..R2018+) sang file DXF tạm qua thư viện native `BvrCadDgnNative` (`BvrCadDgnNative`).
      */
     fun convertDwgToTempDxf(file: File, dwgVersion: String = "DWG"): File? {
         return try {
@@ -72,7 +72,7 @@ object DxfParser {
 
             // 1. Ưu tiên chuyển đổi sang ASCII DXF chuẩn để phân tích cú pháp ký tự chính xác 100%
             try {
-                val res = io.cad.Utils.convertDwgToDxfAscii(file.absolutePath, tmpDxf.absolutePath, 0)
+                val res = BvrCadDgnNative.convertDwgToDxfAscii(file.absolutePath, tmpDxf.absolutePath, 0)
                 Log.d(TAG, "convertDwgToDxfAscii result: $res")
             } catch (t: Throwable) {
                 Log.w(TAG, "convertDwgToDxfAscii notice ($dwgVersion): ${t.message}")
@@ -81,11 +81,11 @@ object DxfParser {
             // 2. Nếu chưa ra file hoặc file quá nhỏ, thử AnyToBinaryDxfR2004 với COORD_FILTER_OFF
             if (!tmpDxf.exists() || tmpDxf.length() < 16L) {
                 try {
-                    val res = io.cad.Utils.convertAnyToBinaryDxfR2004(
+                    val res = BvrCadDgnNative.convertAnyToBinaryDxfR2004(
                         file.absolutePath,
                         tmpDxf.absolutePath,
-                        io.cad.Utils.COORD_FILTER_OFF,
-                        io.cad.Utils.HATCH_SKIP_SUSPECT,
+                        BvrCadDgnNative.COORD_FILTER_OFF,
+                        BvrCadDgnNative.HATCH_SKIP_SUSPECT,
                         true
                     )
                     Log.d(TAG, "convertAnyToBinaryDxfR2004 result: $res")
@@ -97,7 +97,7 @@ object DxfParser {
             // 3. Nếu vẫn chưa ra file, thử convertDwgToDxfBinary
             if (!tmpDxf.exists() || tmpDxf.length() < 16L) {
                 try {
-                    val res = io.cad.Utils.convertDwgToDxfBinary(file.absolutePath, tmpDxf.absolutePath, 0)
+                    val res = BvrCadDgnNative.convertDwgToDxfBinary(file.absolutePath, tmpDxf.absolutePath, 0)
                     Log.d(TAG, "convertDwgToDxfBinary result: $res")
                 } catch (t: Throwable) {
                     Log.w(TAG, "convertDwgToDxfBinary notice ($dwgVersion): ${t.message}")
@@ -134,7 +134,7 @@ object DxfParser {
         val targetFile: File = if (dwg != null) {
             tempConvertedDxf = convertDwgToTempDxf(file, dwg)
             if (tempConvertedDxf == null || !tempConvertedDxf.exists() || tempConvertedDxf.length() < 16L) {
-                Log.w(TAG, "${file.name} là DWG nhị phân ($dwg): không thể chuyển đổi qua libvcad.so.")
+                Log.w(TAG, "${file.name} là DWG nhị phân ($dwg): không thể chuyển đổi qua BvrCadDgnNative.")
                 tempConvertedDxf?.delete()
                 return
             }

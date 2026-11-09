@@ -19,10 +19,10 @@
 -keepclassmembers class com.baoverung.app.data.model.** { *; }
 -keep class com.baoverung.app.gis.NativeGdalParser { *; }
 -keepclassmembers class com.baoverung.app.gis.NativeGdalParser { native <methods>; }
--keep class io.dgn.** { *; }
--keepclassmembers class io.dgn.** { *; }
--keep interface io.dgn.** { *; }
--keepclassmembers interface io.dgn.** { *; }
+-keep class com.baoverung.app.gis.BvrCadDgnNative { *; }
+-keepclassmembers class com.baoverung.app.gis.BvrCadDgnNative { *; }
+-keep interface com.baoverung.app.gis.BvrDgnV8Visitor { *; }
+-keepclassmembers interface com.baoverung.app.gis.BvrDgnV8Visitor { *; }
 -keep class com.baoverung.app.gis.DgnV8Visitor { *; }
 -keepclassmembers class com.baoverung.app.gis.DgnV8Visitor {
     public <init>(...);
@@ -31,8 +31,8 @@
     public void onModelEnd();
     *;
 }
--keep class * implements io.dgn.V8ElementVisitor { *; }
--keepclassmembers class * implements io.dgn.V8ElementVisitor {
+-keep class * implements com.baoverung.app.gis.BvrDgnV8Visitor { *; }
+-keepclassmembers class * implements com.baoverung.app.gis.BvrDgnV8Visitor {
     public boolean onElement(java.lang.String);
     public boolean onModelStart(java.lang.String);
     public void onModelEnd();
@@ -41,7 +41,6 @@
 -keepclassmembers class com.baoverung.app.gis.** { *; }
 -keep class com.example.gis.** { *; }
 -keepclassmembers class com.example.gis.** { *; }
--keep class io.cad.** { *; }
 
 # --- JNI & Native Methods ---
 -keepclasseswithmembernames class * {

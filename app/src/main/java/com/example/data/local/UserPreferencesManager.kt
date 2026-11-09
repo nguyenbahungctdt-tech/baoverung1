@@ -6,7 +6,7 @@ import com.baoverung.app.data.model.UserSession
 
 class UserPreferencesManager(context: Context) {
     private val prefs: SharedPreferences = run {
-        val oldPrefs = context.getSharedPreferences("vtool_prefs", Context.MODE_PRIVATE)
+        val oldPrefs = context.getSharedPreferences("baoverung_prefs", Context.MODE_PRIVATE)
         val newPrefs = context.getSharedPreferences("baoverung_prefs", Context.MODE_PRIVATE)
         if (oldPrefs.all.isNotEmpty() && newPrefs.all.isEmpty()) {
             val editor = newPrefs.edit()

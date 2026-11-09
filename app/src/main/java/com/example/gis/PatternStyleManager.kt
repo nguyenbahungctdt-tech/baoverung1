@@ -9,7 +9,7 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.ZipInputStream
 
 /**
- * Manages map fill patterns (pattern.zip) and overlay/marker icons (wam.zip, wmp.zip).
+ * Quản lý các mẫu tô vùng bản đồ lâm nghiệp (bvr_patterns.pak) và biểu tượng điểm (bvr_icons.pak).
  */
 object PatternStyleManager {
     private const val TAG = "PatternStyleManager"
@@ -25,13 +25,8 @@ object PatternStyleManager {
         synchronized(this) {
             if (isInitialized) return
             try {
-                loadZipBitmaps(context, "pattern.zip", patternBitmaps)
-                loadZipBitmaps(context, "ptn.zip", patternBitmaps)
-                loadZipBitmaps(context, "wam.zip", iconBitmaps)
-                loadZipBitmaps(context, "wmp.zip", iconBitmaps)
-                loadZipBitmaps(context, "wdr.zip", iconBitmaps)
-                loadZipBitmaps(context, "wft.zip", iconBitmaps)
-                loadZipBitmaps(context, "fs.zip", iconBitmaps)
+                loadPackageBitmaps(context, "bvr_patterns.pak", patternBitmaps)
+                loadPackageBitmaps(context, "bvr_icons.pak", iconBitmaps)
                 isInitialized = true
                 Log.d(TAG, "PatternStyleManager initialized with ${patternBitmaps.size} patterns and ${iconBitmaps.size} icons")
             } catch (e: Exception) {
@@ -40,9 +35,9 @@ object PatternStyleManager {
         }
     }
 
-    private fun loadZipBitmaps(context: Context, zipAsset: String, targetMap: MutableMap<String, Bitmap>) {
+    private fun loadPackageBitmaps(context: Context, assetPak: String, targetMap: MutableMap<String, Bitmap>) {
         try {
-            val inputStream = context.assets.open(zipAsset)
+            val inputStream = context.assets.open(assetPak)
             ZipInputStream(BufferedInputStream(inputStream)).use { zip ->
                 var entry = zip.nextEntry
                 while (entry != null) {
@@ -64,7 +59,7 @@ object PatternStyleManager {
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Could not load bitmaps from $zipAsset: ${e.message}")
+            Log.w(TAG, "Could not load bitmaps from $assetPak: ${e.message}")
         }
     }
 
@@ -80,7 +75,5 @@ object PatternStyleManager {
 
     fun getAvailablePatterns(): List<String> = patternBitmaps.keys.toList()
 
-    fun getAvailableIcons(): List<String> = iconBitmaps.keys
-        .filter { !it.contains("vtool", ignoreCase = true) && !it.contains("logo", ignoreCase = true) }
-        .toList()
+    fun getAvailableIcons(): List<String> = iconBitmaps.keys.toList()
 }

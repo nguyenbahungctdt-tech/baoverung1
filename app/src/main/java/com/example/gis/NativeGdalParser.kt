@@ -28,7 +28,7 @@ data class LayerInspectResult(
 
  * JNI Bridge for GDAL/OGR GIS parsing supporting all 13 forestry formats (DGN, TAB, MIF, SHP, DXF, DWG, GEOJSON, GPX, KML, MBTILES, RASTER, etc.).
 
- * Utilizes native GDAL/OGR C++ libraries and assets/share.zip data.
+ * Utilizes native GDAL/OGR C++ libraries and assets/bvr_gdal_data.pak data.
 
  */
 
@@ -144,9 +144,9 @@ object NativeGdalParser {
 
             "kmlxsd",
 
-            "vcad",
+            
 
-            "vdgn",
+            
 
             "gdal",
 
@@ -226,7 +226,7 @@ object NativeGdalParser {
 
     /**
 
-     * Extracts GDAL_DATA files from assets/share.zip into internal storage for C++ GDAL engine.
+     * Extracts GDAL_DATA files from assets/bvr_gdal_data.pak into internal storage for C++ GDAL engine.
 
      */
 
@@ -244,13 +244,13 @@ object NativeGdalParser {
 
                 if (projDb == null || !projDb.exists() || projDb.length() < 1000L) {
 
-                    Log.i(TAG, "PROJ_LIB database not found or incomplete in ${gdalDir.absolutePath}. Extracting share.zip...")
+                    Log.i(TAG, "PROJ_LIB database not found or incomplete in ${gdalDir.absolutePath}. Extracting bvr_gdal_data.pak...")
 
                     gdalDir.deleteRecursively()
 
                     gdalDir.mkdirs()
 
-                    context.assets.open("share.zip").use { inputStream ->
+                    context.assets.open("bvr_gdal_data.pak").use { inputStream ->
 
                         java.util.zip.ZipInputStream(java.io.BufferedInputStream(inputStream)).use { zip ->
 
@@ -284,7 +284,7 @@ object NativeGdalParser {
 
                     }
 
-                    Log.d(TAG, "Successfully extracted GDAL_DATA from share.zip to ${gdalDir.absolutePath}")
+                    Log.d(TAG, "Successfully extracted GDAL_DATA from bvr_gdal_data.pak to ${gdalDir.absolutePath}")
 
                 }
 
@@ -342,7 +342,7 @@ object NativeGdalParser {
 
             } catch (e: Throwable) {
 
-                Log.e(TAG, "Error extracting share.zip: ${e.message}", e)
+                Log.e(TAG, "Error extracting bvr_gdal_data.pak: ${e.message}", e)
 
             }
 
@@ -450,7 +450,7 @@ object NativeGdalParser {
 
             // Với file .dgn (cả DGN V7 và DGN V8): kết hợp đọc bằng C++ Native GDAL/OGR (libgdal.so + libgdal_reader.so)
 
-            // và tạo file chuẩn hóa filecad_fix.dgn qua thư viện .so (libvdgn.so) cùng phân tích cấu trúc nhãn DgnParser
+            // và tạo file chuẩn hóa filecad_fix.dgn qua thư viện .so (BvrCadDgnNative) cùng phân tích cấu trúc nhãn DgnParser
 
             if (isDgnFile) {
 

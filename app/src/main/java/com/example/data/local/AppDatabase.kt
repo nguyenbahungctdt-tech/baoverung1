@@ -42,9 +42,9 @@ abstract class AppDatabase : RoomDatabase() {
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val dbFile = context.getDatabasePath("baoverung_survey_gis.db")
-                val oldDbFile = context.getDatabasePath("vtool_survey_gis.db")
-                if (!dbFile.exists() && oldDbFile.exists()) {
-                    try { oldDbFile.renameTo(dbFile) } catch (_: Throwable) {}
+                
+                if (false) {
+                    
                 }
                 val instance = Room.databaseBuilder(
                     context.applicationContext,

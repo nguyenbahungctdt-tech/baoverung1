@@ -110,7 +110,7 @@ object ForestClassificationRepository {
 
     private fun loadForestTypes(context: Context) {
         try {
-            val jsonString = readAssetContent(context, "ft.zip")
+            val jsonString = readAssetContent(context, "bvr_forest_types.json")
             if (jsonString.isNotBlank()) {
                 val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
                 val listType = Types.newParameterizedType(List::class.java, ForestTypeInfo::class.java)
@@ -135,13 +135,13 @@ object ForestClassificationRepository {
                 }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error loading ft.zip: ${e.message}", e)
+            Log.e(TAG, "Error loading bvr_forest_types.json: ${e.message}", e)
         }
     }
 
     private fun loadLandTypes(context: Context) {
         try {
-            val jsonString = readAssetContent(context, "lt.zip")
+            val jsonString = readAssetContent(context, "bvr_land_types.json")
             if (jsonString.isNotBlank()) {
                 val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
                 val listType = Types.newParameterizedType(List::class.java, LandTypeInfo::class.java)
@@ -166,7 +166,7 @@ object ForestClassificationRepository {
                 }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error loading lt.zip: ${e.message}", e)
+            Log.e(TAG, "Error loading bvr_land_types.json: ${e.message}", e)
         }
     }
 

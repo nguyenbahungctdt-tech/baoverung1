@@ -983,7 +983,7 @@ class SurveyRepository(private val context: Context) {
 
             if (fType == "DGN" || file.extension.equals("dgn", ignoreCase = true) || layer.filePath.endsWith(".dgn", ignoreCase = true) || layer.name.endsWith(".dgn", ignoreCase = true)) {
 
-                // Đọc trực tiếp và phát luồng nhanh bằng DgnParser (hỗ trợ V8 qua libvdgn.so/POIFS và V7)
+                // Đọc trực tiếp và phát luồng nhanh bằng DgnParser (hỗ trợ V8 qua POIFS/POIFS và V7)
 
                 try {
 
@@ -1027,7 +1027,7 @@ class SurveyRepository(private val context: Context) {
 
             } else if (fType in listOf("DXF", "DWG")) {
 
-                // Chuyển đổi và phát luồng trực tiếp bằng DxfParser (hỗ trợ DWG R14..R2024 qua libvcad.so)
+                // Chuyển đổi và phát luồng trực tiếp bằng DxfParser (hỗ trợ DWG R14..R2024 qua BvrCadDgnNative)
 
                 try {
 

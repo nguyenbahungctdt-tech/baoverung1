@@ -87,7 +87,7 @@ fun LoginScreen(
     val cloudRepo = remember { com.baoverung.app.repository.CloudSyncRepository() }
 
     // Suggestions (History-based hints)
-    val prefs = remember { context.getSharedPreferences("vtool_prefs", android.content.Context.MODE_PRIVATE) }
+    val prefs = remember { context.getSharedPreferences("baoverung_prefs", android.content.Context.MODE_PRIVATE) }
     val suggestName = remember { prefs.getString("last_name", "") ?: "" }
     val suggestEmail = remember { prefs.getString("last_email", "") ?: "" }
     val suggestPhone = remember { prefs.getString("last_phone", "") ?: "" }

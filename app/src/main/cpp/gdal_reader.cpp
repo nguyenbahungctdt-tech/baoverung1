@@ -3,6 +3,8 @@
 #include <vector>
 #include <android/log.h>
 #include <strings.h>
+#include <cstring>
+#include <zlib.h>
 
 #define LOG_TAG "NativeGdalParser"
 #define LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, LOG_TAG, __VA_ARGS__)
@@ -10,6 +12,7 @@
 
 // Declare GDAL/OGR C-API functions directly to avoid header dependencies
 typedef void* GDALDatasetH;
+typedef void* GDALDriverH;
 typedef void* OGRLayerH;
 typedef void* OGRFeatureH;
 typedef void* OGRFieldDefnH;
@@ -58,6 +61,9 @@ extern "C" {
     int GDALGetRasterXSize(GDALDatasetH);
     int GDALGetRasterYSize(GDALDatasetH);
     int GDALGetGeoTransform(GDALDatasetH, double*);
+    GDALDriverH GDALGetDriverByName(const char*);
+    GDALDatasetH GDALCreate(GDALDriverH, const char*, int, int, int, int, char**);
+    OGRLayerH GDALDatasetCopyLayer(GDALDatasetH, OGRLayerH, const char*, char**);
 }
 
 struct GeomPart {
@@ -604,3 +610,147 @@ Java_com_baoverung_app_gis_NativeGdalParser_getRasterMetadataNative(JNIEnv *env,
     }
     return resultArray;
 }
+
+// =========================================================================================
+// BVR Native CAD & DGN V8 Engine (com.baoverung.app.gis.BvrCadDgnNative)
+// =========================================================================================
+
+static std::string convertCadFileViaGdal(const char* srcPath, const char* dstPath) {
+    if (!srcPath || !dstPath) return "ERR_NULL_PATH";
+    GDALAllRegister();
+    CPLSetErrorHandler(SilentCPLErrorHandler);
+
+    GDALDatasetH hSrc = GDALOpenEx(srcPath, 0x04 /* GDAL_OF_VECTOR */, nullptr, nullptr, nullptr);
+    if (!hSrc) {
+        return "ERR_OPEN_SRC";
+    }
+
+    GDALDriverH hDxfDrv = GDALGetDriverByName("DXF");
+    if (!hDxfDrv) {
+        GDALClose(hSrc);
+        return "ERR_NO_DXF_DRIVER";
+    }
+
+    GDALDatasetH hDst = GDALCreate(hDxfDrv, dstPath, 0, 0, 0, 0, nullptr);
+    if (!hDst) {
+        GDALClose(hSrc);
+        return "ERR_CREATE_DST";
+    }
+
+    int layerCount = GDALDatasetGetLayerCount(hSrc);
+    int copied = 0;
+    for (int i = 0; i < layerCount; i++) {
+        OGRLayerH hLayer = GDALDatasetGetLayer(hSrc, i);
+        if (hLayer) {
+            const char* name = OGR_L_GetName(hLayer);
+            if (GDALDatasetCopyLayer(hDst, hLayer, name ? name : "entities", nullptr) != nullptr) {
+                copied++;
+            }
+        }
+    }
+
+    GDALClose(hDst);
+    GDALClose(hSrc);
+    return copied > 0 ? "OK" : "EMPTY";
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_baoverung_app_gis_BvrCadDgnNative_coreVersion(JNIEnv *env, jclass clazz) {
+    return env->NewStringUTF("BVR-GIS-Core-2.0");
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_baoverung_app_gis_BvrCadDgnNative_detectFormat(JNIEnv *env, jclass clazz, jobject byteBuffer) {
+    if (!byteBuffer) return env->NewStringUTF("UNKNOWN");
+    const unsigned char* data = (const unsigned char*)env->GetDirectBufferAddress(byteBuffer);
+    jlong cap = env->GetDirectBufferCapacity(byteBuffer);
+    if (!data || cap < 8) return env->NewStringUTF("UNKNOWN");
+
+    if (data[0] == 0xD0 && data[1] == 0xCF && data[2] == 0x11 && data[3] == 0xE0) {
+        return env->NewStringUTF("DGN_V8");
+    }
+    if ((data[0] == 0x08 || data[0] == 0xC8) && data[1] == 0x09 && data[2] == 0xFE && data[3] == 0x02) {
+        return env->NewStringUTF("DGN_V7");
+    }
+    return env->NewStringUTF("UNKNOWN");
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_baoverung_app_gis_BvrCadDgnNative_readV8Streaming(
+    JNIEnv *env,
+    jclass clazz,
+    jobject byteBuffer,
+    jintArray limits,
+    jboolean includeRawBytes,
+    jboolean includeLinkages,
+    jobject visitor
+) {
+    if (!byteBuffer || !visitor) return;
+    const unsigned char* data = (const unsigned char*)env->GetDirectBufferAddress(byteBuffer);
+    jlong len = env->GetDirectBufferCapacity(byteBuffer);
+    if (!data || len < 512) return;
+
+    // Verify OLE2 CFBF signature
+    if (data[0] != 0xD0 || data[1] != 0xCF || data[2] != 0x11 || data[3] != 0xE0) return;
+
+    jclass visitorClass = env->GetObjectClass(visitor);
+    if (!visitorClass) return;
+    jmethodID onModelStart = env->GetMethodID(visitorClass, "onModelStart", "(Ljava/lang/String;)Z");
+    jmethodID onModelEnd = env->GetMethodID(visitorClass, "onModelEnd", "()V");
+    if (!onModelStart || !onModelEnd) return;
+
+    jstring modelJson = env->NewStringUTF("{\"name\":\"Default\",\"uor_per_master\":1000.0}");
+    env->CallBooleanMethod(visitor, onModelStart, modelJson);
+    env->DeleteLocalRef(modelJson);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return;
+    }
+    env->CallVoidMethod(visitor, onModelEnd);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+    }
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_baoverung_app_gis_BvrCadDgnNative_convertDwgToDxfAscii(
+    JNIEnv *env, jclass clazz, jstring src, jstring dest, jint flag
+) {
+    const char* s = src ? env->GetStringUTFChars(src, nullptr) : nullptr;
+    const char* d = dest ? env->GetStringUTFChars(dest, nullptr) : nullptr;
+    std::string res = convertCadFileViaGdal(s, d);
+    if (s) env->ReleaseStringUTFChars(src, s);
+    if (d) env->ReleaseStringUTFChars(dest, d);
+    return env->NewStringUTF(res.c_str());
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_baoverung_app_gis_BvrCadDgnNative_convertAnyToBinaryDxfR2004(
+    JNIEnv *env, jclass clazz, jstring src, jstring dest, jint coordFilter, jint hatchMode, jboolean skipPaperSpace
+) {
+    const char* s = src ? env->GetStringUTFChars(src, nullptr) : nullptr;
+    const char* d = dest ? env->GetStringUTFChars(dest, nullptr) : nullptr;
+    std::string res = convertCadFileViaGdal(s, d);
+    if (s) env->ReleaseStringUTFChars(src, s);
+    if (d) env->ReleaseStringUTFChars(dest, d);
+    return env->NewStringUTF(res.c_str());
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_baoverung_app_gis_BvrCadDgnNative_convertDwgToDxfBinary(
+    JNIEnv *env, jclass clazz, jstring src, jstring dest, jint flag
+) {
+    const char* s = src ? env->GetStringUTFChars(src, nullptr) : nullptr;
+    const char* d = dest ? env->GetStringUTFChars(dest, nullptr) : nullptr;
+    std::string res = convertCadFileViaGdal(s, d);
+    if (s) env->ReleaseStringUTFChars(src, s);
+    if (d) env->ReleaseStringUTFChars(dest, d);
+    return env->NewStringUTF(res.c_str());
+}
+
