@@ -1,0 +1,630 @@
+﻿<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thư Viện 18 Ảnh Thực Tế - Ứng Dụng Bảo Vệ Rừng</title>
+    <meta name="description" content="Bộ ảnh chụp màn hình 18 tính năng thực địa của Ứng dụng Bảo Vệ Rừng">
+    <link rel="icon" type="image/webp" href="logo.webp">
+
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', 'sans-serif'],
+                    },
+                    colors: {
+                        forest: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            300: '#86efac',
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                            950: '#052e16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+        .bg-grid {
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(16, 185, 129, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(16, 185, 129, 0.05) 1px, transparent 1px);
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.85) 100%);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .text-glow {
+            text-shadow: 0 0 24px rgba(16, 185, 129, 0.45);
+        }
+    </style>
+    
+</head>
+<body class="bg-[#030712] text-slate-100 selection:bg-emerald-500 selection:text-slate-950">
+    <!-- Top Glow Background -->
+    <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-gradient-to-b from-emerald-600/15 via-teal-700/10 to-transparent blur-3xl pointer-events-none -z-10"></div>
+    <div class="fixed bottom-0 right-0 w-[600px] h-[400px] bg-emerald-900/10 blur-3xl pointer-events-none -z-10"></div>
+
+    
+    <!-- Navigation Header -->
+    <header class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md" id="main-header">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+            
+            <!-- Logo & Brand -->
+            <a href="index.html" class="flex items-center gap-3 group shrink-0">
+                <div class="relative w-11 h-11 rounded-xl overflow-hidden p-0.5 bg-gradient-to-tr from-emerald-500 via-teal-400 to-emerald-300 shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+                    <img src="logo.webp" alt="Logo Ứng dụng Bảo Vệ Rừng" class="w-full h-full object-cover rounded-[10px]">
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-base sm:text-lg font-black tracking-tight text-white uppercase group-hover:text-emerald-400 transition-colors">BẢO VỆ RỪNG</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Lâm nghiệp</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 font-medium hidden sm:block">Chuyên sâu Lâm nghiệp Thực địa Ngoại tuyến</p>
+                </div>
+            </a>
+
+            <!-- Nav Links (Desktop) -->
+            <nav class="hidden lg:flex items-center gap-4 xl:gap-5 font-semibold">
+                <a href="index.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-house text-xs text-emerald-400"></i> Trang chủ</a>
+<a href="tinh-nang.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-compass text-xs text-emerald-400"></i> Tính năng</a>
+<a href="bao-cao-gmail.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-envelope-open-text text-xs text-emerald-400"></i> Báo cáo Gmail</a>
+<a href="thu-vien-anh.html" class="text-emerald-400 font-bold transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-images text-xs text-emerald-400"></i> Thư viện 18 ảnh</a>
+<a href="quy-trinh.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-route text-xs text-emerald-400"></i> Quy trình</a>
+<a href="tac-gia.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-user-gear text-xs text-emerald-400"></i> Tác giả</a>
+<a href="chinh-sach-quyen-rieng-tu.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-shield-halved text-xs text-emerald-400"></i> Chính sách riêng tư</a>
+
+            </nav>
+
+            <!-- Action Buttons: Google Play & Web Admin -->
+            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                <!-- Google Play Button -->
+                <!-- Direct APK Download Button -->
+                <a href="/BaoVeRung-v1.3.apk" 
+                   title="Tải tệp cài đặt APK trực tiếp v1.3"
+                   class="relative group overflow-hidden px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/50 hover:border-amber-400 text-amber-300 font-bold text-xs shadow-md hover:shadow-amber-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-download text-amber-400 text-sm"></i>
+                    <span class="hidden sm:inline">Tải APK v1.3</span>
+                </a>
+                <a href="https://play.google.com/store/apps/details?id=com.baoverung.app" 
+                   target="_blank" 
+                   rel="noopener noreferrer"
+                   title="Mở Google Play Store để cài đặt ứng dụng"
+                   class="relative group overflow-hidden px-2.5 sm:px-3.5 py-2 rounded-xl bg-slate-900 border border-emerald-500/50 hover:border-emerald-400 text-white font-bold text-xs shadow-md hover:shadow-emerald-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5">
+                    <i class="fa-brands fa-google-play text-emerald-400 text-sm"></i>
+                    <span class="hidden sm:inline">Google Play</span>
+                </a>
+
+                <!-- Web Admin Button -->
+                <a href="/quantri" 
+                   title="Mở Cổng Web Quản Trị Hệ Thống Trung Tâm" 
+                   class="relative group overflow-hidden px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/30 hover:shadow-emerald-400/50 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-server text-xs"></i>
+                    <span>Quản trị</span>
+                </a>
+
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg bg-slate-900 text-slate-300 hover:text-white" aria-label="Menu">
+                    <i class="fa-solid fa-bars text-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Menu -->
+        <div id="mobile-nav" class="hidden lg:hidden border-t border-slate-800 bg-slate-950/95 backdrop-blur-xl px-4 py-5 space-y-2">
+            <a href="index.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-house w-5 text-emerald-400"></i> Trang chủ</a>
+<a href="tinh-nang.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-compass w-5 text-emerald-400"></i> Tính năng</a>
+<a href="bao-cao-gmail.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-envelope-open-text w-5 text-emerald-400"></i> Báo cáo Gmail</a>
+<a href="thu-vien-anh.html" class="block py-2 text-sm font-semibold text-emerald-400 font-bold bg-emerald-500/10 rounded-lg px-2"><i class="fa-solid fa-images w-5 text-emerald-400"></i> Thư viện 18 ảnh</a>
+<a href="quy-trinh.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-route w-5 text-emerald-400"></i> Quy trình</a>
+<a href="tac-gia.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-user-gear w-5 text-emerald-400"></i> Tác giả</a>
+<a href="chinh-sach-quyen-rieng-tu.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-shield-halved w-5 text-emerald-400"></i> Chính sách riêng tư</a>
+
+            <div class="pt-3 border-t border-slate-800 flex flex-col gap-2">
+                <!-- Direct APK Download Button -->
+                <a href="/BaoVeRung-v1.3.apk" 
+                   title="Tải tệp cài đặt APK trực tiếp v1.3"
+                   class="relative group overflow-hidden px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/50 hover:border-amber-400 text-amber-300 font-bold text-xs shadow-md hover:shadow-amber-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-download text-amber-400 text-sm"></i>
+                    <span class="hidden sm:inline">Tải APK v1.3</span>
+                </a>
+                <a href="https://play.google.com/store/apps/details?id=com.baoverung.app" target="_blank" rel="noopener noreferrer" class="w-full text-center py-2.5 rounded-xl bg-slate-900 border border-emerald-500 text-emerald-400 font-bold flex items-center justify-center gap-2 text-sm">
+                    <i class="fa-brands fa-google-play"></i> Tải trên Google Play (com.baoverung.app)
+                </a>
+                <a href="/quantri" class="w-full text-center py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black flex items-center justify-center gap-2 text-sm">
+                    <i class="fa-solid fa-server"></i> Mở Web Quản Trị (/quantri)
+                </a>
+            </div>
+        </div>
+    </header>
+
+
+    <main class="pt-28 pb-20">
+        
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Breadcrumb -->
+    <nav class="flex items-center gap-2 text-xs text-slate-400 mb-6">
+        <a href="index.html" class="hover:text-emerald-400"><i class="fa-solid fa-house"></i> Trang chủ</a>
+        <span>/</span>
+        <span class="text-emerald-400 font-semibold">Thư viện 18 ảnh thực tế</span>
+    </nav>
+
+    <!-- Header Banner -->
+    <div class="p-8 sm:p-12 rounded-3xl glass-card border border-emerald-500/30 mb-12 relative overflow-hidden">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-bold uppercase tracking-wider mb-4">
+            <i class="fa-solid fa-images"></i> Real App Screenshots
+        </div>
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight mb-4 uppercase">
+            THƯ VIỆN 18 ẢNH GIAO DIỆN THỰC ĐỊA
+        </h1>
+        <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl">
+            Tổng hợp 18 hình ảnh chụp màn hình thực tế các tính năng cốt lõi của Ứng dụng Bảo Vệ Rừng khi hoạt động ngoại tuyến tại hiện trường lâm nghiệp.
+        </p>
+    </div>
+
+    <!-- Gallery Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="giao dien man hnh.jpg" alt="Giao diện chính bản đồ" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Giao diện chính bản đồ</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Bản đồ vệ tinh kết hợp lớp GIS, hiển thị tiểu khu, khoảnh, lô và thanh công cụ đo đạc.</p>
+            </div>
+            <a href="giao dien man hnh.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="quan ly lop gis.jpg" alt="Quản lý lớp bản đồ GIS" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Quản lý lớp bản đồ GIS</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Danh sách các lớp vector (.shp, .tab, .dgn, .dxf) cùng tính năng ẩn hiện, chỉnh độ mờ đục.</p>
+            </div>
+            <a href="quan ly lop gis.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="cc file gis du?c them .jpg" alt="Thêm tệp GIS ngoại tuyến" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Thêm tệp GIS ngoại tuyến</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Hỗ trợ nạp trực tiếp Shapefile, MapInfo, MicroStation DGN, AutoCAD DXF/DWG từ bộ nhớ.</p>
+            </div>
+            <a href="cc file gis du?c them .jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="hon 5000 he chieu.jpg" alt="5000+ Hệ tọa độ VN-2000" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">5000+ Hệ tọa độ VN-2000</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Tra cứu và chọn kinh tuyến trục 3 độ và 6 độ theo từng tỉnh thành trên toàn quốc.</p>
+            </div>
+            <a href="hon 5000 he chieu.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="che do 3d dong muc.jpg" alt="Không gian 3D địa hình" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Không gian 3D địa hình</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Mô hình 3D Terrain & Đồng mức: Góc nhìn 3D trực quan độ dốc và hiểm trở của vách núi.</p>
+            </div>
+            <a href="che do 3d dong muc.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="duong dong muc 2d.jpg" alt="Đường đồng mức 2D" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Đường đồng mức 2D</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Lớp bản đồ độ cao đồng mức 2D chi tiết từng khoảng cao đều giúp định hướng thực địa.</p>
+            </div>
+            <a href="duong dong muc 2d.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="chuyen doi toa do.jpg" alt="Chuyển đổi tọa độ & Excel" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Chuyển đổi tọa độ & Excel</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Công cụ chuyển đổi kinh độ vĩ độ WGS-84 sang VN-2000 X, Y và nhập xuất file Excel.</p>
+            </div>
+            <a href="chuyen doi toa do.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="?nh dng d?u.jpg" alt="Camera đóng dấu tọa độ" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Camera đóng dấu tọa độ</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Chụp ảnh hiện trường tự động in nổi mốc tọa độ, thời gian, độ cao và tên tiểu khu, lô rừng.</p>
+            </div>
+            <a href="?nh dng d?u.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="Mau xuat wrod bao cao.jpg" alt="Mẫu xuất biên bản Word" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Mẫu xuất biên bản Word</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Biên bản kiểm tra thực địa tự động điền thông tin vi phạm và chèn ảnh chụp mốc tọa độ.</p>
+            </div>
+            <a href="Mau xuat wrod bao cao.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="NK tuan tra hang ngay.jpg" alt="Nhật ký tuần tra hằng ngày" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Nhật ký tuần tra hằng ngày</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Ghi chép diễn biến đi rừng, đo đếm cự ly di chuyển và thời gian thực hiện tuần tra.</p>
+            </div>
+            <a href="NK tuan tra hang ngay.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="NK bao cao tac dong TN.jpg" alt="Báo cáo tác động tự nhiên" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Báo cáo tác động tự nhiên</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Ghi nhận sạt lở, cháy rừng, sâu bệnh hại kèm vị trí chính xác và mức độ thiệt hại.</p>
+            </div>
+            <a href="NK bao cao tac dong TN.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="NK dong thuc vat.jpg" alt="Ghi nhận động thực vật" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Ghi nhận động thực vật</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Nhật ký đa dạng sinh học ghi nhận các loài động vật hoang dã, thực vật quý hiếm.</p>
+            </div>
+            <a href="NK dong thuc vat.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="quan ly du lieu khao sat.jpg" alt="Quản lý dữ liệu khảo sát" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Quản lý dữ liệu khảo sát</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Bảng dữ liệu các điểm mốc (Waypoint), đường tuần tra (Track) và vùng lô rừng (Polygon).</p>
+            </div>
+            <a href="quan ly du lieu khao sat.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="bao cao qua gmail.jpg" alt="Gửi báo cáo qua Gmail" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Gửi báo cáo qua Gmail</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Tự động gói toàn bộ báo cáo, ảnh và file Word gửi đến email lãnh đạo lúc 17:00.</p>
+            </div>
+            <a href="bao cao qua gmail.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="he thong quan tri bang web.jpg" alt="Web Quản trị trung tâm" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Web Quản trị trung tâm</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Cổng thông tin quản trị (/quantri) hiển thị dữ liệu tuần tra từ các tổ trên nền bản đồ số.</p>
+            </div>
+            <a href="he thong quan tri bang web.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="Ho so dang nhap.jpg" alt="Hồ sơ & Tài khoản cá nhân" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Hồ sơ & Tài khoản cá nhân</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Quản lý thông tin cán bộ, tổ đội tuần tra và phân quyền truy cập hệ thống.</p>
+            </div>
+            <a href="Ho so dang nhap.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="mn hnh dang nh?p.jpg" alt="Màn hình đăng nhập" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Màn hình đăng nhập</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Bảo mật hệ thống bằng tài khoản được cấp phép của đơn vị chủ rừng.</p>
+            </div>
+            <a href="mn hnh dang nh?p.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800 hover:border-emerald-500/50 transition-all group flex flex-col justify-between">
+        <div class="overflow-hidden bg-slate-900/80 aspect-[9/16] relative">
+            <img src="google play t?i.jpg" alt="Phát hành Google Play" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300">
+        </div>
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-white text-sm sm:text-base mb-1.5 group-hover:text-emerald-400 transition-colors">Phát hành Google Play</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">Ứng dụng được kiểm duyệt chặt chẽ và cài đặt dễ dàng từ Google Play Store.</p>
+            </div>
+            <a href="google play t?i.jpg" target="_blank" class="mt-4 inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold hover:underline">
+                <i class="fa-solid fa-expand"></i> Xem ảnh gốc
+            </a>
+        </div>
+    </div>
+    
+    </div>
+</div>
+
+    </main>
+
+    
+    <!-- Floating Quick Contact Widget -->
+    <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3 select-none" id="floating-contacts">
+        <!-- Zalo Button -->
+        <a href="https://zalo.me/0983407464" target="_blank" rel="noopener noreferrer" 
+           title="Nhắn tin Zalo: 0983.407.464" 
+           class="group flex items-center gap-2.5 bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-2.5 rounded-full shadow-xl hover:shadow-blue-500/40 hover:scale-105 transition-all">
+            <span class="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-300 ease-in-out whitespace-nowrap text-xs font-bold text-white pl-0 group-hover:pl-1">Zalo: 0983.407.464</span>
+            <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0">
+                <span class="text-blue-600 font-black text-xs">Zalo</span>
+            </div>
+        </a>
+
+        <!-- Facebook Button -->
+        <a href="https://www.facebook.com/vp.thecoin/" target="_blank" rel="noopener noreferrer" 
+           title="Facebook: Nguyễn Bá Hưng (vp.thecoin)" 
+           class="group flex items-center gap-2.5 bg-[#1877F2] hover:bg-[#166fe5] text-white px-3.5 py-2.5 rounded-full shadow-xl hover:shadow-blue-600/40 hover:scale-105 transition-all">
+            <span class="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-300 ease-in-out whitespace-nowrap text-xs font-bold text-white pl-0 group-hover:pl-1">Facebook</span>
+            <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0">
+                <i class="fa-brands fa-facebook-f text-[#1877F2] text-sm"></i>
+            </div>
+        </a>
+
+        <!-- Phone Call Button (Pulsing) -->
+        <a href="tel:0983407464" 
+           title="Gọi điện trực tiếp: 0983.407.464" 
+           class="group relative flex items-center gap-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 px-4 py-3 rounded-full shadow-2xl hover:shadow-emerald-500/50 hover:scale-105 transition-all font-black text-sm">
+            <span class="absolute -top-1 -right-1 flex h-4 w-4">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-4 w-4 bg-emerald-400"></span>
+            </span>
+            <i class="fa-solid fa-phone-volume text-slate-950 text-base animate-bounce"></i>
+            <span class="font-extrabold text-xs sm:text-sm">0983.407.464</span>
+        </a>
+    </div>
+
+    
+    <!-- Footer Section -->
+    <footer class="bg-slate-950 border-t border-slate-800 text-slate-400 py-12 sm:py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10 mb-12">
+                <!-- Col 1: Brand Info -->
+                <div class="space-y-4">
+                    <div class="flex items-center gap-3">
+                        <img src="logo.webp" alt="Logo" class="w-10 h-10 rounded-xl">
+                        <div>
+                            <span class="text-base font-black text-white uppercase">ỨNG DỤNG BẢO VỆ RỪNG</span>
+                            <p class="text-[11px] text-emerald-400 font-semibold">Chuyên sâu Lâm nghiệp Thực địa</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Giải pháp công nghệ số hóa lâm nghiệp ngoại tuyến chuyên sâu cho lực lượng tuần tra bảo vệ rừng, chủ rừng và cán bộ lâm nghiệp trên toàn quốc.
+                    </p>
+                    <div class="flex items-center gap-3 pt-2">
+                        <a href="https://zalo.me/0983407464" target="_blank" class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-blue-400 hover:border-blue-500 hover:text-white transition-all font-bold text-xs">Zalo</a>
+                        <a href="https://www.facebook.com/vp.thecoin/" target="_blank" class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-blue-400 hover:border-blue-500 hover:text-white transition-all"><i class="fa-brands fa-facebook-f text-sm"></i></a>
+                        <a href="tel:0983407464" class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-emerald-400 hover:border-emerald-500 hover:text-white transition-all"><i class="fa-solid fa-phone text-sm"></i></a>
+                    </div>
+                </div>
+
+                <!-- Col 2: Navigation Links -->
+                <div>
+                    <h3 class="text-xs font-black text-white uppercase tracking-wider mb-4 text-emerald-400">Trang chuyên mục</h3>
+                    <ul class="space-y-2.5 text-xs font-medium">
+                        <li><a href="index.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-angle-right text-[10px] text-slate-600"></i> Trang chủ</a></li>
+                        <li><a href="tinh-nang.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-angle-right text-[10px] text-slate-600"></i> Tính năng chuyên sâu</a></li>
+                        <li><a href="bao-cao-gmail.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-angle-right text-[10px] text-slate-600"></i> Báo cáo Gmail & Nhắc nhở</a></li>
+                        <li><a href="thu-vien-anh.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-angle-right text-[10px] text-slate-600"></i> Thư viện 18 ảnh thực tế</a></li>
+                        <li><a href="quy-trinh.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-angle-right text-[10px] text-slate-600"></i> Quy trình tuần tra & Báo cáo</a></li>
+                    </ul>
+                </div>
+
+                <!-- Col 3: Legal & Admin -->
+                <div>
+                    <h3 class="text-xs font-black text-white uppercase tracking-wider mb-4 text-emerald-400">Chính sách & Quản trị</h3>
+                    <ul class="space-y-2.5 text-xs font-medium">
+                        <li><a href="chinh-sach-quyen-rieng-tu.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-shield-halved text-[10px] text-emerald-400"></i> Chính sách quyền riêng tư</a></li>
+                        <li><a href="/quantri" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-server text-[10px] text-teal-400"></i> Cổng Web Quản trị (/quantri)</a></li>
+                        <li><a href="tac-gia.html" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-user text-[10px] text-amber-400"></i> Thông tin tác giả</a></li>
+                        <li><!-- Direct APK Download Button -->
+                <a href="/BaoVeRung-v1.3.apk" 
+                   title="Tải tệp cài đặt APK trực tiếp v1.3"
+                   class="relative group overflow-hidden px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/50 hover:border-amber-400 text-amber-300 font-bold text-xs shadow-md hover:shadow-amber-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-download text-amber-400 text-sm"></i>
+                    <span class="hidden sm:inline">Tải APK v1.3</span>
+                </a>
+                <a href="https://play.google.com/store/apps/details?id=com.baoverung.app" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-400 transition-colors flex items-center gap-2"><i class="fa-brands fa-google-play text-[10px] text-emerald-400"></i> Google Play Store</a></li>
+                    </ul>
+                </div>
+
+                <!-- Col 4: Contact & Author -->
+                <div>
+                    <h3 class="text-xs font-black text-white uppercase tracking-wider mb-4 text-emerald-400">Liên hệ & Hỗ trợ kỹ thuật</h3>
+                    <ul class="space-y-2.5 text-xs">
+                        <li class="flex items-start gap-2.5 text-slate-300">
+                            <i class="fa-solid fa-user-tie text-emerald-400 mt-0.5"></i>
+                            <div><strong>KS. Nguyễn Bá Hưng</strong><br><span class="text-[11px] text-slate-400">Kỹ sư Lâm sinh / Tác giả</span></div>
+                        </li>
+                        <li class="flex items-center gap-2.5 text-slate-300">
+                            <i class="fa-solid fa-phone text-amber-400"></i>
+                            <a href="tel:0983407464" class="hover:underline font-mono font-bold text-white">0983.407.464</a>
+                        </li>
+                        <li class="flex items-center gap-2.5 text-slate-300">
+                            <i class="fa-solid fa-comment-dots text-blue-400"></i>
+                            <a href="https://zalo.me/0983407464" target="_blank" class="hover:underline text-emerald-400">Zalo: 0983.407.464</a>
+                        </li>
+                        <li class="flex items-center gap-2.5 text-slate-300">
+                            <i class="fa-brands fa-facebook text-[#1877F2]"></i>
+                            <a href="https://www.facebook.com/vp.thecoin/" target="_blank" class="hover:underline text-emerald-400">facebook.com/vp.thecoin</a>
+                        </li>
+                        <li class="flex items-center gap-2.5 text-slate-300">
+                            <i class="fa-solid fa-envelope text-red-400"></i>
+                            <a href="mailto:Nguyenbahung.ctdt@gmail.com" class="hover:underline text-[11px]">Nguyenbahung.ctdt@gmail.com</a>
+                        </li>
+                        <li class="flex items-start gap-2.5 text-slate-400 text-[11px]">
+                            <i class="fa-solid fa-location-dot text-slate-500 mt-0.5"></i>
+                            <span>Thôn Đắc Thủy, xã Thuận An, tỉnh Lâm Đồng</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Bottom Copyright -->
+            <div class="pt-8 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+                <p>© 2026 Ứng dụng Bảo Vệ Rừng. Bản quyền thuộc về KS. Nguyễn Bá Hưng.</p>
+                <div class="flex items-center gap-4">
+                    <a href="chinh-sach-quyen-rieng-tu.html" class="hover:text-emerald-400 transition-colors">Chính sách riêng tư</a>
+                    <span>•</span>
+                    <a href="/quantri" class="hover:text-emerald-400 transition-colors">Hệ thống Quản trị</a>
+                    <span>•</span>
+                    <!-- Direct APK Download Button -->
+                <a href="/BaoVeRung-v1.3.apk" 
+                   title="Tải tệp cài đặt APK trực tiếp v1.3"
+                   class="relative group overflow-hidden px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/50 hover:border-amber-400 text-amber-300 font-bold text-xs shadow-md hover:shadow-amber-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-download text-amber-400 text-sm"></i>
+                    <span class="hidden sm:inline">Tải APK v1.3</span>
+                </a>
+                <a href="https://play.google.com/store/apps/details?id=com.baoverung.app" target="_blank" class="hover:text-emerald-400 transition-colors">Google Play</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Mobile Nav Script -->
+    <script>
+        const menuBtn = document.getElementById('mobile-menu-btn');
+        const mobileNav = document.getElementById('mobile-nav');
+        if (menuBtn && mobileNav) {
+            menuBtn.addEventListener('click', () => {
+                mobileNav.classList.toggle('hidden');
+            });
+        }
+    </script>
+
+</body>
+</html>

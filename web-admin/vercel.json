@@ -1,0 +1,23 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/quantri", "destination": "/quantri.html" },
+    { "source": "/admin", "destination": "/quantri.html" },
+    { "source": "/tinh-nang", "destination": "/tinh-nang.html" },
+    { "source": "/bao-cao-gmail", "destination": "/bao-cao-gmail.html" },
+    { "source": "/thu-vien-anh", "destination": "/thu-vien-anh.html" },
+    { "source": "/quy-trinh", "destination": "/quy-trinh.html" },
+    { "source": "/tac-gia", "destination": "/tac-gia.html" },
+    { "source": "/chinh-sach-quyen-rieng-tu", "destination": "/chinh-sach-quyen-rieng-tu.html" },
+    { "source": "/privacy-policy", "destination": "/chinh-sach-quyen-rieng-tu.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)\\.apk",
+      "headers": [
+        { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
+        { "key": "Content-Disposition", "value": "attachment; filename=\"BaoVeRung-v1.3.apk\"" }
+      ]
+    }
+  ]
+}

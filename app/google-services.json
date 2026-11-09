@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "340141993414",
+    "firebase_url": "https://baoverunng-daithanh-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "baoverunng-daithanh",
+    "storage_bucket": "baoverunng-daithanh.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:340141993414:android:f254bbea742c1eee0e96c7",
+        "android_client_info": {
+          "package_name": "com.baoverung.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "340141993414-g66ut39s0hon5ptiv9eota5a0kbgchv0.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDkuCfCBPiuuYkCyt7UvbYUWAQFLItEFR4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "340141993414-g66ut39s0hon5ptiv9eota5a0kbgchv0.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

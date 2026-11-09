@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BVR 3D Terrain Viewer</title>
+  <link rel="stylesheet" href="maplibre-gl.css" />
+  <script src="maplibre-gl.js"></script>
+  <style>
+    body, html, #map {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .hud-controls {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      padding: 10px 14px;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    }
+    .hud-title {
+      font-weight: bold;
+      color: #4ADE80;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .exaggeration-box {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .exaggeration-box input {
+      width: 90px;
+    }
+    #loading-overlay {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      pointer-events: none;
+      z-index: 200;
+      transition: opacity 0.4s ease;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div class="hud-controls">
+    <div class="hud-title">
+      <span>🏔️ ĐỊA HÌNH 3D (DEM AWS)</span>
+    </div>
+    <div>Nghiêng/Xoay: Dùng 2 ngón tay kéo</div>
+    <div class="exaggeration-box">
+      <span>Độ nổi đồi núi:</span>
+      <input type="range" id="exaggerationSlider" min="1.0" max="4.0" step="0.5" value="2.5" oninput="updateExaggeration(this.value)" />
+      <span id="exagVal">2.5x</span>
+    </div>
+  </div>
+  <div id="loading-overlay">Đang tải địa hình 3D...</div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const startLat = parseFloat(urlParams.get('lat')) || 21.0;
+    const startLon = parseFloat(urlParams.get('lon')) || 105.0;
+    const startZoom = parseFloat(urlParams.get('zoom')) || 13.0;
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      zoom: startZoom,
+      center: [startLon, startLat],
+      pitch: 62,
+      bearing: -15,
+      maxPitch: 85,
+      style: {
+        version: 8,
+        sources: {
+          'google-satellite': {
+            type: 'raster',
+            tiles: [
+              'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}'
+            ],
+            tileSize: 256
+          },
+          'aws-terrain-dem': {
+            type: 'raster-dem',
+            tiles: [
+              'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
+            ],
+            encoding: 'terrarium',
+            tileSize: 256
+          }
+        },
+        layers: [
+          {
+            id: 'google-satellite-layer',
+            type: 'raster',
+            source: 'google-satellite'
+          },
+          {
+            id: 'hillshade-relief',
+            type: 'hillshade',
+            source: 'aws-terrain-dem',
+            paint: {
+              'hillshade-exaggeration': 0.85,
+              'hillshade-shadow-color': '#0f172a',
+              'hillshade-highlight-color': '#ffffff',
+              'hillshade-accent-color': '#0284c7'
+            }
+          }
+        ],
+        terrain: {
+          source: 'aws-terrain-dem',
+          exaggeration: 2.5
+        }
+      }
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }));
+
+    map.on('load', function() {
+      const loader = document.getElementById('loading-overlay');
+      if (loader) {
+        loader.innerText = 'Đã sẵn sàng!';
+        setTimeout(() => { loader.style.opacity = '0'; }, 1000);
+      }
+    });
+
+    function updateExaggeration(val) {
+      document.getElementById('exagVal').innerText = val + 'x';
+      if (map && map.setTerrain) {
+        map.setTerrain({ source: 'aws-terrain-dem', exaggeration: parseFloat(val) });
+      }
+    }
+  </script>
+</body>
+</html>
