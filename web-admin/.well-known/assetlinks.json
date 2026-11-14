@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.baoverung.app",
+      "sha256_cert_fingerprints": [
+        "A9:BF:92:6D:6A:27:14:7C:31:7E:D8:9B:CB:4D:86:C6:CA:E0:4C:D1:DF:47:E9:98:B3:9A:02:65:8F:87:08:07"
+      ]
+    }
+  }
+]

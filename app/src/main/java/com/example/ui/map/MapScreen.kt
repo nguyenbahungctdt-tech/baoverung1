@@ -5544,6 +5544,42 @@ fun createMapToolbarIconBitmap(toolType: String, isActive: Boolean = false, size
 
 
 
+                "settings" -> {
+            bgPaint.color = android.graphics.Color.parseColor("#D91E293B")
+            borderPaint.color = android.graphics.Color.parseColor("#38BDF8")
+            canvas.drawCircle(cx, cy, r, bgPaint)
+            canvas.drawCircle(cx, cy, r - borderPaint.strokeWidth / 2f, borderPaint)
+
+            fillPaint.color = android.graphics.Color.parseColor("#38BDF8")
+            strokePaint.color = android.graphics.Color.parseColor("#38BDF8")
+            strokePaint.strokeWidth = (sizePx * 0.05f).coerceAtLeast(3f)
+
+            canvas.drawCircle(cx, cy, r * 0.30f, strokePaint)
+            val holePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                style = android.graphics.Paint.Style.FILL
+                color = android.graphics.Color.parseColor("#1E293B")
+            }
+            canvas.drawCircle(cx, cy, r * 0.12f, holePaint)
+
+            for (i in 0 until 8) {
+                val angle = i * Math.PI / 4.0
+                val toothW = r * 0.10f
+                val toothR1 = r * 0.28f
+                val toothR2 = r * 0.46f
+                val cosA = Math.cos(angle).toFloat()
+                val sinA = Math.sin(angle).toFloat()
+                val perpCos = -sinA
+                val perpSin = cosA
+                val toothPath = android.graphics.Path().apply {
+                    moveTo(cx + cosA * toothR1 - perpCos * toothW * 0.8f, cy + sinA * toothR1 - perpSin * toothW * 0.8f)
+                    lineTo(cx + cosA * toothR2 - perpCos * toothW * 0.5f, cy + sinA * toothR2 - perpSin * toothW * 0.5f)
+                    lineTo(cx + cosA * toothR2 + perpCos * toothW * 0.5f, cy + sinA * toothR2 + perpSin * toothW * 0.5f)
+                    lineTo(cx + cosA * toothR1 + perpCos * toothW * 0.8f, cy + sinA * toothR1 + perpSin * toothW * 0.8f)
+                    close()
+                }
+                canvas.drawPath(toothPath, fillPaint)
+            }
+        }
         "contour" -> {
 
 
@@ -9321,6 +9357,7 @@ fun Carto3DMapView(
 
 
     zoomLevel: Float,
+    isMapVisible: Boolean = true,
 
 
 
@@ -9505,6 +9542,16 @@ fun Carto3DMapView(
 
 
     uiSettings: MapUiSettings = MapUiSettings(),
+    gisStreamingProgress: com.baoverung.app.data.model.GisStreamingProgress? = null,
+    onUpdateGisStreamingProgress: (com.baoverung.app.data.model.GisStreamingProgress?) -> Unit = {},
+    onUpdatePolygonPoints: (Long, List<GpsPoint>) -> Unit = { _, _ -> },
+    onUpdateTrackPoints: (Long, List<GpsPoint>) -> Unit = { _, _ -> },
+    onSaveManualPolygonFromGis: (String, String, List<GpsPoint>) -> Unit = { _, _, _ -> },
+    onSaveManualTrackFromGis: (String, List<GpsPoint>) -> Unit = { _, _ -> },
+    onUpdateWaypointLocation: (Long, Double, Double) -> Unit = { _, _, _ -> },
+    onMapExtractPdfGenerated: (java.io.File, com.baoverung.app.util.MapExtractData) -> Unit = { _, _ -> },
+    onOpenMapSettings: () -> Unit = {},
+    onToggleGisLayer: (GisLayerEntity) -> Unit = {},
 
 
 
@@ -9520,6 +9567,7 @@ fun Carto3DMapView(
 
 
 
+    highlightFeature: GisFeature? = null,
     is3DMode: Boolean = false,
 
 
@@ -10417,13 +10465,7 @@ fun Carto3DMapView(
 
 
         update = { mapView ->
-
-
-
-
-
-
-
+            val _reactiveMapVisible = isMapVisible
             try {
 
 
@@ -13808,6 +13850,8 @@ fun Carto3DMapView(
 
 
                                 val isImageWp = !wp.photoPath.isNullOrEmpty()
+                                val isEditedWp = wp.title.contains("[ĐÃ SỬA]") || (wp.description?.contains("[ĐÃ SỬA]") == true)
+                                if (isEditedWp && !uiSettings.showEditedDataGlobal) continue
 
 
 
@@ -14321,29 +14365,12 @@ fun Carto3DMapView(
 
                             if (hiddenTrackLogIds.contains(trk.id)) continue
 
-
-
-
-
-
+                            val isEditedTrk = trk.title.contains("[ĐÃ SỬA]") || trk.category.equals("EDITED_LINE", ignoreCase = true)
+                            if (isEditedTrk && !uiSettings.showEditedDataGlobal) continue
 
                             val isManualLine = trk.category.equals("LINE", ignoreCase = true)
-
-
-
-
-
-
-
-                            if (isManualLine && !uiSettings.showLinesGlobal) continue
-
-
-
-
-
-
-
-                            if (!isManualLine && !uiSettings.showTracklogsGlobal) continue
+                            if (!isEditedTrk && isManualLine && !uiSettings.showLinesGlobal) continue
+                            if (!isEditedTrk && !isManualLine && !uiSettings.showTracklogsGlobal) continue
 
 
 
@@ -14768,37 +14795,12 @@ fun Carto3DMapView(
 
 
                     // 4. Polygons
-
-
-
-
-
-
-
-                    if (uiSettings.showPolygonsGlobal) {
-
-
-
-
-
-
-
+                    if (uiSettings.showPolygonsGlobal || uiSettings.showEditedDataGlobal) {
                         for (poly in polygons) {
-
-
-
-
-
-
-
                             if (hiddenPolygonIds.contains(poly.id)) continue
-
-
-
-
-
-
-
+                            val isEditedPoly = poly.title.contains("[ĐÃ SỬA]")
+                            if (isEditedPoly && !uiSettings.showEditedDataGlobal) continue
+                            if (!isEditedPoly && !uiSettings.showPolygonsGlobal) continue
                             if (poly.points.size < 3) continue
 
 
@@ -18097,6 +18099,96 @@ fun Carto3DMapView(
 
                     }
 
+                    // 6. Selected Object Highlight (Cyan Neon Glow)
+                    highlightFeature?.let { feat ->
+                        val hPts = feat.points
+                        if (hPts.isNotEmpty()) {
+                            when (feat.shapeType) {
+                                GisShapeType.POLYGON -> {
+                                    if (hPts.size >= 3) {
+                                        val polyPosVec = com.carto.core.MapPosVector()
+                                        for (pt in hPts) {
+                                            if (!pt.latitude.isNaN() && !pt.longitude.isNaN()) {
+                                                polyPosVec.add(proj.fromWgs84(com.carto.core.MapPos(pt.longitude, pt.latitude)))
+                                            }
+                                        }
+                                        if (polyPosVec.size() >= 3) {
+                                            val fillStyle = com.carto.styles.PolygonStyleBuilder().apply {
+                                                color = com.carto.graphics.Color(0, 229, 255, 75)
+                                            }.buildStyle()
+                                            overlaySource.add(com.carto.vectorelements.Polygon(polyPosVec, fillStyle))
+
+                                            val haloStyle = com.carto.styles.LineStyleBuilder().apply {
+                                                color = com.carto.graphics.Color(0, 229, 255, 90)
+                                                width = 13.0f
+                                            }.buildStyle()
+                                            overlaySource.add(com.carto.vectorelements.Line(polyPosVec, haloStyle))
+
+                                            val coreLineStyle = com.carto.styles.LineStyleBuilder().apply {
+                                                color = com.carto.graphics.Color(0, 229, 255, 255)
+                                                width = 6.5f
+                                            }.buildStyle()
+                                            overlaySource.add(com.carto.vectorelements.Line(polyPosVec, coreLineStyle))
+
+                                            val vertexStyle = com.carto.styles.PointStyleBuilder().apply {
+                                                color = com.carto.graphics.Color(255, 255, 255, 255)
+                                                size = 11.0f
+                                            }.buildStyle()
+                                            val vertexRingStyle = com.carto.styles.PointStyleBuilder().apply {
+                                                color = com.carto.graphics.Color(0, 229, 255, 255)
+                                                size = 16.0f
+                                            }.buildStyle()
+                                            for (i in 0 until polyPosVec.size().toInt()) {
+                                                overlaySource.add(com.carto.vectorelements.Point(polyPosVec.get(i), vertexRingStyle))
+                                                overlaySource.add(com.carto.vectorelements.Point(polyPosVec.get(i), vertexStyle))
+                                            }
+                                        }
+                                    }
+                                }
+                                GisShapeType.LINE -> {
+                                    if (hPts.size >= 2) {
+                                        val linePosVec = com.carto.core.MapPosVector()
+                                        for (pt in hPts) {
+                                            if (!pt.latitude.isNaN() && !pt.longitude.isNaN()) {
+                                                linePosVec.add(proj.fromWgs84(com.carto.core.MapPos(pt.longitude, pt.latitude)))
+                                            }
+                                        }
+                                        if (linePosVec.size() >= 2) {
+                                            val haloStyle = com.carto.styles.LineStyleBuilder().apply {
+                                                color = com.carto.graphics.Color(0, 229, 255, 100)
+                                                width = 16.0f
+                                            }.buildStyle()
+                                            overlaySource.add(com.carto.vectorelements.Line(linePosVec, haloStyle))
+
+                                            val coreStyle = com.carto.styles.LineStyleBuilder().apply {
+                                                color = com.carto.graphics.Color(0, 229, 255, 255)
+                                                width = 8.5f
+                                            }.buildStyle()
+                                            overlaySource.add(com.carto.vectorelements.Line(linePosVec, coreStyle))
+                                        }
+                                    }
+                                }
+                                GisShapeType.POINT -> {
+                                    val pt = hPts.first()
+                                    if (!pt.latitude.isNaN() && !pt.longitude.isNaN()) {
+                                        val mapPos = proj.fromWgs84(com.carto.core.MapPos(pt.longitude, pt.latitude))
+                                        val haloPtStyle = com.carto.styles.PointStyleBuilder().apply {
+                                            color = com.carto.graphics.Color(0, 229, 255, 100)
+                                            size = 32.0f
+                                        }.buildStyle()
+                                        val corePtStyle = com.carto.styles.PointStyleBuilder().apply {
+                                            color = com.carto.graphics.Color(255, 214, 0, 255)
+                                            size = 20.0f
+                                        }.buildStyle()
+                                        overlaySource.add(com.carto.vectorelements.Point(mapPos, haloPtStyle))
+                                        overlaySource.add(com.carto.vectorelements.Point(mapPos, corePtStyle))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+
 
 
 
@@ -18104,6 +18196,8 @@ fun Carto3DMapView(
 
 
                 }
+
+
 
 
 
@@ -18321,19 +18415,10 @@ fun Carto3DMapView(
 
             } catch (_: Throwable) {}
 
-
-
-
-
-
-
+            try {
+                mapView.requestRender()
+            } catch (_: Throwable) {}
         },
-
-
-
-
-
-
 
         modifier = modifier
 
@@ -18704,6 +18789,7 @@ data class MapUiSettings(
 
 
     val showNaturalImpactGlobal: Boolean = true,
+    val showEditedDataGlobal: Boolean = true,
 
 
 
@@ -19336,6 +19422,7 @@ fun MapScreen(
 
 
     zoomLevel: Float,
+    isMapVisible: Boolean = true,
 
 
 
@@ -19880,6 +19967,16 @@ fun MapScreen(
 
 
     uiSettings: MapUiSettings = MapUiSettings(),
+    gisStreamingProgress: com.baoverung.app.data.model.GisStreamingProgress? = null,
+    onUpdateGisStreamingProgress: (com.baoverung.app.data.model.GisStreamingProgress?) -> Unit = {},
+    onUpdatePolygonPoints: (Long, List<GpsPoint>) -> Unit = { _, _ -> },
+    onUpdateTrackPoints: (Long, List<GpsPoint>) -> Unit = { _, _ -> },
+    onSaveManualPolygonFromGis: (String, String, List<GpsPoint>) -> Unit = { _, _, _ -> },
+    onSaveManualTrackFromGis: (String, List<GpsPoint>) -> Unit = { _, _ -> },
+    onUpdateWaypointLocation: (Long, Double, Double) -> Unit = { _, _, _ -> },
+    onMapExtractPdfGenerated: (java.io.File, com.baoverung.app.util.MapExtractData) -> Unit = { _, _ -> },
+    onOpenMapSettings: () -> Unit = {},
+    onToggleGisLayer: (GisLayerEntity) -> Unit = {},
 
 
 
@@ -21766,13 +21863,7 @@ fun MapScreen(
 
 
                 zoomLevel = zoomLevel,
-
-
-
-
-
-
-
+                isMapVisible = isMapVisible,
                 gisLayers = gisLayers,
 
 
@@ -21957,6 +22048,21 @@ fun MapScreen(
 
 
 
+                highlightFeature = selectedFeature ?: selectedWaypointForDetail?.let { wp ->
+                    GisFeature(
+                        id = "wp_${wp.id}",
+                        layerId = -3L,
+                        shapeType = GisShapeType.POINT,
+                        points = listOf(GpsPoint(wp.latitude, wp.longitude)),
+                        attributes = emptyMap(),
+                        centroidLat = wp.latitude,
+                        centroidLon = wp.longitude,
+                        minLat = wp.latitude,
+                        maxLat = wp.latitude,
+                        minLon = wp.longitude,
+                        maxLon = wp.longitude
+                    )
+                },
                 is3DMode = is3DMode,
 
 
@@ -22245,15 +22351,9 @@ fun MapScreen(
 
 
 
-                        val touchToleranceMeters = (45.0 * 2.0.pow((16f - currentZoomLevel).toDouble())).coerceIn(25.0, 1500.0)
-
-
-
-
-
-
-
                         val cosLat = kotlin.math.cos(Math.toRadians(clickedPt.latitude)).coerceAtLeast(0.01)
+                        val metersPerPixel = 156543.03392 * cosLat / 2.0.pow(currentZoomLevel.toDouble())
+                        val touchToleranceMeters = (metersPerPixel * 68.0).coerceIn(48.0, 2500.0)
 
 
 
@@ -23570,13 +23670,11 @@ fun MapScreen(
 
 
                         if (sortedCandidates.isEmpty()) {
-
-
-
-                            // Không chạm đối tượng nào
-
-
-
+                            selectedFeature = null
+                            selectedWaypointForDetail = null
+                            selectedPatrolForDetail = null
+                            selectedFloraFaunaForDetail = null
+                            selectedNaturalImpactForDetail = null
                         } else if (sortedCandidates.size == 1) {
 
 
@@ -24684,6 +24782,7 @@ fun MapScreen(
 
 
         val compassToolIcon = remember { createMapToolbarIconBitmap("compass", false, 88).asImageBitmap() }
+        val settingsToolIcon = remember { createMapToolbarIconBitmap("settings", false, 88).asImageBitmap() }
 
 
 
@@ -25043,6 +25142,17 @@ fun MapScreen(
 
 
 
+                }
+
+                IconButton(
+                    onClick = onOpenMapSettings,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    androidx.compose.foundation.Image(
+                        bitmap = settingsToolIcon,
+                        contentDescription = "Cài đặt bản đồ và hệ thống",
+                        modifier = Modifier.size(34.dp)
+                    )
                 }
 
 

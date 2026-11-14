@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
@@ -322,15 +322,17 @@
                 <div class="bg-white rounded-[2.5rem] shadow-xl border border-slate-100 overflow-hidden flex flex-col flex-1 min-h-[500px]">
                     <!-- Tabs -->
                     <div class="flex border-b bg-slate-50/50 p-3 space-x-2 overflow-x-auto items-center">
-                        <button onclick="switchTab('img')" id="tab-img" class="tab-btn active px-5 py-3 text-xs font-black uppercase tracking-widest transition-all">Hình ảnh</button>
-                        <button onclick="switchTab('wp')" id="tab-wp" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Điểm</button>
-                        <button onclick="switchTab('poly')" id="tab-poly" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Vùng</button>
-                        <button onclick="switchTab('trk')" id="tab-trk" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Tracklog</button>
+                        <button onclick="switchTab('img')" id="tab-img" class="tab-btn active px-5 py-3 text-xs font-black uppercase tracking-widest transition-all">Hình ảnh thực địa</button>
+                        <button onclick="switchTab('wp')" id="tab-wp" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Điểm mốc</button>
+                        <button onclick="switchTab('poly')" id="tab-poly" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Vùng kiểm tra</button>
+                        <button onclick="switchTab('trk')" id="tab-trk" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Vệt tuần tra (Tracklog)</button>
                         <button onclick="switchTab('line')" id="tab-line" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Đường (vệt)</button>
-                        <button onclick="switchTab('pl')" id="tab-pl" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Sự vụ</button>
-                        <button onclick="switchTab('ff')" id="tab-ff" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Động thực vật</button>
-                        <button onclick="switchTab('ni')" id="tab-ni" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Tác động TN</button>
-                        <button onclick="switchTab('dj')" id="tab-dj" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Hằng ngày</button>
+                        <button onclick="switchTab('pl')" id="tab-pl" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Biên bản sự vụ vi phạm</button>
+                        <button onclick="switchTab('ff')" id="tab-ff" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Phiếu ghi nhận ĐTV</button>
+                        <button onclick="switchTab('ni')" id="tab-ni" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Phiếu tác động TN</button>
+                        <button onclick="switchTab('dj')" id="tab-dj" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Nhật ký hằng ngày</button>
+                        <button onclick="switchTab('extract')" id="tab-extract" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all"><i class="fa-solid fa-file-pdf mr-1.5 text-red-600"></i>Trích lục bản đồ</button>
+                        <button onclick="switchTab('edited')" id="tab-edited" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all"><i class="fa-solid fa-pen-ruler mr-1.5 text-amber-600"></i>Dữ liệu đã sửa</button>
                         <div class="flex-1 text-right px-4">
                             <button onclick="exportCSV()" class="bg-emerald-900 text-white px-5 py-2.5 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-black transition-all shadow-md shadow-slate-300">Xuất Báo cáo CSV</button>
                         </div>
@@ -946,6 +948,9 @@
                         if (day.Patrols) syncs += Object.keys(day.Patrols).length;
                         if (day.FloraFauna) syncs += Object.keys(day.FloraFauna).length;
                         if (day.NaturalImpacts) syncs += Object.keys(day.NaturalImpacts).length;
+                        if (day.Polygons) syncs += Object.keys(day.Polygons).length;
+                        if (day.MapExtracts) syncs += Object.keys(day.MapExtracts).length;
+                        if (day.DailyJournal) syncs += 1;
                     }); }
                 }));
                 document.getElementById('stat-syncs').innerText = syncs;
@@ -1201,13 +1206,15 @@
 
         window.selectOfficerPath = (unit, name, el) => {
             selectedOfficer = name; selectedUnit = unit;
+            const sUnit = sanitizeKey(unit) || 'DonVi';
+            const sName = sanitizeKey(name) || 'CanBo';
             document.querySelectorAll('.tree-node-active').forEach(b => b.classList.remove('tree-node-active'));
             if (el) el.classList.add('tree-node-active');
             else { const b = document.getElementById(`btn-off-${name.replace(/\s+/g, '')}`); if (b) b.classList.add('tree-node-active'); }
             document.getElementById('data-welcome').classList.add('hidden');
             document.getElementById('data-display').classList.remove('hidden');
             document.getElementById('view-officer').innerText = name; document.getElementById('view-unit').innerText = unit;
-            onValue(ref(db, `Units/${unit}/${name}/Surveys`), (snap) => {
+            onValue(ref(db, `Units/${sUnit}/${sName}/Surveys`), (snap) => {
                 const dateSel = document.getElementById('date-selector'); dateSel.innerHTML = ''; const dates = snap.val();
                 if (!dates) { dateSel.innerHTML = '<p class="text-xs text-slate-400 italic">Chưa có dữ liệu khảo sát</p>'; return; }
                 Object.keys(dates).sort().reverse().forEach(d => {
@@ -1220,7 +1227,9 @@
 
         function loadDayData(date, btn) {
             selectedDate = date; document.querySelectorAll('.date-chip').forEach(b => b.classList.remove('active')); if (btn) btn.classList.add('active');
-            onValue(ref(db, `Units/${selectedUnit}/${selectedOfficer}/Surveys/${date}`), (snap) => {
+            const sUnit = sanitizeKey(selectedUnit) || 'DonVi';
+            const sName = sanitizeKey(selectedOfficer) || 'CanBo';
+            onValue(ref(db, `Units/${sUnit}/${sName}/Surveys/${date}`), (snap) => {
                 activeDayData = snap.val() || { Waypoints:{}, Patrols:{}, Tracks:{}, Polygons:{}, FloraFauna:{}, NaturalImpacts:{}, DailyJournal:null };
                 mapLayers.markers.clearLayers(); mapLayers.paths.clearLayers(); mapLayers.polygons.clearLayers();
                 updateMapData(); switchTab('img');
@@ -1231,22 +1240,32 @@
             if (!activeDayData) return; const bounds = [];
             Object.values(activeDayData.Waypoints || {}).forEach(wp => {
                 const c = wp.displayColorHex || '#059669';
-                const m = L.marker([wp.latitude, wp.longitude]).bindPopup(`<b>${wp.title}</b><br>${wp.description || ''}`);
+                const locInfo = (wp.compartment || wp.subCompartment || wp.plot) ? `<br><small class="text-slate-500">TK: ${wp.compartment || '---'}, Khoảnh: ${wp.subCompartment || '---'}, Lô: ${wp.plot || '---'}</small>` : '';
+                const m = L.marker([wp.latitude, wp.longitude]).bindPopup(`<b>[Điểm mốc] ${wp.title}</b><br>${wp.description || ''}${locInfo}`);
                 mapLayers.markers.addLayer(m); bounds.push([wp.latitude, wp.longitude]);
             });
             Object.values(activeDayData.FloraFauna || {}).forEach(ff => {
                 const c = ff.displayColorHex || '#2e7d32';
-                const m = L.circleMarker([ff.latitude, ff.longitude], {color: c, fillColor: c, fillOpacity: 0.5, radius: 10}).bindPopup(`<b>[ĐTV] ${ff.appearanceDescription}</b><br>Số lượng: ${ff.count}<br>Sinh cảnh: ${ff.habitatType}`);
+                const name = ff.vietnameseName || ff.scientificName || ff.appearanceDescription;
+                const sci = ff.scientificName ? `<br><i>Tên KH: ${ff.scientificName}</i>` : '';
+                const grp = ff.protectionGroup ? `<br><span class="text-emerald-700 font-bold">${ff.protectionGroup}</span>` : '';
+                const locInfo = (ff.compartment || ff.subCompartment || ff.plot) ? `<br><small>TK: ${ff.compartment || '---'}, Khoảnh: ${ff.subCompartment || '---'}, Lô: ${ff.plot || '---'}</small>` : '';
+                const m = L.circleMarker([ff.latitude, ff.longitude], {color: c, fillColor: c, fillOpacity: 0.5, radius: 10}).bindPopup(`<b>[Phiếu ĐTV] ${name}</b>${sci}${grp}<br>Số lượng: ${ff.count}<br>Sinh cảnh: ${ff.habitatType}${locInfo}`);
                 mapLayers.markers.addLayer(m); bounds.push([ff.latitude, ff.longitude]);
             });
             Object.values(activeDayData.NaturalImpacts || {}).forEach(ni => {
                 const c = ni.displayColorHex || '#f57f17';
-                const m = L.circleMarker([ni.latitude, ni.longitude], {color: c, fillColor: c, fillOpacity: 0.5, radius: 10}).bindPopup(`<b>[Tác động] ${ni.cause}</b><br>Diện tích: ${ni.affectedArea}<br>Thiệt hại: ${ni.resourceDamage}`);
+                const type = ni.impactType || ni.cause;
+                const area = ni.affectedAreaHa ? `${ni.affectedAreaHa} ha` : ni.affectedArea;
+                const locInfo = (ni.compartment || ni.subCompartment || ni.plot) ? `<br><small>TK: ${ni.compartment || '---'}, Khoảnh: ${ni.subCompartment || '---'}, Lô: ${ni.plot || '---'}</small>` : '';
+                const m = L.circleMarker([ni.latitude, ni.longitude], {color: c, fillColor: c, fillOpacity: 0.5, radius: 10}).bindPopup(`<b>[Phiếu TĐTN] ${type}</b><br>Diện tích: ${area}<br>Thiệt hại: ${ni.resourceDamage}${locInfo}`);
                 mapLayers.markers.addLayer(m); bounds.push([ni.latitude, ni.longitude]);
             });
             Object.values(activeDayData.Patrols || {}).forEach(pl => {
                 const c = pl.displayColorHex || '#ef4444';
-                const m = L.marker([pl.latitude, pl.longitude], {icon: L.divIcon({className: 'custom-div-icon', html: `<div style="background-color:${c};" class="marker-pin"></div><i class="fas fa-warning"></i>`, iconSize: [30, 42], iconAnchor: [15, 42]})}).bindPopup(`<b>[Sự vụ] ${pl.incidentType}</b><br>Địa điểm: ${pl.location}<br>Xử lý: ${pl.action}`);
+                const violator = pl.violatorName ? `<br>Đối tượng: <b>${pl.violatorName}</b>${pl.violatorIdCard ? ' (' + pl.violatorIdCard + ')' : ''}` : '';
+                const locInfo = (pl.compartment || pl.subCompartment || pl.plot) ? `<br><small>TK: ${pl.compartment || '---'}, Khoảnh: ${pl.subCompartment || '---'}, Lô: ${pl.plot || '---'}</small>` : '';
+                const m = L.marker([pl.latitude, pl.longitude], {icon: L.divIcon({className: 'custom-div-icon', html: `<div style="background-color:${c};" class="marker-pin"></div><i class="fas fa-warning"></i>`, iconSize: [30, 42], iconAnchor: [15, 42]})}).bindPopup(`<b>[Biên bản sự vụ] ${pl.incidentType}</b>${violator}<br>Địa điểm: ${pl.location}${locInfo}<br>Xử lý: ${pl.action}`);
                 mapLayers.markers.addLayer(m); bounds.push([pl.latitude, pl.longitude]);
             });
             Object.values(activeDayData.Tracks || {}).forEach(trk => {
@@ -1288,10 +1307,10 @@
             if (t === 'img') {
                 let h = '<div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">';
                 const photos = [];
-                Object.values(activeDayData.Waypoints || {}).forEach(w => { if(w.photoUrl) photos.push({url: w.photoUrl, title: w.title, time: w.timestamp, lat: w.latitude, lon: w.longitude, vx: w.vn2000X, vy: w.vn2000Y, sys: w.coordSystem})});
-                Object.values(activeDayData.Patrols || {}).forEach(p => { if(p.photoUrl) p.photoUrl.split('|').forEach(u => photos.push({url: u, title: p.incidentType, time: p.discoveryTime, lat: p.latitude, lon: p.longitude, vx: p.vn2000X, vy: p.vn2000Y, sys: p.coordSystem}))});
-                Object.values(activeDayData.FloraFauna || {}).forEach(f => { if(f.photoUrl) f.photoUrl.split('|').forEach(u => photos.push({url: u, title: 'Động thực vật', time: f.timestamp, lat: f.latitude, lon: f.longitude, vx: f.vn2000X, vy: f.vn2000Y, sys: f.coordSystem}))});
-                Object.values(activeDayData.NaturalImpacts || {}).forEach(n => { if(n.photoUrl) n.photoUrl.split('|').forEach(u => photos.push({url: u, title: 'Tác động TN', time: n.timestamp, lat: n.latitude, lon: n.longitude, vx: n.vn2000X, vy: n.vn2000Y, sys: n.coordSystem}))});
+                Object.values(activeDayData.Waypoints || {}).forEach(w => { if(w.photoUrl) w.photoUrl.split('|').forEach(u => { if (u) photos.push({url: u, title: w.title || 'Điểm mốc', time: w.timestamp, lat: w.latitude, lon: w.longitude, vx: w.vn2000X, vy: w.vn2000Y, sys: w.coordSystem})})});
+                Object.values(activeDayData.Patrols || {}).forEach(p => { if(p.photoUrl) p.photoUrl.split('|').forEach(u => { if (u) photos.push({url: u, title: p.incidentType || 'Sự vụ vi phạm', time: p.discoveryTime, lat: p.latitude, lon: p.longitude, vx: p.vn2000X, vy: p.vn2000Y, sys: p.coordSystem})})});
+                Object.values(activeDayData.FloraFauna || {}).forEach(f => { if(f.photoUrl) f.photoUrl.split('|').forEach(u => { if (u) photos.push({url: u, title: f.vietnameseName || f.scientificName || 'Động thực vật', time: f.timestamp, lat: f.latitude, lon: f.longitude, vx: f.vn2000X, vy: f.vn2000Y, sys: f.coordSystem})})});
+                Object.values(activeDayData.NaturalImpacts || {}).forEach(n => { if(n.photoUrl) n.photoUrl.split('|').forEach(u => { if (u) photos.push({url: u, title: n.impactType || n.cause || 'Tác động tự nhiên', time: n.timestamp, lat: n.latitude, lon: n.longitude, vx: n.vn2000X, vy: n.vn2000Y, sys: n.coordSystem})})});
                 if (photos.length === 0) { container.innerHTML = '<p class="text-center py-20 text-slate-300 font-bold">KHÔNG CÓ HÌNH ẢNH</p>'; return; }
                 photos.sort((a,b) => b.time - a.time).forEach(p => {
                     h += `
@@ -1382,13 +1401,22 @@
                 if (items.length === 0) { container.innerHTML = '<p class="text-center py-20 text-slate-300 font-bold uppercase">KHÔNG CÓ VÙNG DIỆN TÍCH</p>'; return; }
                 items.forEach(i => {
                     const color = i.displayColorHex || '#059669';
+                    const haVal = i.areaHa ? i.areaHa.toFixed(2) : (i.areaSquareMeters ? (i.areaSquareMeters/10000).toFixed(2) : '---');
                     h += `
                         <div class="p-8 bg-white rounded-[2.5rem] border border-slate-100 shadow-sm hover:shadow-xl transition-all relative overflow-hidden">
                             <div class="absolute top-0 left-0 w-2 h-full" style="background-color:${color}"></div>
-                            <h4 class="text-xl font-black text-slate-800 uppercase tracking-tight mb-4">${i.title}</h4>
-                            <div class="grid grid-cols-2 gap-4 mb-6">
-                                <div class="bg-emerald-50 p-4 rounded-2xl"><p class="text-[10px] font-black text-emerald-600 uppercase mb-1">Diện tích</p><p class="text-lg font-black text-emerald-800">${(i.areaSquareMeters/10000).toFixed(2)} ha</p></div>
-                                <div class="bg-slate-50 p-4 rounded-2xl"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Chu vi</p><p class="text-sm font-bold text-slate-600">${(i.perimeterMeters).toFixed(0)} m</p></div>
+                            <div class="flex justify-between items-start mb-4">
+                                <h4 class="text-xl font-black text-slate-800 uppercase tracking-tight">${i.title}</h4>
+                                <span class="px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full text-[10px] font-black uppercase tracking-widest border border-emerald-100">${i.forestCategory || 'Vùng kiểm tra'}</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 mb-4">
+                                <div class="bg-emerald-50 p-4 rounded-2xl"><p class="text-[10px] font-black text-emerald-600 uppercase mb-1">Diện tích</p><p class="text-lg font-black text-emerald-800">${haVal} ha</p></div>
+                                <div class="bg-slate-50 p-4 rounded-2xl"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Chu vi</p><p class="text-sm font-bold text-slate-600">${(i.perimeterMeters || 0).toFixed(0)} m</p></div>
+                            </div>
+                            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100 mb-4 text-xs space-y-1">
+                                <div class="flex justify-between"><span class="text-slate-400">Vị trí lâm phần:</span><span class="font-bold text-slate-800">TK: ${i.compartment || '---'} | Khoảnh: ${i.subCompartment || '---'} | Lô: ${i.plot || '---'}</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Chủ rừng:</span><span class="font-bold text-slate-800">${i.forestOwner || '---'}</span></div>
+                                ${i.landTypeCode ? `<div class="flex justify-between"><span class="text-slate-400">Mã loại đất rừng:</span><span class="font-bold text-emerald-700">${i.landTypeCode}</span></div>` : ''}
                             </div>
                             <div class="p-5 bg-slate-50 rounded-2xl border border-slate-100 mb-4">
                                 <div class="flex justify-between items-center mb-2">
@@ -1409,37 +1437,69 @@
             } else if (t === 'pl') {
                 let h = '<div class="space-y-6">';
                 const items = Object.values(activeDayData.Patrols || {});
-                if (items.length === 0) { container.innerHTML = '<p class="text-center py-20 text-slate-300 font-bold">KHÔNG CÓ NHẬT KÝ SỰ VỤ</p>'; return; }
+                if (items.length === 0) { container.innerHTML = '<p class="text-center py-20 text-slate-300 font-bold uppercase">KHÔNG CÓ BIÊN BẢN SỰ VỤ VI PHẠM</p>'; return; }
                 items.forEach(i => {
                     const color = i.displayColorHex || '#ef4444';
                     h += `
-                        <div class="p-10 bg-white rounded-[3rem] border border-red-50 shadow-sm hover:shadow-2xl transition-all relative overflow-hidden">
+                        <div class="p-10 bg-white rounded-[3rem] border border-red-100 shadow-sm hover:shadow-2xl transition-all relative overflow-hidden">
                             <div class="absolute top-0 left-0 w-3 h-full" style="background-color:${color}"></div>
-                            <div class="flex justify-between items-start mb-6">
-                                <h4 class="text-2xl font-black text-red-600 uppercase tracking-tight leading-none">${i.incidentType}</h4>
-                                <span class="px-4 py-1.5 bg-red-50 text-red-600 rounded-full text-[10px] font-black uppercase tracking-widest border border-red-100">${i.violationField || 'Bảo vệ rừng'}</span>
-                            </div>
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
-                                <div class="space-y-1"><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Thời gian & Địa điểm</p><p class="text-sm font-bold">${i.violationTime}</p><p class="text-xs text-slate-500 font-medium">${i.location}</p></div>
-                                <div class="space-y-1"><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Đối tượng vi phạm</p><p class="text-sm font-black text-slate-800">${i.violatorName || '---'}</p><p class="text-xs text-emerald-700 font-bold">${i.violatorPhone || ''}</p></div>
-                                <div class="space-y-1"><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Biện pháp xử lý</p><p class="text-xs font-bold text-slate-700 leading-relaxed">${i.action}</p></div>
+                            <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
+                                <div>
+                                    <div class="inline-flex items-center gap-2 px-3 py-1 bg-red-100 text-red-800 rounded-full text-[10px] font-black uppercase tracking-widest mb-2">
+                                        <i class="fas fa-file-shield"></i> BIÊN BẢN GHI NHẬN VI PHẠM PHÁP LUẬT LÂM NGHIỆP
+                                    </div>
+                                    <h4 class="text-2xl font-black text-red-600 uppercase tracking-tight leading-none">${i.incidentType}</h4>
+                                </div>
+                                <span class="px-4 py-1.5 bg-red-50 text-red-600 rounded-full text-[10px] font-black uppercase tracking-widest border border-red-100">${i.violationField || 'Lâm nghiệp'}</span>
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                                <div class="p-6 bg-slate-50 rounded-[2rem] border border-slate-100">
-                                    <p class="text-[10px] font-black text-slate-400 uppercase mb-2">Ghi chú & Tang vật</p>
-                                    <p class="text-xs font-medium italic text-slate-600 leading-relaxed">"${i.notes || 'Không có ghi chú thêm.'}"</p>
-                                    <p class="text-[10px] font-black text-emerald-700 uppercase mt-3">Tang vật: ${i.confiscatedTools || 'Không'}</p>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                                <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Thời gian & Địa điểm</p>
+                                    <p class="text-sm font-bold text-slate-800">${i.violationTime || '---'}</p>
+                                    <p class="text-xs text-slate-500 font-medium">${i.location || '---'}</p>
+                                    ${(i.commune || i.district || i.province) ? `<p class="text-xs text-slate-600 font-semibold mt-1"><i class="fas fa-map-marker-alt text-red-500 mr-1"></i>${[i.commune, i.district, i.province].filter(Boolean).join(', ')}</p>` : ''}
                                 </div>
-                                <div class="p-6 bg-emerald-50/50 rounded-[2rem] border border-emerald-100">
-                                    <p class="text-[10px] font-black text-emerald-700 uppercase mb-2 flex items-center"><i class="fas fa-location-crosshairs mr-2"></i>Tọa độ hiện trường</p>
-                                    <div class="grid grid-cols-2 gap-2 text-[10px] font-bold">
-                                        <div><span class="text-slate-400">Lat:</span> ${i.latitude ? i.latitude.toFixed(6) : '---'}</div>
-                                        <div><span class="text-slate-400">Lon:</span> ${i.longitude ? i.longitude.toFixed(6) : '---'}</div>
-                                        <div class="text-emerald-800">x: ${i.vn2000X ? i.vn2000X.toFixed(1) : '---'}</div>
-                                        <div class="text-emerald-800">y: ${i.vn2000Y ? i.vn2000Y.toFixed(1) : '---'}</div>
+                                <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Đối tượng vi phạm</p>
+                                    <p class="text-sm font-black text-slate-800">${i.violatorName || 'Chưa xác định'}</p>
+                                    ${i.violatorIdCard ? `<p class="text-xs text-slate-600">CCCD/CMND: <span class="font-bold">${i.violatorIdCard}</span></p>` : ''}
+                                    ${i.violatorPhone ? `<p class="text-xs text-emerald-700 font-bold">ĐT: ${i.violatorPhone}</p>` : ''}
+                                    ${i.violatorAddress ? `<p class="text-xs text-slate-500 italic">Đ/c: ${i.violatorAddress}</p>` : ''}
+                                    ${i.relatedPersons ? `<p class="text-xs text-slate-500 mt-1">Người liên quan: ${i.relatedPersons}</p>` : ''}
+                                </div>
+                                <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Vị trí lâm phận & Loại rừng</p>
+                                    <p class="text-xs font-bold text-slate-800">Tiểu khu: <span class="text-emerald-700 font-black">${i.compartment || '---'}</span> | Khoảnh: <span class="text-emerald-700 font-black">${i.subCompartment || '---'}</span> | Lô: <span class="text-emerald-700 font-black">${i.plot || '---'}</span></p>
+                                    <p class="text-xs text-slate-600 mt-1">Loại rừng: <span class="font-bold">${i.forestCategory || '---'}</span></p>
+                                    <p class="text-xs text-slate-600">Chủ rừng: <span class="font-bold">${i.forestOwner || '---'}</span></p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                <div class="p-6 bg-slate-50 rounded-[2rem] border border-slate-100 space-y-2">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tang vật & Xử lý tại hiện trường</p>
+                                    <div class="text-xs text-slate-700"><b>Biện pháp xử lý:</b> ${i.action || '---'}</div>
+                                    <div class="text-xs text-red-700 font-bold"><b>Tang vật tịch thu:</b> ${i.confiscatedTools || 'Không có'}</div>
+                                    ${i.confiscatedVolume ? `<div class="text-xs text-red-700 font-bold"><b>Khối lượng lâm sản:</b> ${i.confiscatedVolume}</div>` : ''}
+                                    ${i.legalBasis ? `<div class="text-xs text-slate-600 mt-2"><b>Căn cứ pháp lý:</b> <i>${i.legalBasis}</i></div>` : ''}
+                                    ${i.notes ? `<p class="text-xs font-medium italic text-slate-500 mt-2 leading-relaxed">Ghi chú: "${i.notes}"</p>` : ''}
+                                </div>
+                                <div class="p-6 bg-emerald-50/50 rounded-[2rem] border border-emerald-100 flex flex-col justify-between">
+                                    <div>
+                                        <p class="text-[10px] font-black text-emerald-700 uppercase mb-3 flex items-center"><i class="fas fa-location-crosshairs mr-2"></i>Tọa độ hiện trường</p>
+                                        <div class="grid grid-cols-2 gap-2 text-xs font-bold mb-3">
+                                            <div><span class="text-slate-400">Lat:</span> ${i.latitude ? i.latitude.toFixed(6) : '---'}</div>
+                                            <div><span class="text-slate-400">Lon:</span> ${i.longitude ? i.longitude.toFixed(6) : '---'}</div>
+                                            <div class="text-emerald-800">Tọa độ x: ${i.vn2000X ? i.vn2000X.toFixed(1) : '---'}</div>
+                                            <div class="text-emerald-800">Tọa độ y: ${i.vn2000Y ? i.vn2000Y.toFixed(1) : '---'}</div>
+                                        </div>
+                                        <p class="text-[10px] text-emerald-600 italic font-medium">Hệ tọa độ: ${i.coordSystem || 'Tọa độ phẳng'}</p>
                                     </div>
-                                    <p class="text-[9px] text-emerald-600 mt-2 italic font-medium">Hệ tọa độ: ${i.coordSystem || 'Tọa độ phẳng (Cấu hình App)'}</p>
+                                    ${i.photoUrl ? `<div class="mt-4 pt-3 border-t border-red-100 flex flex-wrap gap-2 items-center">
+<span class="text-[10px] font-black text-slate-400 uppercase tracking-widest mr-1">Hình ảnh (${i.photoUrl.split('|').filter(Boolean).length}):</span>
+${i.photoUrl.split('|').filter(Boolean).map((u, idx) => `<a href="${u}" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-black text-red-700 hover:text-red-950 bg-white px-3 py-1.5 rounded-xl shadow-sm border border-red-200 transition-all"><i class="fas fa-image text-red-600"></i> Ảnh ${idx + 1}</a>`).join('')}
+</div>` : ''}
                                 </div>
                             </div>
                         </div>`;
@@ -1448,34 +1508,64 @@
             } else if (t === 'ff') {
                 let h = '<div class="grid grid-cols-1 gap-6">';
                 const items = Object.values(activeDayData.FloraFauna || {});
-                if (items.length === 0) { container.innerHTML = '<p class="text-center py-20 text-slate-300 font-bold uppercase">KHÔNG CÓ DỮ LIỆU ĐỘNG THỰC VẬT</p>'; return; }
+                if (items.length === 0) { container.innerHTML = '<p class="text-center py-20 text-slate-300 font-bold uppercase">KHÔNG CÓ PHIẾU GHI NHẬN ĐỘNG THỰC VẬT</p>'; return; }
                 items.forEach(i => {
                     const color = i.displayColorHex || '#2e7d32';
+                    const mainName = i.vietnameseName || i.scientificName || i.appearanceDescription;
                     h += `
-                        <div class="p-10 bg-white rounded-[3rem] border border-green-50 shadow-sm hover:shadow-2xl transition-all relative overflow-hidden">
+                        <div class="p-10 bg-white rounded-[3rem] border border-green-100 shadow-sm hover:shadow-2xl transition-all relative overflow-hidden">
                             <div class="absolute top-0 left-0 w-3 h-full" style="background-color:${color}"></div>
-                            <h4 class="text-2xl font-black text-green-700 uppercase tracking-tight mb-8">${i.appearanceDescription}</h4>
-                            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
-                                <div class="bg-green-50 p-6 rounded-3xl text-center"><p class="text-[10px] font-black text-green-400 uppercase mb-1">Số lượng</p><p class="text-2xl font-black text-green-700">${i.count}</p></div>
-                                <div class="bg-slate-50 p-6 rounded-3xl"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Sinh cảnh</p><p class="text-sm font-bold text-slate-800">${i.habitatType}</p></div>
-                                <div class="bg-slate-50 p-6 rounded-3xl"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Nhiệt độ/Độ ẩm</p><p class="text-sm font-bold text-slate-800">${i.temperature}°C / ${i.humidity}%</p></div>
-                                <div class="bg-slate-50 p-6 rounded-3xl"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Độ tàn che</p><p class="text-sm font-bold text-slate-800">${i.canopyCover}</p></div>
-                            </div>
-
-                            <div class="p-8 bg-emerald-50/40 rounded-[2.5rem] border border-emerald-100 mb-8">
-                                <p class="text-[10px] font-black text-emerald-800 uppercase tracking-widest mb-3 flex items-center"><i class="fas fa-location-dot mr-2"></i>Tọa độ quan sát & Hệ tọa độ</p>
-                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-black">
-                                    <div><span class="text-slate-400 font-bold">Lat:</span> ${i.latitude ? i.latitude.toFixed(6) : '---'}</div>
-                                    <div><span class="text-slate-400 font-bold">Lon:</span> ${i.longitude ? i.longitude.toFixed(6) : '---'}</div>
-                                    <div class="text-emerald-800"><span class="text-emerald-600 font-bold">Tọa độ x:</span> ${i.vn2000X ? i.vn2000X.toFixed(1) : '---'}</div>
-                                    <div class="text-emerald-800"><span class="text-emerald-600 font-bold">Tọa độ y:</span> ${i.vn2000Y ? i.vn2000Y.toFixed(1) : '---'}</div>
+                            <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
+                                <div>
+                                    <div class="inline-flex items-center gap-2 px-3 py-1 bg-green-100 text-green-800 rounded-full text-[10px] font-black uppercase tracking-widest mb-2">
+                                        <i class="fas fa-leaf"></i> PHIẾU GHI NHẬN ĐỘNG THỰC VẬT RỪNG
+                                    </div>
+                                    <h4 class="text-2xl font-black text-green-800 uppercase tracking-tight mb-1">${mainName}</h4>
+                                    ${i.scientificName ? `<p class="text-sm font-semibold italic text-slate-600">Tên khoa học: <span class="text-green-700 font-bold">${i.scientificName}</span></p>` : ''}
                                 </div>
-                                <p class="text-[10px] text-emerald-600 mt-3 italic font-bold">Hệ tọa độ sử dụng: ${i.coordSystem || 'Chưa xác định'}</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-4 py-1.5 bg-green-50 text-green-700 rounded-full text-[10px] font-black uppercase tracking-widest border border-green-200">${i.protectionGroup || 'Nhóm IIB'}</span>
+                                    ${i.iucnStatus ? `<span class="px-4 py-1.5 bg-amber-50 text-amber-700 rounded-full text-[10px] font-black uppercase tracking-widest border border-amber-200">IUCN: ${i.iucnStatus}</span>` : ''}
+                                </div>
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                                <div class="p-6 bg-slate-50/50 rounded-3xl border border-dashed border-slate-200"><p class="text-[10px] font-black text-slate-400 uppercase mb-2">Đặc điểm nhận dạng</p><p class="text-xs font-medium leading-relaxed">${i.features || '---'}</p></div>
-                                <div class="p-6 bg-slate-50/50 rounded-3xl border border-dashed border-slate-200"><p class="text-[10px] font-black text-slate-400 uppercase mb-2">Cây/Con đi kèm & Mẫu vật</p><p class="text-xs font-medium leading-relaxed">${i.surroundingPlants || '---'}</p><p class="text-[10px] font-black text-emerald-700 uppercase mt-2">Mẫu vật: ${i.specimens || 'Không'}</p></div>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                                <div class="bg-green-50 p-5 rounded-2xl text-center"><p class="text-[10px] font-black text-green-600 uppercase mb-1">Số lượng / Mật độ</p><p class="text-2xl font-black text-green-800">${i.count}</p><p class="text-[10px] text-green-600 mt-1">${i.density ? 'Mật độ: ' + i.density : ''}</p></div>
+                                <div class="bg-slate-50 p-5 rounded-2xl"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Sinh cảnh</p><p class="text-sm font-bold text-slate-800">${i.habitatType || '---'}</p></div>
+                                <div class="bg-slate-50 p-5 rounded-2xl"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Nhiệt độ / Độ ẩm</p><p class="text-sm font-bold text-slate-800">${i.temperature || '--'}°C / ${i.humidity || '--'}%</p></div>
+                                <div class="bg-slate-50 p-5 rounded-2xl"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Độ tàn che</p><p class="text-sm font-bold text-slate-800">${i.canopyCover || '---'}</p></div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                                <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100 text-xs space-y-1.5">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Chỉ số sinh trắc (Cây rừng)</p>
+                                    <div>Chiều cao vút ngọn: <span class="font-bold text-slate-800">${i.treeHeight ? i.treeHeight + ' m' : '---'}</span></div>
+                                    <div>Đường kính thân D1.3m: <span class="font-bold text-slate-800">${i.diameterDbh ? i.diameterDbh + ' cm' : '---'}</span></div>
+                                    <div>Mẫu vật thu thập: <span class="font-bold text-emerald-700">${i.specimens || 'Không'}</span></div>
+                                </div>
+                                <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100 text-xs space-y-1.5">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Vị trí lâm phần</p>
+                                    <div>Tiểu khu: <span class="font-bold text-emerald-800">${i.compartment || '---'}</span></div>
+                                    <div>Khoảnh: <span class="font-bold text-emerald-800">${i.subCompartment || '---'}</span> | Lô: <span class="font-bold text-emerald-800">${i.plot || '---'}</span></div>
+                                    <div>Địa bàn: <span class="font-bold text-slate-800">${i.province || '---'}</span></div>
+                                </div>
+                                <div class="p-5 bg-emerald-50/50 rounded-2xl border border-emerald-100 flex flex-col justify-between">
+                                    <div>
+                                        <p class="text-[10px] font-black text-emerald-800 uppercase mb-2 flex items-center"><i class="fas fa-location-dot mr-1.5"></i>Tọa độ quan sát</p>
+                                        <div class="grid grid-cols-2 gap-1 text-[11px] font-bold">
+                                            <div><span class="text-slate-400">Lat:</span> ${i.latitude ? i.latitude.toFixed(6) : '---'}</div>
+                                            <div><span class="text-slate-400">Lon:</span> ${i.longitude ? i.longitude.toFixed(6) : '---'}</div>
+                                            <div class="text-emerald-800">x: ${i.vn2000X ? i.vn2000X.toFixed(1) : '---'}</div>
+                                            <div class="text-emerald-800">y: ${i.vn2000Y ? i.vn2000Y.toFixed(1) : '---'}</div>
+                                        </div>
+                                    </div>
+                                    ${i.photoUrl ? `<div class="mt-3 pt-2 border-t border-emerald-200/60"><a href="${i.photoUrl}" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-black text-emerald-800 hover:text-emerald-950 bg-white px-3 py-1.5 rounded-xl shadow-sm border border-emerald-200"><i class="fas fa-image text-emerald-600"></i> Xem ảnh loài</a></div>` : ''}
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+                                <div class="p-5 bg-slate-50/60 rounded-2xl border border-dashed border-slate-200"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Đặc điểm nhận dạng</p><p class="font-medium text-slate-700 leading-relaxed">${i.features || 'Không có mô tả'}</p></div>
+                                <div class="p-5 bg-slate-50/60 rounded-2xl border border-dashed border-slate-200"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Cây/Con đi kèm</p><p class="font-medium text-slate-700 leading-relaxed">${i.surroundingPlants || 'Không có'}</p></div>
                             </div>
                         </div>`;
                 });
@@ -1483,40 +1573,240 @@
             } else if (t === 'ni') {
                 let h = '<div class="grid grid-cols-1 gap-6">';
                 const items = Object.values(activeDayData.NaturalImpacts || {});
-                if (items.length === 0) { container.innerHTML = '<p class="text-center py-20 text-slate-300 font-bold uppercase">KHÔNG CÓ DỮ LIỆU TÁC ĐỘNG TỰ NHIÊN</p>'; return; }
+                if (items.length === 0) { container.innerHTML = '<p class="text-center py-20 text-slate-300 font-bold uppercase">KHÔNG CÓ PHIẾU GHI NHẬN TÁC ĐỘNG TỰ NHIÊN</p>'; return; }
                 items.forEach(i => {
                     const color = i.displayColorHex || '#f57f17';
+                    const mainCause = i.impactType || i.cause;
+                    const haDisplay = i.affectedAreaHa ? `${i.affectedAreaHa} ha` : (i.affectedArea || '---');
                     h += `
-                        <div class="p-10 bg-white rounded-[3rem] border border-amber-50 shadow-sm hover:shadow-2xl transition-all relative overflow-hidden">
+                        <div class="p-10 bg-white rounded-[3rem] border border-amber-100 shadow-sm hover:shadow-2xl transition-all relative overflow-hidden">
                             <div class="absolute top-0 left-0 w-3 h-full" style="background-color:${color}"></div>
-                            <h4 class="text-2xl font-black text-amber-700 uppercase tracking-tight mb-8">${i.cause}</h4>
-                            <div class="grid grid-cols-2 md:grid-cols-3 gap-8 mb-8">
-                                <div class="bg-amber-50 p-6 rounded-3xl"><p class="text-[10px] font-black text-amber-400 uppercase mb-1">Diện tích tác động</p><p class="text-xl font-black text-amber-700">${i.affectedArea}</p></div>
-                                <div class="bg-slate-50 p-6 rounded-3xl"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Thiệt hại tài nguyên</p><p class="text-sm font-bold text-slate-800">${i.resourceDamage}</p></div>
-                                <div class="bg-slate-50 p-6 rounded-3xl"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Thời điểm xảy ra</p><p class="text-sm font-bold text-slate-800">${i.occurrenceTime}</p></div>
-                            </div>
-
-                            <div class="p-8 bg-emerald-50/40 rounded-[2.5rem] border border-emerald-100 mb-8">
-                                <p class="text-[10px] font-black text-emerald-800 uppercase tracking-widest mb-3 flex items-center"><i class="fas fa-location-dot mr-2"></i>Tọa độ hiện trường & Hệ tọa độ</p>
-                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-black">
-                                    <div><span class="text-slate-400 font-bold">Lat:</span> ${i.latitude ? i.latitude.toFixed(6) : '---'}</div>
-                                    <div><span class="text-slate-400 font-bold">Lon:</span> ${i.longitude ? i.longitude.toFixed(6) : '---'}</div>
-                                    <div class="text-emerald-800"><span class="text-emerald-600 font-bold">Tọa độ x:</span> ${i.vn2000X ? i.vn2000X.toFixed(1) : '---'}</div>
-                                    <div class="text-emerald-800"><span class="text-emerald-600 font-bold">Tọa độ y:</span> ${i.vn2000Y ? i.vn2000Y.toFixed(1) : '---'}</div>
+                            <div class="flex flex-wrap justify-between items-start gap-4 mb-6">
+                                <div>
+                                    <div class="inline-flex items-center gap-2 px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-[10px] font-black uppercase tracking-widest mb-2">
+                                        <i class="fas fa-tree"></i> PHIẾU GHI NHẬN THIÊN TAI VÀ TÁC ĐỘNG TỰ NHIÊN ĐẾN RỪNG
+                                    </div>
+                                    <h4 class="text-2xl font-black text-amber-800 uppercase tracking-tight">${mainCause}</h4>
+                                    ${i.otherCause ? `<p class="text-xs font-semibold text-slate-600 mt-1">Nguyên nhân chi tiết: ${i.otherCause}</p>` : ''}
                                 </div>
-                                <p class="text-[10px] text-emerald-600 mt-3 italic font-bold">Hệ tọa độ sử dụng: ${i.coordSystem || 'Chưa xác định'}</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="px-4 py-1.5 bg-amber-50 text-amber-700 rounded-full text-[10px] font-black uppercase tracking-widest border border-amber-200">Mức độ: ${i.fireSeverity || 'Trung bình'}</span>
+                                    ${i.damagedForestType ? `<span class="px-4 py-1.5 bg-slate-50 text-slate-700 rounded-full text-[10px] font-black uppercase tracking-widest border border-slate-200">${i.damagedForestType}</span>` : ''}
+                                </div>
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                                <div class="p-6 bg-green-50/30 rounded-3xl border border-green-100"><p class="text-[10px] font-black text-green-500 uppercase mb-2">Trạng thái trước</p><p class="text-xs font-medium">${i.statusBefore || '---'}</p></div>
-                                <div class="p-6 bg-red-50/30 rounded-3xl border border-red-100"><p class="text-[10px] font-black text-red-500 uppercase mb-2">Trạng thái sau</p><p class="text-xs font-medium">${i.statusAfter || '---'}</p></div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                                <div class="bg-amber-50 p-5 rounded-2xl"><p class="text-[10px] font-black text-amber-600 uppercase mb-1">Diện tích tác động</p><p class="text-2xl font-black text-amber-800">${haDisplay}</p></div>
+                                <div class="bg-slate-50 p-5 rounded-2xl"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Thiệt hại tài nguyên</p><p class="text-sm font-bold text-slate-800">${i.resourceDamage || '---'}</p></div>
+                                <div class="bg-slate-50 p-5 rounded-2xl"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Thời điểm xảy ra</p><p class="text-sm font-bold text-slate-800">${i.occurrenceTime || '---'}</p></div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100 text-xs space-y-1.5">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Vị trí lâm phần</p>
+                                    <div>Tiểu khu: <span class="font-bold text-amber-800">${i.compartment || '---'}</span></div>
+                                    <div>Khoảnh: <span class="font-bold text-amber-800">${i.subCompartment || '---'}</span> | Lô: <span class="font-bold text-amber-800">${i.plot || '---'}</span></div>
+                                </div>
+                                <div class="p-5 bg-emerald-50/50 rounded-2xl border border-emerald-100 flex flex-col justify-between">
+                                    <div>
+                                        <p class="text-[10px] font-black text-emerald-800 uppercase mb-2 flex items-center"><i class="fas fa-location-dot mr-1.5"></i>Tọa độ hiện trường</p>
+                                        <div class="grid grid-cols-2 gap-1 text-[11px] font-bold">
+                                            <div><span class="text-slate-400">Lat:</span> ${i.latitude ? i.latitude.toFixed(6) : '---'}</div>
+                                            <div><span class="text-slate-400">Lon:</span> ${i.longitude ? i.longitude.toFixed(6) : '---'}</div>
+                                            <div class="text-emerald-800">x: ${i.vn2000X ? i.vn2000X.toFixed(1) : '---'}</div>
+                                            <div class="text-emerald-800">y: ${i.vn2000Y ? i.vn2000Y.toFixed(1) : '---'}</div>
+                                        </div>
+                                    </div>
+                                    ${i.photoUrl ? `<div class="mt-3 pt-2 border-t border-emerald-200/60"><a href="${i.photoUrl}" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-black text-emerald-800 hover:text-emerald-950 bg-white px-3 py-1.5 rounded-xl shadow-sm border border-emerald-200"><i class="fas fa-image text-emerald-600"></i> Xem ảnh thiệt hại</a></div>` : ''}
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+                                <div class="p-5 bg-green-50/40 rounded-2xl border border-green-100"><p class="text-[10px] font-black text-green-600 uppercase mb-1">Trạng thái trước</p><p class="font-medium text-slate-700">${i.statusBefore || '---'}</p></div>
+                                <div class="p-5 bg-red-50/40 rounded-2xl border border-red-100"><p class="text-[10px] font-black text-red-600 uppercase mb-1">Trạng thái sau</p><p class="font-medium text-slate-700">${i.statusAfter || '---'}</p></div>
                             </div>
                         </div>`;
                 });
                 container.innerHTML = h + '</div>';
             } else if (t === 'dj') {
                 const dj = activeDayData.DailyJournal; if (!dj) { container.innerHTML = '<p class="text-center py-20 text-slate-300 font-bold uppercase">CHƯA CÓ NHẬT KÝ HẰNG NGÀY</p>'; return; }
-                container.innerHTML = `<div class="max-w-4xl mx-auto p-12 border-4 border-emerald-700 rounded-[4rem] bg-white space-y-8 shadow-2xl"><div class="flex justify-between items-center"><h3 class="text-3xl font-black uppercase text-emerald-800 tracking-tighter">Nhật ký Tuần tra</h3><span class="px-6 py-2 bg-emerald-700 text-white rounded-2xl font-black uppercase text-xs tracking-widest shadow-lg shadow-emerald-200">${dj.date}</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-6"><div class="bg-slate-50 p-6 rounded-3xl border border-slate-100"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Thời tiết</p><p class="text-sm font-black text-slate-700">${dj.weather || '---'}</p></div><div class="bg-slate-50 p-6 rounded-3xl border border-slate-100"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Đoàn tuần tra</p><p class="text-sm font-black text-slate-700">${dj.patrolTeam || '---'}</p></div></div><div class="bg-slate-50 p-10 rounded-[3rem] border-2 border-dashed border-slate-200 relative"><i class="fas fa-quote-left text-4xl text-slate-200 absolute top-6 left-6 opacity-40"></i><div class="whitespace-pre-line font-medium text-lg text-slate-700 leading-relaxed italic pl-6 pr-6">"${dj.content}"</div></div><div class="grid grid-cols-1 md:grid-cols-2 gap-8"><div class="p-6"><p class="text-[10px] font-black text-slate-400 uppercase mb-3 tracking-widest">Dữ liệu thực địa liên quan</p><div class="text-xs text-emerald-800 font-bold leading-relaxed whitespace-pre-line bg-emerald-50/60 p-6 rounded-3xl border border-emerald-100">${dj.linkedData || 'Không có dữ liệu liên quan'}</div></div><div class="p-6"><p class="text-[10px] font-black text-slate-400 uppercase mb-3 tracking-widest">Ghi chú thêm</p><p class="text-xs font-medium text-slate-500 italic leading-relaxed">${dj.notes || 'Không có ghi chú.'}</p></div></div></div>`;
+                container.innerHTML = `
+                    <div class="max-w-4xl mx-auto p-12 border-4 border-emerald-700 rounded-[4rem] bg-white space-y-8 shadow-2xl">
+                        <div class="flex flex-wrap justify-between items-center gap-4">
+                            <div>
+                                <div class="inline-flex items-center gap-2 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-black uppercase tracking-widest mb-1">
+                                    <i class="fas fa-book-journal-whills"></i> NHẬT KÝ TUẦN TRA BẢO VỆ RỪNG HẰNG NGÀY
+                                </div>
+                                <h3 class="text-3xl font-black uppercase text-emerald-800 tracking-tighter">Nhật ký Tuần tra</h3>
+                            </div>
+                            <span class="px-6 py-2 bg-emerald-700 text-white rounded-2xl font-black uppercase text-xs tracking-widest shadow-lg shadow-emerald-200">${dj.date}</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="bg-slate-50 p-6 rounded-3xl border border-slate-100"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Thời tiết</p><p class="text-sm font-black text-slate-700">${dj.weather || 'Bình thường'}</p></div>
+                            <div class="bg-slate-50 p-6 rounded-3xl border border-slate-100"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Đoàn tuần tra</p><p class="text-sm font-black text-slate-700">${dj.patrolTeam || '---'}</p></div>
+                            <div class="bg-slate-50 p-6 rounded-3xl border border-slate-100"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Cấp dự báo cháy rừng</p><p class="text-sm font-black text-amber-700">${dj.fireRiskLevel || 'Cấp I'}</p></div>
+                        </div>
+                        <div class="p-6 bg-slate-50 rounded-3xl border border-slate-100 text-xs space-y-2">
+                            <div class="flex justify-between"><span>Khu vực tuần tra:</span> <span class="font-bold text-emerald-800">${dj.patrolCompartment || '---'}</span></div>
+                            <div class="flex justify-between"><span>Tuyến tuần tra:</span> <span class="font-bold text-slate-800">${dj.patrolRoute || '---'}</span></div>
+                            <div class="flex justify-between"><span>Chủ rừng:</span> <span class="font-bold text-slate-800">${dj.forestOwner || '---'}</span></div>
+                            ${(dj.commune || dj.district || dj.province) ? `<div class="flex justify-between"><span>Địa bàn:</span> <span class="font-semibold text-slate-700">${[dj.commune, dj.district, dj.province].filter(Boolean).join(', ')}</span></div>` : ''}
+                        </div>
+                        <div class="bg-slate-50 p-10 rounded-[3rem] border-2 border-dashed border-slate-200 relative">
+                            <i class="fas fa-quote-left text-4xl text-slate-200 absolute top-6 left-6 opacity-40"></i>
+                            <div class="whitespace-pre-line font-medium text-lg text-slate-700 leading-relaxed italic pl-6 pr-6">"${dj.content}"</div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div class="p-6">
+                                <p class="text-[10px] font-black text-slate-400 uppercase mb-3 tracking-widest">Dữ liệu thực địa liên quan</p>
+                                <div class="text-xs text-emerald-800 font-bold leading-relaxed whitespace-pre-line bg-emerald-50/60 p-6 rounded-3xl border border-emerald-100">${dj.linkedData || 'Không có dữ liệu liên quan'}</div>
+                            </div>
+                            <div class="p-6">
+                                <p class="text-[10px] font-black text-slate-400 uppercase mb-3 tracking-widest">Ghi chú thêm</p>
+                                <p class="text-xs font-medium text-slate-500 italic leading-relaxed">${dj.notes || 'Không có ghi chú.'}</p>
+                            </div>
+                        </div>
+                    </div>`;
+            } else if (t === 'extract') {
+                let h = '<div class="grid grid-cols-1 md:grid-cols-2 gap-6">';
+                const items = Object.values(activeDayData.MapExtracts || {});
+                if (items.length === 0) { container.innerHTML = '<p class="text-center py-20 text-slate-300 font-bold uppercase">KHÔNG CÓ DỮ LIỆU TRÍCH LỤC BẢN ĐỒ</p>'; return; }
+                items.forEach(i => {
+                    const haVal = i.areaM2 ? (i.areaM2 / 10000).toFixed(2) : '---';
+                    const timeStr = i.timestamp ? new Date(i.timestamp).toLocaleString('vi-VN') : '---';
+                    h += `
+                        <div class="p-8 bg-white rounded-[2.5rem] border border-red-100 shadow-sm hover:shadow-xl transition-all relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-2.5 h-full bg-red-600"></div>
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-red-50 text-red-700 rounded-full text-[10px] font-black uppercase tracking-widest border border-red-200 mb-1.5">
+                                        <i class="fa-solid fa-file-pdf text-red-600"></i> SƠ ĐỒ TRÍCH LỤC BẢN ĐỒ
+                                    </span>
+                                    <h4 class="text-xl font-black text-slate-800 uppercase tracking-tight">${i.title || i.objectName || 'Trích lục vị trí'}</h4>
+                                </div>
+                                <span class="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-[10px] font-black uppercase">${i.scale || '1:5000'}</span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4 mb-4">
+                                <div class="bg-red-50/60 p-4 rounded-2xl border border-red-100"><p class="text-[10px] font-black text-red-600 uppercase mb-1">Diện tích trích lục</p><p class="text-lg font-black text-red-800">${haVal} ha <span class="text-xs text-red-600 font-semibold">(${Number(i.areaM2 || 0).toLocaleString('vi-VN')} m²)</span></p></div>
+                                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100"><p class="text-[10px] font-black text-slate-400 uppercase mb-1">Chu vi ranh giới</p><p class="text-sm font-bold text-slate-700">${Number(i.perimeterM || 0).toFixed(1)} m</p></div>
+                            </div>
+
+                            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100 mb-4 text-xs space-y-1.5">
+                                <div class="flex justify-between"><span class="text-slate-400">Vị trí lâm phận:</span><span class="font-bold text-slate-800">TK: ${i.compartment || '---'} | Khoảnh: ${i.subCompartment || '---'} | Lô/Phân khu: ${i.subZone || '---'}</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Chủ rừng quản lý:</span><span class="font-bold text-slate-800">${i.forestOwner || '---'}</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Địa danh hành chính:</span><span class="font-semibold text-slate-700">${i.administrativeLocation || '---'}</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Cán bộ thực hiện:</span><span class="font-bold text-emerald-700">${i.officer || '---'} (${i.unit || '---'})</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">Thời gian tạo:</span><span class="text-slate-600">${timeStr}</span></div>
+                            </div>
+
+                            <div class="p-4 bg-slate-50/80 rounded-2xl border border-slate-100 mb-5 text-[11px]">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest"><i class="fa-solid fa-crosshairs mr-1 text-emerald-600"></i>Tâm đối tượng (VN-2000 / WGS84)</p>
+                                    <span class="text-[9px] font-black text-emerald-600 uppercase">${i.coordSystem || 'VN2000'}</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2 font-mono">
+                                    <div>X: <span class="font-bold text-emerald-800">${i.centerVn2000X ? Number(i.centerVn2000X).toFixed(1) : '---'}</span></div>
+                                    <div>Y: <span class="font-bold text-emerald-800">${i.centerVn2000Y ? Number(i.centerVn2000Y).toFixed(1) : '---'}</span></div>
+                                    <div>Lat: <span class="text-slate-600">${i.centerLat ? Number(i.centerLat).toFixed(6) : '---'}</span></div>
+                                    <div>Lon: <span class="text-slate-600">${i.centerLon ? Number(i.centerLon).toFixed(6) : '---'}</span></div>
+                                </div>
+                            </div>
+
+                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                                <span class="text-[10px] font-bold text-slate-400 truncate mr-2"><i class="fa-solid fa-file-pdf text-red-500 mr-1"></i>${i.pdfFileName || 'So_Do_Trich_Luc.pdf'}</span>
+                                ${i.pdfUrl ? `<a href="${i.pdfUrl}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-red-700 shadow-md transition-all"><i class="fa-solid fa-download"></i> Tải PDF</a>` : '<span class="text-xs text-slate-400 italic">Đã lưu cục bộ</span>'}
+                            </div>
+                        </div>`;
+                });
+                container.innerHTML = h + '</div>';
+            } else if (t === 'edited') {
+                let h = '<div class="space-y-6">';
+                const editedPolys = Object.values(activeDayData.Polygons || {}).filter(p => (p.title && p.title.includes('[ĐÃ SỬA]')) || (p.description && p.description.includes('[ĐÃ SỬA]')));
+                const editedTracks = Object.values(activeDayData.Tracks || {}).filter(trk => (trk.title && trk.title.includes('[ĐÃ SỬA]')) || trk.category === 'EDITED_LINE');
+                const editedWps = Object.values(activeDayData.Waypoints || {}).filter(w => (w.title && w.title.includes('[ĐÃ SỬA]')) || (w.description && w.description.includes('[ĐÃ SỬA]')));
+                
+                const totalEdited = editedPolys.length + editedTracks.length + editedWps.length;
+                if (totalEdited === 0) {
+                    container.innerHTML = '<p class="text-center py-20 text-slate-300 font-bold uppercase">CHƯA CÓ DỮ LIỆU ĐÃ SỬA NÀO TRONG NGÀY</p>';
+                    return;
+                }
+
+                h += `<div class="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 font-medium flex items-center justify-between">
+                        <span><i class="fa-solid fa-pen-ruler mr-2 text-amber-600"></i>Tổng cộng <b>${totalEdited}</b> đối tượng đã được chỉnh sửa (Gồm: ${editedPolys.length} vùng, ${editedTracks.length} đường/vệt, ${editedWps.length} điểm mốc)</span>
+                      </div><div class="grid grid-cols-1 md:grid-cols-2 gap-6">`;
+
+                editedPolys.forEach(i => {
+                    const haVal = i.areaHa ? i.areaHa.toFixed(2) : (i.areaSquareMeters ? (i.areaSquareMeters/10000).toFixed(2) : '---');
+                    const isFromGis = (i.title && i.title.startsWith('GIS_')) || (i.description && i.description.includes('Từ lớp GIS'));
+                    h += `
+                        <div class="p-8 bg-white rounded-[2.5rem] border border-amber-100 shadow-sm hover:shadow-xl transition-all relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-2.5 h-full bg-amber-500"></div>
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-100 text-amber-900 rounded-full text-[9px] font-black uppercase tracking-widest mb-1">
+                                        <i class="fa-solid fa-draw-polygon"></i> ${isFromGis ? 'VÙNG ĐÃ SỬA TỪ GIS' : 'VÙNG KHẢO SÁT ĐÃ SỬA'}
+                                    </span>
+                                    <h4 class="text-lg font-black text-slate-800 uppercase tracking-tight">${i.title}</h4>
+                                </div>
+                                <span class="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full text-[9px] font-black uppercase">${haVal} ha</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 mb-3 text-xs">
+                                <div class="bg-amber-50/60 p-3 rounded-xl border border-amber-100"><p class="text-[9px] font-black text-amber-700 uppercase">Diện tích</p><p class="font-black text-slate-800">${haVal} ha</p></div>
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Chu vi</p><p class="font-bold text-slate-700">${Number(i.perimeterMeters || 0).toFixed(0)} m</p></div>
+                            </div>
+                            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 text-[11px] mb-2 space-y-1">
+                                <div class="flex justify-between"><span class="text-slate-400">Tọa độ tâm VN-2000:</span><span class="font-mono font-bold text-emerald-800">X: ${i.centroidVn2000X ? Number(i.centroidVn2000X).toFixed(1) : '---'} | Y: ${i.centroidVn2000Y ? Number(i.centroidVn2000Y).toFixed(1) : '---'}</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">WGS84:</span><span class="font-mono text-slate-600">${i.centroidLat ? Number(i.centroidLat).toFixed(6) : '---'}, ${i.centroidLon ? Number(i.centroidLon).toFixed(6) : '---'}</span></div>
+                            </div>
+                            <p class="text-xs text-slate-500 italic">${i.description || 'Không có ghi chú'}</p>
+                        </div>`;
+                });
+
+                editedTracks.forEach(i => {
+                    const isFromGis = i.title && i.title.startsWith('GIS_');
+                    h += `
+                        <div class="p-8 bg-white rounded-[2.5rem] border border-blue-100 shadow-sm hover:shadow-xl transition-all relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-2.5 h-full bg-blue-500"></div>
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-100 text-blue-900 rounded-full text-[9px] font-black uppercase tracking-widest mb-1">
+                                        <i class="fa-solid fa-route"></i> ${isFromGis ? 'TUYẾN ĐƯỜNG ĐÃ SỬA TỪ GIS' : 'TUYẾN ĐƯỜNG ĐÃ SỬA'}
+                                    </span>
+                                    <h4 class="text-lg font-black text-slate-800 uppercase tracking-tight">${i.title}</h4>
+                                </div>
+                                <span class="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-full text-[9px] font-black uppercase">${(Number(i.distance || 0)/1000).toFixed(2)} km</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 mb-3 text-xs">
+                                <div class="bg-blue-50/60 p-3 rounded-xl border border-blue-100"><p class="text-[9px] font-black text-blue-700 uppercase">Chiều dài</p><p class="font-black text-slate-800">${(Number(i.distance || 0)/1000).toFixed(2)} km</p></div>
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100"><p class="text-[9px] font-black text-slate-400 uppercase">Thời gian</p><p class="font-bold text-slate-700">${new Date(i.startTime).toLocaleTimeString('vi-VN')}</p></div>
+                            </div>
+                            <p class="text-xs text-slate-500 italic">Đối tượng dạng đường (vệt) đã chỉnh sửa đỉnh tọa độ và lưu vào CSDL.</p>
+                        </div>`;
+                });
+
+                editedWps.forEach(i => {
+                    h += `
+                        <div class="p-8 bg-white rounded-[2.5rem] border border-emerald-100 shadow-sm hover:shadow-xl transition-all relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-2.5 h-full bg-emerald-500"></div>
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-100 text-emerald-900 rounded-full text-[9px] font-black uppercase tracking-widest mb-1">
+                                        <i class="fa-solid fa-location-dot"></i> ĐIỂM MỐC ĐÃ DỜI / SỬA
+                                    </span>
+                                    <h4 class="text-lg font-black text-slate-800 uppercase tracking-tight">${i.title}</h4>
+                                </div>
+                            </div>
+                            <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 text-[11px] mb-2 space-y-1">
+                                <div class="flex justify-between"><span class="text-slate-400">Tọa độ VN-2000:</span><span class="font-mono font-bold text-emerald-800">X: ${i.vn2000X ? Number(i.vn2000X).toFixed(1) : '---'} | Y: ${i.vn2000Y ? Number(i.vn2000Y).toFixed(1) : '---'}</span></div>
+                                <div class="flex justify-between"><span class="text-slate-400">WGS84:</span><span class="font-mono text-slate-600">${i.latitude ? Number(i.latitude).toFixed(6) : '---'}, ${i.longitude ? Number(i.longitude).toFixed(6) : '---'}</span></div>
+                            </div>
+                            <p class="text-xs text-slate-500 italic">${i.description || 'Không có mô tả'}</p>
+                        </div>`;
+                });
+
+                h += '</div></div>';
+                container.innerHTML = h;
             } else { container.innerHTML = '<p class="text-center py-20 text-slate-300 font-bold uppercase italic tracking-widest">Tính năng đang cập nhật chi tiết...</p>'; }
         }
 
@@ -1645,19 +1935,24 @@
         window.exportCSV = () => {
             if (!activeDayData) return alert("Không có dữ liệu để xuất CSV!");
             let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
-            csvContent += "Loai,TieuDe_Ten,MoTa_LoaiViPham,Ngay,ViDo_Lat,KinhDo_Lon,ToaDoX,ToaDoY,HeToaDo\n";
+            csvContent += "Loai,TieuDe_Ten,TenKhoaHoc,NhomBaoVe,DienTichHa,TieuKhu,Khoanh,Lo,ChuRung,DoiTuong,CCCD,DiaChi,Ngay,ViDo_Lat,KinhDo_Lon,ToaDoX,ToaDoY,HeToaDo,XuLy_GhiChu\n";
+
+            const esc = (val) => `"${(val != null ? String(val) : '').replace(/"/g, '""')}"`;
 
             Object.values(activeDayData.Waypoints || {}).forEach(w => {
-                csvContent += `Diem,"${(w.title || '').replace(/"/g, '""')}","${(w.description || '').replace(/"/g, '""')}",${selectedDate},${w.latitude},${w.longitude},${w.vn2000X || ''},${w.vn2000Y || ''},"${w.coordSystem || 'VN2000'}"\n`;
+                csvContent += `${esc('DiemMoc')},${esc(w.title || '')},${esc('')},${esc('')},${esc('')},${esc(w.compartment || '')},${esc(w.subCompartment || '')},${esc(w.plot || '')},${esc('')},${esc('')},${esc('')},${esc('')},${esc(selectedDate)},${w.latitude || ''},${w.longitude || ''},${w.vn2000X || ''},${w.vn2000Y || ''},${esc(w.coordSystem || 'VN2000')},${esc(w.description || '')}\n`;
+            });
+            Object.values(activeDayData.Polygons || {}).forEach(poly => {
+                csvContent += `${esc('VungKiemTra')},${esc(poly.title || poly.name || '')},${esc('')},${esc('')},${esc(poly.areaHa || '')},${esc(poly.compartment || '')},${esc(poly.subCompartment || '')},${esc(poly.plot || '')},${esc('')},${esc('')},${esc('')},${esc('')},${esc(selectedDate)},${esc('')},${esc('')},${esc('')},${esc('')},${esc(poly.coordSystem || 'VN2000')},${esc(poly.description || '')}\n`;
             });
             Object.values(activeDayData.Patrols || {}).forEach(p => {
-                csvContent += `SuVu,"${(p.incidentType || '').replace(/"/g, '""')}","${(p.action || '').replace(/"/g, '""')}",${selectedDate},${p.latitude || ''},${p.longitude || ''},${p.vn2000X || ''},${p.vn2000Y || ''},"${p.coordSystem || ''}"\n`;
+                csvContent += `${esc('BienBan_SuVu')},${esc(p.incidentType || '')},${esc('')},${esc('')},${esc(p.damagedArea || '')},${esc(p.compartment || '')},${esc(p.subCompartment || '')},${esc(p.plot || '')},${esc(p.forestOwner || '')},${esc(p.violatorName || '')},${esc(p.violatorCccd || '')},${esc(p.violatorAddress || '')},${esc(selectedDate)},${p.latitude || ''},${p.longitude || ''},${p.vn2000X || ''},${p.vn2000Y || ''},${esc(p.coordSystem || 'VN2000')},${esc(p.action || p.legalBasis || '')}\n`;
             });
             Object.values(activeDayData.FloraFauna || {}).forEach(f => {
-                csvContent += `DongThucVat,"${(f.appearanceDescription || '').replace(/"/g, '""')}","SoLuong:${f.count}",${selectedDate},${f.latitude || ''},${f.longitude || ''},${f.vn2000X || ''},${f.vn2000Y || ''},"${f.coordSystem || ''}"\n`;
+                csvContent += `${esc('PhieuGhiNhan_DTV')},${esc(f.speciesName || f.appearanceDescription || '')},${esc(f.scientificName || '')},${esc(f.protectionGroup || f.iucnStatus || '')},${esc('')},${esc(f.compartment || '')},${esc(f.subCompartment || '')},${esc(f.plot || '')},${esc(f.forestOwner || '')},${esc('')},${esc('')},${esc('')},${esc(selectedDate)},${f.latitude || ''},${f.longitude || ''},${f.vn2000X || ''},${f.vn2000Y || ''},${esc(f.coordSystem || 'VN2000')},${esc('SL: ' + (f.count || 0) + ' | ' + (f.notes || ''))}\n`;
             });
             Object.values(activeDayData.NaturalImpacts || {}).forEach(n => {
-                csvContent += `TacDongTuNhien,"${(n.cause || '').replace(/"/g, '""')}","DienTich:${n.affectedArea}",${selectedDate},${n.latitude || ''},${n.longitude || ''},${n.vn2000X || ''},${n.vn2000Y || ''},"${n.coordSystem || ''}"\n`;
+                csvContent += `${esc('PhieuGhiNhan_TacDongTN')},${esc(n.impactType || n.cause || '')},${esc('')},${esc(n.fireRiskLevel ? 'Cấp cháy: ' + n.fireRiskLevel : '')},${esc(n.affectedArea || '')},${esc(n.compartment || '')},${esc(n.subCompartment || '')},${esc(n.plot || '')},${esc(n.forestOwner || '')},${esc('')},${esc('')},${esc('')},${esc(selectedDate)},${n.latitude || ''},${n.longitude || ''},${n.vn2000X || ''},${n.vn2000Y || ''},${esc(n.coordSystem || 'VN2000')},${esc(n.measures || n.notes || '')}\n`;
             });
 
             const encodedUri = encodeURI(csvContent);
