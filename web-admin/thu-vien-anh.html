@@ -3,77 +3,74 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thư viện Ảnh Thực tế - Ứng dụng Bảo Vệ Rừng (BVR)</title>
-    <meta name="description" content="Toàn bộ hình ảnh giao diện thực tế của Ứng dụng Bảo Vệ Rừng (BVR): đăng nhập Key, hệ chiếu VN-2000 Việt Nam, tô màu định dạng GIS, 3D đồng mức, trích lục sơ đồ PDF, Camera Watermark, 4 loại nhật ký, báo cáo Word/Gmail và cổng /geogis.">
+    <title>Thư viện Ảnh Giao diện — Bảo Vệ Rừng (BVR)</title>
+    <meta name="description" content="Toàn bộ ảnh chụp màn hình thực tế của Ứng dụng Bảo Vệ Rừng (BVR) và Cổng Bản đồ GIS /geogis.">
     <link rel="icon" type="image/webp" href="logo.webp">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <style>
-        body { font-family: 'Be Vietnam Pro', sans-serif; background-color: #020617; color: #e2e8f0; }
-        .glass { background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(14px); border: 1px solid rgba(51, 65, 85, 0.65); }
-        .bg-grid { background-image: radial-gradient(rgba(16, 185, 129, 0.12) 1px, transparent 1px); background-size: 28px 28px; }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
-<body class="antialiased selection:bg-emerald-500 selection:text-white">
+<body>
 
-<header class="sticky top-0 z-50 glass border-b border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+<header class="sticky top-0 z-50 site-header">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <a href="index.html" class="flex items-center gap-3 shrink-0">
-            <img src="logo.webp" alt="Logo Bảo Vệ Rừng" class="w-10 h-10 rounded-xl object-cover border border-emerald-500/40 shadow">
+            <img src="logo.webp" alt="Logo Bảo Vệ Rừng" class="w-9 h-9 rounded-lg object-cover border border-slate-200">
             <div>
-                <p class="font-black text-white text-sm leading-tight">BẢO VỆ RỪNG</p>
-                <p class="text-[10px] font-bold text-emerald-400 tracking-wider uppercase">BVR • GIS Lâm Nghiệp</p>
+                <p class="font-bold text-slate-900 text-sm leading-tight">Bảo Vệ Rừng</p>
+                <p class="text-[11px] font-medium text-slate-500">BVR • GIS Lâm Nghiệp</p>
             </div>
         </a>
-        <nav class="hidden lg:flex items-center gap-4 xl:gap-5 font-semibold">
-            <a href="index.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-house text-xs text-emerald-400"></i> Trang chủ</a>
-            <a href="tinh-nang.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-compass text-xs text-emerald-400"></i> Tính năng</a>
-            <a href="ban-do-gis.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-map-location-dot text-xs text-emerald-400"></i> Bản đồ GIS</a>
-            <a href="bao-cao-gmail.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-envelope-open-text text-xs text-emerald-400"></i> Báo cáo</a>
-            <a href="thu-vien-anh.html" class="text-emerald-400 font-bold py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-images text-xs text-emerald-400"></i> Thư viện ảnh</a>
-            <a href="quy-trinh.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-route text-xs text-emerald-400"></i> Quy trình</a>
-            <a href="tac-gia.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-user-gear text-xs text-emerald-400"></i> Tác giả</a>
-            <a href="chinh-sach-quyen-rieng-tu.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-shield-halved text-xs text-emerald-400"></i> Riêng tư</a>
+        <nav class="hidden lg:flex items-center gap-6">
+            <a href="index.html" class="nav-link">Trang chủ</a>
+            <a href="tinh-nang.html" class="nav-link">Tính năng</a>
+            <a href="ban-do-gis.html" class="nav-link">Bản đồ GIS</a>
+            <a href="bao-cao-gmail.html" class="nav-link">Báo cáo</a>
+            <a href="thu-vien-anh.html" class="nav-link active">Thư viện ảnh</a>
+            <a href="quy-trinh.html" class="nav-link">Quy trình</a>
+            <a href="tac-gia.html" class="nav-link">Tác giả</a>
+            <a href="chinh-sach-quyen-rieng-tu.html" class="nav-link">Riêng tư</a>
         </nav>
-        <div class="flex items-center gap-2 shrink-0">
-            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-lg shadow-emerald-950/50 transition flex items-center gap-1.5">
-                <i class="fa-solid fa-globe"></i> Mở /geogis
+        <div class="flex items-center gap-2.5 shrink-0">
+            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="btn-primary px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-2">
+                <span>Mở /geogis</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
             </a>
-            <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="lg:hidden p-2 rounded-xl bg-slate-800 text-slate-200"><i class="fa-solid fa-bars"></i></button>
+            <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700" aria-label="Menu">
+                <i class="fa-solid fa-bars"></i>
+            </button>
         </div>
     </div>
-    <div id="mobile-menu" class="hidden lg:hidden px-4 pb-4 space-y-1 border-t border-slate-800">
-        <a href="index.html" class="block py-2 text-sm text-slate-300">Trang chủ</a>
-        <a href="tinh-nang.html" class="block py-2 text-sm text-slate-300">Tính năng</a>
-        <a href="ban-do-gis.html" class="block py-2 text-sm text-slate-300">Bản đồ GIS</a>
-        <a href="bao-cao-gmail.html" class="block py-2 text-sm text-slate-300">Báo cáo</a>
-        <a href="thu-vien-anh.html" class="block py-2 text-sm font-bold text-emerald-400">Thư viện ảnh</a>
-        <a href="quy-trinh.html" class="block py-2 text-sm text-slate-300">Quy trình</a>
-        <a href="tac-gia.html" class="block py-2 text-sm text-slate-300">Tác giả</a>
-        <a href="chinh-sach-quyen-rieng-tu.html" class="block py-2 text-sm text-slate-300">Chính sách riêng tư</a>
+    <div id="mobile-menu" class="hidden lg:hidden px-4 pb-4 space-y-1 border-t border-slate-200 bg-white">
+        <a href="index.html" class="block py-2 text-sm text-slate-700">Trang chủ</a>
+        <a href="tinh-nang.html" class="block py-2 text-sm text-slate-700">Tính năng</a>
+        <a href="ban-do-gis.html" class="block py-2 text-sm text-slate-700">Bản đồ GIS</a>
+        <a href="bao-cao-gmail.html" class="block py-2 text-sm text-slate-700">Báo cáo</a>
+        <a href="thu-vien-anh.html" class="block py-2 text-sm font-semibold text-emerald-800">Thư viện ảnh</a>
+        <a href="quy-trinh.html" class="block py-2 text-sm text-slate-700">Quy trình</a>
+        <a href="tac-gia.html" class="block py-2 text-sm text-slate-700">Tác giả</a>
+        <a href="chinh-sach-quyen-rieng-tu.html" class="block py-2 text-sm text-slate-700">Chính sách riêng tư</a>
     </div>
 </header>
 
-<section class="py-12 bg-grid border-b border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-        <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-            <i class="fa-solid fa-photo-film"></i> Kho tư liệu ảnh chụp màn hình thực tế
-        </span>
-        <h1 class="text-3xl sm:text-5xl font-black text-white">Thư Viện Giao Diện <span class="text-emerald-400">Bảo Vệ Rừng (BVR)</span></h1>
-        <p class="text-slate-300 max-w-3xl mx-auto text-sm sm:text-base">
-            Bấm vào bộ lọc bên dưới để xem từng nhóm chức năng, hoặc nhấn trực tiếp vào từng ảnh để phóng to kiểm tra chi tiết giao diện thực tế của ứng dụng và cổng <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="text-emerald-400 underline font-semibold">/geogis</a>.
+<section class="py-14 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+        <p class="eyebrow">Tư liệu giao diện thực tế</p>
+        <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900">Thư viện ảnh ứng dụng Bảo Vệ Rừng</h1>
+        <p class="text-base text-slate-600 max-w-3xl">
+            Chọn nhóm tính năng bên dưới hoặc nhấn trực tiếp vào từng ảnh để phóng to xem chi tiết giao diện thực tế.
         </p>
-        <div class="flex flex-wrap justify-center gap-2 pt-3" id="filter-bar">
-            <button data-cat="all" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white">Tất cả (44)</button>
-            <button data-cat="auth" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Khởi động &amp; Key</button>
-            <button data-cat="gis" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Bản đồ &amp; Tô màu GIS</button>
-            <button data-cat="terrain" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">3D &amp; La bàn</button>
-            <button data-cat="survey" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Đo vẽ &amp; Trích lục</button>
-            <button data-cat="journal" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Camera &amp; Nhật ký</button>
-            <button data-cat="report" class="filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Báo cáo &amp; /geogis</button>
+        <div class="flex flex-wrap gap-2 pt-2" id="filter-bar">
+            <button data-cat="all" class="filter-btn btn-primary px-4 py-2 text-xs">Tất cả (44)</button>
+            <button data-cat="auth" class="filter-btn btn-outline px-4 py-2 text-xs">Khởi động &amp; Key</button>
+            <button data-cat="gis" class="filter-btn btn-outline px-4 py-2 text-xs">Bản đồ &amp; Tô màu GIS</button>
+            <button data-cat="terrain" class="filter-btn btn-outline px-4 py-2 text-xs">3D &amp; La bàn</button>
+            <button data-cat="survey" class="filter-btn btn-outline px-4 py-2 text-xs">Đo vẽ &amp; Trích lục</button>
+            <button data-cat="journal" class="filter-btn btn-outline px-4 py-2 text-xs">Camera &amp; Nhật ký</button>
+            <button data-cat="report" class="filter-btn btn-outline px-4 py-2 text-xs">Báo cáo &amp; /geogis</button>
         </div>
     </div>
 </section>
@@ -82,262 +79,353 @@
     <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
 
         <!-- AUTH -->
-        <article data-cat="auth" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="hinh%20anh%20dang%20nhap.jpg" alt="Màn hình đăng nhập BVR" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Màn hình đăng nhập BVR</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Giao diện khởi động trực quan trước khi vào bản đồ thực địa.</p>
+        <article data-cat="auth" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="hinh%20anh%20dang%20nhap.jpg" alt="Màn hình đăng nhập BVR" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Màn hình đăng nhập BVR</h3>
+                <p class="text-xs text-slate-500 mt-1">Giao diện khởi động trực quan trước khi vào bản đồ thực địa.</p>
+            </div>
         </article>
-        <article data-cat="auth" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="nhap%20ma%20kich%20hoat.jpg" alt="Nhập mã kích hoạt Key" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Kích hoạt bản quyền theo Key</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Xác thực Key theo thiết bị và đồng bộ thời hạn sử dụng.</p>
+        <article data-cat="auth" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="nhap%20ma%20kich%20hoat.jpg" alt="Nhập mã kích hoạt Key" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Kích hoạt bản quyền theo Key</h3>
+                <p class="text-xs text-slate-500 mt-1">Xác thực Key theo thiết bị và đồng bộ thời hạn sử dụng.</p>
+            </div>
         </article>
-        <article data-cat="auth" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="Ho%20so%20dang%20nhap.jpg" alt="Hồ sơ đăng nhập cán bộ" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Khai báo hồ sơ cán bộ</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Lưu tên cán bộ, đơn vị kiểm lâm để tự động điền báo cáo.</p>
+        <article data-cat="auth" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="Ho%20so%20dang%20nhap.jpg" alt="Hồ sơ đăng nhập cán bộ" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Khai báo hồ sơ cán bộ</h3>
+                <p class="text-xs text-slate-500 mt-1">Lưu tên cán bộ, đơn vị kiểm lâm để tự động điền báo cáo.</p>
+            </div>
         </article>
-        <article data-cat="auth" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="thong%20tin%20ho%20so.jpg" alt="Thông tin hồ sơ chi tiết" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Thông tin hồ sơ &amp; đơn vị</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Quản lý chữ ký, tên Hạt/Ban quản lý rừng phòng hộ.</p>
+        <article data-cat="auth" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="thong%20tin%20ho%20so.jpg" alt="Thông tin hồ sơ chi tiết" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Thông tin hồ sơ &amp; đơn vị</h3>
+                <p class="text-xs text-slate-500 mt-1">Quản lý chữ ký, tên Hạt/Ban quản lý rừng phòng hộ.</p>
+            </div>
         </article>
-        <article data-cat="auth" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="cai%20dat%20he%20thong.jpg" alt="Cài đặt hệ thống" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Cài đặt hệ thống tổng quát</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Thiết lập đơn vị đo, chế độ lưu dữ liệu và cấu hình ứng dụng.</p>
+        <article data-cat="auth" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="cai%20dat%20he%20thong.jpg" alt="Cài đặt hệ thống" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Cài đặt hệ thống tổng quát</h3>
+                <p class="text-xs text-slate-500 mt-1">Thiết lập đơn vị đo, chế độ lưu dữ liệu và cấu hình ứng dụng.</p>
+            </div>
         </article>
-        <article data-cat="auth" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="app%20tren%20CHPLAY.jpg" alt="Ứng dụng trên Google Play" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Phát hành trên Google Play</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Cài đặt và cập nhật chính thức qua CH Play cho Android.</p>
+        <article data-cat="auth" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="app%20tren%20CHPLAY.jpg" alt="Ứng dụng trên Google Play" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Phát hành trên Google Play</h3>
+                <p class="text-xs text-slate-500 mt-1">Cài đặt và cập nhật chính thức qua CH Play cho Android.</p>
+            </div>
         </article>
 
         <!-- GIS -->
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="giao%20dien%20man%20h%C3%ACnh.jpg" alt="Giao diện màn hình chính" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Màn hình bản đồ tác nghiệp</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Thanh công cụ khoa học, tối ưu thao tác một tay ngoài rừng.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="giao%20dien%20man%20h%C3%ACnh.jpg" alt="Giao diện màn hình chính" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Màn hình bản đồ tác nghiệp</h3>
+                <p class="text-xs text-slate-500 mt-1">Thanh công cụ khoa học, tối ưu thao tác một tay ngoài rừng.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="them%20file%20gis.jpg" alt="Thêm file GIS" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Nạp tệp bản đồ GIS/CAD</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Chọn file SHP, TAB, DGN, DWG, DXF, KML, GPX, MBTiles từ bộ nhớ.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="them%20file%20gis.jpg" alt="Thêm file GIS" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Nạp tệp bản đồ GIS/CAD</h3>
+                <p class="text-xs text-slate-500 mt-1">Chọn file SHP, TAB, DGN, DWG, DXF, KML, GPX, MBTiles từ bộ nhớ.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="huong%20dan%20them%20file%20gis.jpg" alt="Hướng dẫn thêm file GIS" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Hướng dẫn chuẩn bị tệp GIS</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Gợi ý cấu trúc bộ file .shp/.dbf/.shx và file nén .zip.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="huong%20dan%20them%20file%20gis.jpg" alt="Hướng dẫn thêm file GIS" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Hướng dẫn chuẩn bị tệp GIS</h3>
+                <p class="text-xs text-slate-500 mt-1">Gợi ý cấu trúc bộ file .shp/.dbf/.shx và file nén .zip.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="qua%20trinh%20nap%20file%20gis.jpg" alt="Quá trình nạp file GIS" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Tiến trình xử lý lớp dữ liệu</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Đọc nhanh hàng nghìn lô rừng mượt mà ngay trên điện thoại.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="qua%20trinh%20nap%20file%20gis.jpg" alt="Quá trình nạp file GIS" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Tiến trình xử lý lớp dữ liệu</h3>
+                <p class="text-xs text-slate-500 mt-1">Đọc nhanh hàng nghìn lô rừng mượt mà ngay trên điện thoại.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="c%C3%A1c%20file%20gis%20%C4%91%C6%B0%E1%BB%A3c%20them%20.jpg" alt="Danh sách các file GIS đã thêm" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Danh sách lớp GIS đã nạp</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Quản lý nhiều lớp chuyên đề: hiện trạng rừng, giao khoán, tiểu khu.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="c%C3%A1c%20file%20gis%20%C4%91%C6%B0%E1%BB%A3c%20them%20.jpg" alt="Danh sách các file GIS đã thêm" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Danh sách lớp GIS đã nạp</h3>
+                <p class="text-xs text-slate-500 mt-1">Quản lý nhiều lớp chuyên đề: hiện trạng rừng, giao khoán, tiểu khu.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="quan%20ly%20file%20gis.jpg" alt="Quản lý lớp GIS" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Quản lý hiển thị lớp GIS</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Bật/tắt, thu phóng tới vùng dữ liệu và điều chỉnh độ mờ.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="quan%20ly%20file%20gis.jpg" alt="Quản lý lớp GIS" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Quản lý hiển thị lớp GIS</h3>
+                <p class="text-xs text-slate-500 mt-1">Bật/tắt, thu phóng tới vùng dữ liệu và điều chỉnh độ mờ.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="chon%20he%20chieu%20file%20gis.jpg" alt="Chọn hệ chiếu thông dụng Việt Nam" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Hệ chiếu thông dụng tại Việt Nam</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Danh mục tinh gọn VN-2000 múi 3°/6° theo tỉnh thành &amp; WGS-84.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="chon%20he%20chieu%20file%20gis.jpg" alt="Chọn hệ chiếu thông dụng Việt Nam" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Hệ chiếu thông dụng tại Việt Nam</h3>
+                <p class="text-xs text-slate-500 mt-1">Danh mục tinh gọn VN-2000 múi 3°/6° theo tỉnh thành &amp; WGS-84.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="chuyen%20doi%20toa%20do.jpg" alt="Chuyển đổi tọa độ" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Chuyển đổi hệ tọa độ VN-2000</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Quy đổi chính xác giữa X/Y mét VN-2000 và Kinh/Vĩ độ WGS-84.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="chuyen%20doi%20toa%20do.jpg" alt="Chuyển đổi tọa độ" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Chuyển đổi hệ tọa độ VN-2000</h3>
+                <p class="text-xs text-slate-500 mt-1">Quy đổi chính xác giữa X/Y mét VN-2000 và Kinh/Vĩ độ WGS-84.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="chuyen%20doi%20toa%20do%20(2).jpg" alt="Bảng kết quả chuyển đổi tọa độ" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Tra cứu điểm theo tọa độ</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Nhập trực tiếp tọa độ VN-2000 để dẫn đường tới điểm thực địa.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="chuyen%20doi%20toa%20do%20(2).jpg" alt="Bảng kết quả chuyển đổi tọa độ" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Tra cứu điểm theo tọa độ</h3>
+                <p class="text-xs text-slate-500 mt-1">Nhập trực tiếp tọa độ VN-2000 để dẫn đường tới điểm thực địa.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="to%20mau%20tu%20dong%20file%20gis.jpg" alt="Tô màu định dạng lớp GIS" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Tô màu định dạng tự động</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Phân màu từng loại đất, trạng thái rừng theo trường thuộc tính.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="to%20mau%20tu%20dong%20file%20gis.jpg" alt="Tô màu định dạng lớp GIS" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Tô màu định dạng tự động</h3>
+                <p class="text-xs text-slate-500 mt-1">Phân màu từng loại đất, trạng thái rừng theo trường thuộc tính.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="chon%20nhan%20g%C3%ADs.jpg" alt="Chọn trường nhãn GIS" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Chọn trường nhãn hiển thị</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Hiển thị nhãn Tiểu khu, Khoảnh, Lô hoặc Diện tích lên bản đồ.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="chon%20nhan%20g%C3%ADs.jpg" alt="Chọn trường nhãn GIS" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Chọn trường nhãn hiển thị</h3>
+                <p class="text-xs text-slate-500 mt-1">Hiển thị nhãn Tiểu khu, Khoảnh, Lô hoặc Diện tích lên bản đồ.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="con%20nhan%20file%20g%C3%AD.jpg" alt="Cấu hình phông nhãn GIS" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Định dạng nhãn thuộc tính</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Tùy chỉnh cỡ chữ, màu sắc, viền chữ dễ đọc trên nền vệ tinh.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="con%20nhan%20file%20g%C3%AD.jpg" alt="Cấu hình phông nhãn GIS" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Định dạng nhãn thuộc tính</h3>
+                <p class="text-xs text-slate-500 mt-1">Tùy chỉnh cỡ chữ, màu sắc, viền chữ dễ đọc trên nền vệ tinh.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="hien%20thi%20nhan%20gis.jpg" alt="Hiển thị nhãn trên bản đồ" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Nhãn lô rừng sắc nét</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Nhận diện ngay số hiệu lô và trạng thái khi tuần tra.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="hien%20thi%20nhan%20gis.jpg" alt="Hiển thị nhãn trên bản đồ" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Nhãn lô rừng sắc nét</h3>
+                <p class="text-xs text-slate-500 mt-1">Nhận diện ngay số hiệu lô và trạng thái khi tuần tra.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="hien%20thi%20file%20gis%20chinh%20xac.jpg" alt="Hiển thị file GIS chính xác" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Chồng lớp chuẩn xác trên nền ảnh</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Khớp tuyệt đối ranh giới lô rừng với ảnh vệ tinh độ phân giải cao.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="hien%20thi%20file%20gis%20chinh%20xac.jpg" alt="Hiển thị file GIS chính xác" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Chồng lớp chuẩn xác trên nền ảnh</h3>
+                <p class="text-xs text-slate-500 mt-1">Khớp tuyệt đối ranh giới lô rừng với ảnh vệ tinh độ phân giải cao.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="anh%20ve%20tinh.jpg" alt="Nền ảnh vệ tinh" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Chế độ nền ảnh vệ tinh</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Quan sát thực bì, đường mòn, khu vực mất rừng biến động.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="anh%20ve%20tinh.jpg" alt="Nền ảnh vệ tinh" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Chế độ nền ảnh vệ tinh</h3>
+                <p class="text-xs text-slate-500 mt-1">Quan sát thực bì, đường mòn, khu vực mất rừng biến động.</p>
+            </div>
         </article>
-        <article data-cat="gis" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="google%20map.jpg" alt="Nền Google Map" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Chuyển đổi nền Google Map</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Linh hoạt chuyển giữa bản đồ đường giao thông, địa hình và vệ tinh.</p>
+        <article data-cat="gis" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="google%20map.jpg" alt="Nền Google Map" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Chuyển đổi nền Google Map</h3>
+                <p class="text-xs text-slate-500 mt-1">Linh hoạt chuyển giữa bản đồ đường giao thông, địa hình và vệ tinh.</p>
+            </div>
         </article>
 
         <!-- TERRAIN -->
-        <article data-cat="terrain" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="duong%20dong%20muc%202d.jpg" alt="Đường đồng mức 2D" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Đường đồng mức 2D</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Hiển thị đường bình độ và giá trị cao độ trực tiếp trên bản đồ.</p>
+        <article data-cat="terrain" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="duong%20dong%20muc%202d.jpg" alt="Đường đồng mức 2D" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Đường đồng mức 2D</h3>
+                <p class="text-xs text-slate-500 mt-1">Hiển thị đường bình độ và giá trị cao độ trực tiếp trên bản đồ.</p>
+            </div>
         </article>
-        <article data-cat="terrain" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="che%20do%203d%20dong%20muc.jpg" alt="Chế độ 3D đồng mức" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Chế độ 3D kết hợp đồng mức</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Quan sát trực quan độ dốc, sống núi và khe tụ thủy.</p>
+        <article data-cat="terrain" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="che%20do%203d%20dong%20muc.jpg" alt="Chế độ 3D đồng mức" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Chế độ 3D kết hợp đồng mức</h3>
+                <p class="text-xs text-slate-500 mt-1">Quan sát trực quan độ dốc, sống núi và khe tụ thủy.</p>
+            </div>
         </article>
-        <article data-cat="terrain" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="3d%20doi%20nui%201.jpg" alt="Địa hình 3D đồi núi" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Phối cảnh 3D đồi núi</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Xoay nghiêng bản đồ 3D để đánh giá địa hình trước khi di chuyển.</p>
+        <article data-cat="terrain" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="3d%20doi%20nui%201.jpg" alt="Địa hình 3D đồi núi" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Phối cảnh 3D đồi núi</h3>
+                <p class="text-xs text-slate-500 mt-1">Xoay nghiêng bản đồ 3D để đánh giá địa hình trước khi di chuyển.</p>
+            </div>
         </article>
-        <article data-cat="terrain" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="3d%20doi%20nui%202.jpg" alt="Địa hình 3D góc rộng" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Địa hình 3D phủ lớp GIS</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Ranh giới tiểu khu ôm sát theo địa hình núi cao.</p>
+        <article data-cat="terrain" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="3d%20doi%20nui%202.jpg" alt="Địa hình 3D góc rộng" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Địa hình 3D phủ lớp GIS</h3>
+                <p class="text-xs text-slate-500 mt-1">Ranh giới tiểu khu ôm sát theo địa hình núi cao.</p>
+            </div>
         </article>
-        <article data-cat="terrain" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="la%20ban.jpg" alt="La bàn thực địa" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">La bàn thực địa chính xác</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Đo phương vị, góc hướng và định vị nhanh trong rừng rậm.</p>
+        <article data-cat="terrain" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="la%20ban.jpg" alt="La bàn thực địa" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">La bàn thực địa chính xác</h3>
+                <p class="text-xs text-slate-500 mt-1">Đo phương vị, góc hướng và định vị nhanh trong rừng rậm.</p>
+            </div>
         </article>
 
         <!-- SURVEY -->
-        <article data-cat="survey" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="man%20hinh%20ban%20do%20v%C3%A0%20cac%20diem.jpg" alt="Bản đồ và các điểm đo đạc" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Đo khoảng cách &amp; diện tích</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Hiện chiều dài đoạn mới tạo, tổng chu vi và diện tích ha/m².</p>
+        <article data-cat="survey" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="man%20hinh%20ban%20do%20v%C3%A0%20cac%20diem.jpg" alt="Bản đồ và các điểm đo đạc" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Đo khoảng cách &amp; diện tích</h3>
+                <p class="text-xs text-slate-500 mt-1">Hiện chiều dài đoạn mới tạo, tổng chu vi và diện tích ha/m².</p>
+            </div>
         </article>
-        <article data-cat="survey" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="them%20diem.jpg" alt="Thêm điểm khảo sát" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Đánh dấu điểm thực địa</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Lưu tọa độ điểm phát hiện vi phạm, cây quý, ranh giới mới.</p>
+        <article data-cat="survey" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="them%20diem.jpg" alt="Thêm điểm khảo sát" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Đánh dấu điểm thực địa</h3>
+                <p class="text-xs text-slate-500 mt-1">Lưu tọa độ điểm phát hiện vi phạm, cây quý, ranh giới mới.</p>
+            </div>
         </article>
-        <article data-cat="survey" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="sua%20doi%20tuong.jpg" alt="Sửa đối tượng bản đồ" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Chỉnh sửa đỉnh đối tượng</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Kéo chỉnh ranh giới trực quan, cập nhật diện tích tức thời.</p>
+        <article data-cat="survey" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="sua%20doi%20tuong.jpg" alt="Sửa đối tượng bản đồ" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Chỉnh sửa đỉnh đối tượng</h3>
+                <p class="text-xs text-slate-500 mt-1">Kéo chỉnh ranh giới trực quan, cập nhật diện tích tức thời.</p>
+            </div>
         </article>
-        <article data-cat="survey" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="trich%20luc%20so%20do.jpg" alt="Trích lục sơ đồ PDF" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Trích lục sơ đồ PDF chuẩn</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Xuất sơ đồ kèm khung lưới tọa độ, hoa gió và bảng đỉnh ranh.</p>
+        <article data-cat="survey" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="trich%20luc%20so%20do.jpg" alt="Trích lục sơ đồ PDF" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Trích lục sơ đồ PDF chuẩn</h3>
+                <p class="text-xs text-slate-500 mt-1">Xuất sơ đồ kèm khung lưới tọa độ, hoa gió và bảng đỉnh ranh.</p>
+            </div>
         </article>
-        <article data-cat="survey" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="trich%20luc%20cai%20dat.jpg" alt="Cài đặt trích lục sơ đồ" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Tùy chỉnh mẫu trích lục</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Điền tiêu đề cơ quan, người lập biểu và tùy chọn khổ giấy.</p>
+        <article data-cat="survey" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="trich%20luc%20cai%20dat.jpg" alt="Cài đặt trích lục sơ đồ" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Tùy chỉnh mẫu trích lục</h3>
+                <p class="text-xs text-slate-500 mt-1">Điền tiêu đề cơ quan, người lập biểu và tùy chọn khổ giấy.</p>
+            </div>
         </article>
-        <article data-cat="survey" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="quan%20ly%20du%20lieu%20khao%20sat.jpg" alt="Quản lý dữ liệu khảo sát" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Quản lý dữ liệu khảo sát</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Phân loại, tìm kiếm và xuất Shapefile/KML/GPX đã thu thập.</p>
+        <article data-cat="survey" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="quan%20ly%20du%20lieu%20khao%20sat.jpg" alt="Quản lý dữ liệu khảo sát" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Quản lý dữ liệu khảo sát</h3>
+                <p class="text-xs text-slate-500 mt-1">Phân loại, tìm kiếm và xuất Shapefile/KML/GPX đã thu thập.</p>
+            </div>
         </article>
 
         <!-- JOURNAL & CAMERA -->
-        <article data-cat="journal" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="man%20hinh%20camera.jpg" alt="Màn hình Camera thực địa" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Camera tác nghiệp thực địa</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Hiển thị trực tiếp tọa độ GPS và góc phương vị khi ngắm chụp.</p>
+        <article data-cat="journal" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="man%20hinh%20camera.jpg" alt="Màn hình Camera thực địa" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Camera tác nghiệp thực địa</h3>
+                <p class="text-xs text-slate-500 mt-1">Hiển thị trực tiếp tọa độ GPS và góc phương vị khi ngắm chụp.</p>
+            </div>
         </article>
-        <article data-cat="journal" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="%E1%BA%A3nh%20%C4%91%C3%B3ng%20d%E1%BA%A5u.jpg" alt="Ảnh đóng dấu tọa độ" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Ảnh đóng dấu Watermark</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Gắn tự động ngày giờ, tọa độ VN-2000/WGS-84, cao độ và logo.</p>
+        <article data-cat="journal" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="%E1%BA%A3nh%20%C4%91%C3%B3ng%20d%E1%BA%A5u.jpg" alt="Ảnh đóng dấu tọa độ" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Ảnh đóng dấu Watermark</h3>
+                <p class="text-xs text-slate-500 mt-1">Gắn tự động ngày giờ, tọa độ VN-2000/WGS-84, cao độ và logo.</p>
+            </div>
         </article>
-        <article data-cat="journal" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="cac%20lo%E1%BA%A1i%20nhat%20ky.jpg" alt="4 loại nhật ký nghiệp vụ" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">4 biểu mẫu nhật ký nghiệp vụ</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Tuần tra hàng ngày, Sự vụ vi phạm, Động thực vật, Tác động TN.</p>
+        <article data-cat="journal" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="cac%20lo%E1%BA%A1i%20nhat%20ky.jpg" alt="4 loại nhật ký nghiệp vụ" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">4 biểu mẫu nhật ký nghiệp vụ</h3>
+                <p class="text-xs text-slate-500 mt-1">Tuần tra hàng ngày, Sự vụ vi phạm, Động thực vật, Tác động TN.</p>
+            </div>
         </article>
-        <article data-cat="journal" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="nhat%20ky%20hang%20ngay.jpg" alt="Nhật ký tuần tra hàng ngày" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Nhật ký tuần tra hàng ngày</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Ghi chép lộ trình, tiểu khu đi qua và tình hình an ninh rừng.</p>
+        <article data-cat="journal" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="nhat%20ky%20hang%20ngay.jpg" alt="Nhật ký tuần tra hàng ngày" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Nhật ký tuần tra hàng ngày</h3>
+                <p class="text-xs text-slate-500 mt-1">Ghi chép lộ trình, tiểu khu đi qua và tình hình an ninh rừng.</p>
+            </div>
         </article>
-        <article data-cat="journal" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="bien%20ban%20su%20vu.jpg" alt="Biên bản sự vụ" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Lập biên bản sự vụ vi phạm</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Lưu hiện trường vi phạm kèm ảnh đóng dấu và tọa độ chính xác.</p>
+        <article data-cat="journal" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="bien%20ban%20su%20vu.jpg" alt="Biên bản sự vụ" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Lập biên bản sự vụ vi phạm</h3>
+                <p class="text-xs text-slate-500 mt-1">Lưu hiện trường vi phạm kèm ảnh đóng dấu và tọa độ chính xác.</p>
+            </div>
         </article>
-        <article data-cat="journal" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="phieu%20ghi%20nhan%20dong%20thuc%20vat.jpg" alt="Phiếu ghi nhận động thực vật" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Phiếu ghi nhận động thực vật</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Theo dõi loài nguy cấp, quý hiếm và đa dạng sinh học.</p>
+        <article data-cat="journal" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="phieu%20ghi%20nhan%20dong%20thuc%20vat.jpg" alt="Phiếu ghi nhận động thực vật" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Phiếu ghi nhận động thực vật</h3>
+                <p class="text-xs text-slate-500 mt-1">Theo dõi loài nguy cấp, quý hiếm và đa dạng sinh học.</p>
+            </div>
         </article>
-        <article data-cat="journal" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="Phieu%20ghi%20nhan%20tac%20dong%20TN.jpg" alt="Phiếu ghi nhận tác động tài nguyên" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Phiếu ghi nhận tác động TN</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Thống kê biến động lâm sản, sâu bệnh, cháy rừng, sạt lở.</p>
+        <article data-cat="journal" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="Phieu%20ghi%20nhan%20tac%20dong%20TN.jpg" alt="Phiếu ghi nhận tác động tài nguyên" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Phiếu ghi nhận tác động TN</h3>
+                <p class="text-xs text-slate-500 mt-1">Thống kê biến động lâm sản, sâu bệnh, cháy rừng, sạt lở.</p>
+            </div>
         </article>
 
         <!-- REPORT & GEOGIS -->
-        <article data-cat="report" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="bao%20cao%20thuc%20dia.jpg" alt="Mẫu xuất Word báo cáo" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Mẫu xuất báo cáo Word (.docx)</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Trình bày chuẩn hành chính kèm ảnh minh họa và bảng tọa độ.</p>
+        <article data-cat="report" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="bao%20cao%20thuc%20dia.jpg" alt="Báo cáo thực địa" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Xuất báo cáo Word (.docx)</h3>
+                <p class="text-xs text-slate-500 mt-1">Trình bày chuẩn hành chính kèm ảnh minh họa và bảng tọa độ.</p>
+            </div>
         </article>
-        <article data-cat="report" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="bao%20cao%20qua%20gmail.jpg" alt="Gửi báo cáo qua Gmail" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Gửi nhanh báo cáo qua Gmail</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Đính kèm file Word, sơ đồ trích lục và ảnh gửi về đơn vị.</p>
+        <article data-cat="report" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="bao%20cao%20qua%20gmail.jpg" alt="Gửi báo cáo qua Gmail" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Gửi nhanh báo cáo qua Gmail</h3>
+                <p class="text-xs text-slate-500 mt-1">Đính kèm file Word, sơ đồ trích lục và ảnh gửi về đơn vị.</p>
+            </div>
         </article>
-        <article data-cat="report" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="geogis.jpg" alt="Cổng bản đồ trực tuyến /geogis" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Cổng bản đồ GIS /geogis</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Xem bản đồ trực tuyến, định vị vị trí đứng trên trình duyệt.</p>
+        <article data-cat="report" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="geogis.jpg" alt="Cổng bản đồ trực tuyến /geogis" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Cổng bản đồ GIS /geogis</h3>
+                <p class="text-xs text-slate-500 mt-1">Xem bản đồ trực tuyến, định vị vị trí đứng trên trình duyệt.</p>
+            </div>
         </article>
-        <article data-cat="report" class="gallery-item glass rounded-2xl p-3 cursor-pointer hover:border-emerald-500/60 transition" onclick="openLightbox(this)">
-            <img src="tai%20file%20truc%20tuyen%20.jpg" alt="Tải file GIS trực tuyến" class="w-full h-56 object-cover rounded-xl mb-3">
-            <h3 class="text-xs font-bold text-white">Tải &amp; chia sẻ dữ liệu trực tuyến</h3>
-            <p class="text-[11px] text-slate-400 mt-1">Đồng bộ lớp bản đồ giữa web và thiết bị di động hiện trường.</p>
+        <article data-cat="report" class="gallery-item clean-card overflow-hidden cursor-pointer" onclick="openLightbox(this)">
+            <img src="tai%20file%20truc%20tuyen%20.jpg" alt="Tải file GIS trực tuyến" class="w-full h-56 object-cover">
+            <div class="p-3.5 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-900">Tải &amp; chia sẻ dữ liệu trực tuyến</h3>
+                <p class="text-xs text-slate-500 mt-1">Đồng bộ lớp bản đồ giữa web và thiết bị di động hiện trường.</p>
+            </div>
         </article>
 
     </div>
 </main>
 
 <!-- LIGHTBOX -->
-<div id="lightbox" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4" onclick="closeLightbox(event)">
-    <div class="max-w-3xl w-full glass rounded-3xl p-4 sm:p-6 relative" onclick="event.stopPropagation()">
-        <button onclick="document.getElementById('lightbox').classList.add('hidden')" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-slate-800 hover:bg-rose-600 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
-        <img id="lb-img" src="" alt="" class="w-full max-h-[70vh] object-contain rounded-2xl bg-slate-950 mb-4">
-        <h3 id="lb-title" class="text-lg font-black text-white"></h3>
-        <p id="lb-desc" class="text-sm text-slate-300 mt-1"></p>
+<div id="lightbox" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeLightbox(event)">
+    <div class="max-w-3xl w-full bg-white rounded-xl p-4 sm:p-6 relative shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
+        <button onclick="document.getElementById('lightbox').classList.add('hidden')" class="absolute top-3 right-3 w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+        <img id="lb-img" src="" alt="" class="w-full max-h-[70vh] object-contain rounded-lg bg-slate-50 mb-4">
+        <h3 id="lb-title" class="text-base font-bold text-slate-900"></h3>
+        <p id="lb-desc" class="text-sm text-slate-600 mt-1"></p>
     </div>
 </div>
 
-<footer class="border-t border-slate-800 bg-slate-950 py-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+<footer class="bg-white border-t border-slate-200 py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div class="flex items-center gap-3">
-            <img src="logo.webp" alt="Logo BVR" class="w-8 h-8 rounded-lg">
-            <span><b class="text-white">Ứng dụng Bảo Vệ Rừng (BVR)</b> • Thư viện ảnh giao diện thực tế</span>
+            <img src="logo.webp" alt="Logo BVR" class="w-9 h-9 rounded-lg border border-slate-200">
+            <div>
+                <p class="text-sm font-bold text-slate-900">Ứng dụng Bảo Vệ Rừng (BVR)</p>
+                <p class="text-xs text-slate-500">Thư viện ảnh giao diện thực tế</p>
+            </div>
         </div>
-        <div class="flex flex-wrap gap-4">
-            <a href="index.html" class="hover:text-emerald-400">Trang chủ</a>
-            <a href="tinh-nang.html" class="hover:text-emerald-400">Tính năng</a>
-            <a href="ban-do-gis.html" class="hover:text-emerald-400">Bản đồ GIS</a>
-            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="hover:text-emerald-400">/geogis</a>
-            <a href="chinh-sach-quyen-rieng-tu.html" class="hover:text-emerald-400">Chính sách riêng tư</a>
+        <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-slate-600">
+            <a href="index.html" class="hover:text-emerald-800">Trang chủ</a>
+            <a href="tinh-nang.html" class="hover:text-emerald-800">Tính năng</a>
+            <a href="ban-do-gis.html" class="hover:text-emerald-800">Bản đồ GIS</a>
+            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="hover:text-emerald-800">Cổng /geogis</a>
+            <a href="chinh-sach-quyen-rieng-tu.html" class="hover:text-emerald-800">Chính sách riêng tư</a>
         </div>
     </div>
 </footer>
@@ -349,11 +437,11 @@
         btn.addEventListener('click', () => {
             const cat = btn.dataset.cat;
             buttons.forEach(b => {
-                b.classList.remove('bg-emerald-600', 'text-white');
-                b.classList.add('bg-slate-800', 'text-slate-300');
+                b.classList.remove('btn-primary');
+                b.classList.add('btn-outline');
             });
-            btn.classList.remove('bg-slate-800', 'text-slate-300');
-            btn.classList.add('bg-emerald-600', 'text-white');
+            btn.classList.remove('btn-outline');
+            btn.classList.add('btn-primary');
             items.forEach(item => {
                 item.style.display = (cat === 'all' || item.dataset.cat === cat) ? '' : 'none';
             });

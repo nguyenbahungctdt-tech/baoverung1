@@ -3,142 +3,148 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Báo cáo Thực địa, Word &amp; Gmail - Ứng dụng Bảo Vệ Rừng (BVR)</title>
-    <meta name="description" content="Quy trình lập nhật ký thực địa, chụp ảnh đóng dấu Watermark tọa độ, xuất trích lục sơ đồ PDF, tạo báo cáo Word (.docx) và gửi Gmail tự động từ Ứng dụng Bảo Vệ Rừng (BVR).">
+    <title>Báo cáo Word, PDF &amp; Gmail — Bảo Vệ Rừng (BVR)</title>
+    <meta name="description" content="Quy trình lập nhật ký thực địa, chụp ảnh đóng dấu Watermark tọa độ, xuất trích lục sơ đồ PDF, tạo báo cáo Word (.docx) và gửi Gmail tự động từ Bảo Vệ Rừng (BVR).">
     <link rel="icon" type="image/webp" href="logo.webp">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <style>
-        body { font-family: 'Be Vietnam Pro', sans-serif; background-color: #020617; color: #e2e8f0; }
-        .glass { background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(14px); border: 1px solid rgba(51, 65, 85, 0.65); }
-        .bg-grid { background-image: radial-gradient(rgba(16, 185, 129, 0.12) 1px, transparent 1px); background-size: 28px 28px; }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
-<body class="antialiased selection:bg-emerald-500 selection:text-white">
+<body>
 
-<header class="sticky top-0 z-50 glass border-b border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+<header class="sticky top-0 z-50 site-header">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <a href="index.html" class="flex items-center gap-3 shrink-0">
-            <img src="logo.webp" alt="Logo Bảo Vệ Rừng" class="w-10 h-10 rounded-xl object-cover border border-emerald-500/40 shadow">
+            <img src="logo.webp" alt="Logo Bảo Vệ Rừng" class="w-9 h-9 rounded-lg object-cover border border-slate-200">
             <div>
-                <p class="font-black text-white text-sm leading-tight">BẢO VỆ RỪNG</p>
-                <p class="text-[10px] font-bold text-emerald-400 tracking-wider uppercase">BVR • GIS Lâm Nghiệp</p>
+                <p class="font-bold text-slate-900 text-sm leading-tight">Bảo Vệ Rừng</p>
+                <p class="text-[11px] font-medium text-slate-500">BVR • GIS Lâm Nghiệp</p>
             </div>
         </a>
-        <nav class="hidden lg:flex items-center gap-4 xl:gap-5 font-semibold">
-            <a href="index.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-house text-xs text-emerald-400"></i> Trang chủ</a>
-            <a href="tinh-nang.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-compass text-xs text-emerald-400"></i> Tính năng</a>
-            <a href="ban-do-gis.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-map-location-dot text-xs text-emerald-400"></i> Bản đồ GIS</a>
-            <a href="bao-cao-gmail.html" class="text-emerald-400 font-bold py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-envelope-open-text text-xs text-emerald-400"></i> Báo cáo</a>
-            <a href="thu-vien-anh.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-images text-xs text-emerald-400"></i> Thư viện ảnh</a>
-            <a href="quy-trinh.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-route text-xs text-emerald-400"></i> Quy trình</a>
-            <a href="tac-gia.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-user-gear text-xs text-emerald-400"></i> Tác giả</a>
-            <a href="chinh-sach-quyen-rieng-tu.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-shield-halved text-xs text-emerald-400"></i> Riêng tư</a>
+        <nav class="hidden lg:flex items-center gap-6">
+            <a href="index.html" class="nav-link">Trang chủ</a>
+            <a href="tinh-nang.html" class="nav-link">Tính năng</a>
+            <a href="ban-do-gis.html" class="nav-link">Bản đồ GIS</a>
+            <a href="bao-cao-gmail.html" class="nav-link active">Báo cáo</a>
+            <a href="thu-vien-anh.html" class="nav-link">Thư viện ảnh</a>
+            <a href="quy-trinh.html" class="nav-link">Quy trình</a>
+            <a href="tac-gia.html" class="nav-link">Tác giả</a>
+            <a href="chinh-sach-quyen-rieng-tu.html" class="nav-link">Riêng tư</a>
         </nav>
-        <div class="flex items-center gap-2 shrink-0">
-            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-lg shadow-emerald-950/50 transition flex items-center gap-1.5">
-                <i class="fa-solid fa-globe"></i> Mở /geogis
+        <div class="flex items-center gap-2.5 shrink-0">
+            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="btn-primary px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-2">
+                <span>Mở /geogis</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
             </a>
-            <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="lg:hidden p-2 rounded-xl bg-slate-800 text-slate-200"><i class="fa-solid fa-bars"></i></button>
+            <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700" aria-label="Menu">
+                <i class="fa-solid fa-bars"></i>
+            </button>
         </div>
     </div>
-    <div id="mobile-menu" class="hidden lg:hidden px-4 pb-4 space-y-1 border-t border-slate-800">
-        <a href="index.html" class="block py-2 text-sm text-slate-300">Trang chủ</a>
-        <a href="tinh-nang.html" class="block py-2 text-sm text-slate-300">Tính năng</a>
-        <a href="ban-do-gis.html" class="block py-2 text-sm text-slate-300">Bản đồ GIS</a>
-        <a href="bao-cao-gmail.html" class="block py-2 text-sm font-bold text-emerald-400">Báo cáo</a>
-        <a href="thu-vien-anh.html" class="block py-2 text-sm text-slate-300">Thư viện ảnh</a>
-        <a href="quy-trinh.html" class="block py-2 text-sm text-slate-300">Quy trình</a>
-        <a href="tac-gia.html" class="block py-2 text-sm text-slate-300">Tác giả</a>
-        <a href="chinh-sach-quyen-rieng-tu.html" class="block py-2 text-sm text-slate-300">Chính sách riêng tư</a>
+    <div id="mobile-menu" class="hidden lg:hidden px-4 pb-4 space-y-1 border-t border-slate-200 bg-white">
+        <a href="index.html" class="block py-2 text-sm text-slate-700">Trang chủ</a>
+        <a href="tinh-nang.html" class="block py-2 text-sm text-slate-700">Tính năng</a>
+        <a href="ban-do-gis.html" class="block py-2 text-sm text-slate-700">Bản đồ GIS</a>
+        <a href="bao-cao-gmail.html" class="block py-2 text-sm font-semibold text-emerald-800">Báo cáo</a>
+        <a href="thu-vien-anh.html" class="block py-2 text-sm text-slate-700">Thư viện ảnh</a>
+        <a href="quy-trinh.html" class="block py-2 text-sm text-slate-700">Quy trình</a>
+        <a href="tac-gia.html" class="block py-2 text-sm text-slate-700">Tác giả</a>
+        <a href="chinh-sach-quyen-rieng-tu.html" class="block py-2 text-sm text-slate-700">Chính sách riêng tư</a>
     </div>
 </header>
 
-<section class="py-14 bg-grid border-b border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-        <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-            <i class="fa-solid fa-file-word"></i> Tự động hóa hồ sơ tuần tra &amp; xử lý vi phạm
-        </span>
-        <h1 class="text-3xl sm:text-5xl font-black text-white">Báo Cáo Chuyên Nghiệp <span class="text-emerald-400">Word, PDF &amp; Gmail</span></h1>
-        <p class="text-slate-300 max-w-3xl mx-auto text-sm sm:text-base leading-relaxed">
-            Thay vì mất hàng giờ tổng hợp ảnh, ghép tọa độ VN-2000 và căn chỉnh biểu mẫu sau mỗi chuyến đi rừng, <b>Bảo Vệ Rừng (BVR)</b> chuyển hóa trực tiếp dữ liệu nhật ký, ảnh đóng dấu Watermark và sơ đồ trích lục thành văn bản hoàn chỉnh để gửi ngay qua Gmail.
+<section class="py-14 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+        <p class="eyebrow">Tự động hóa hồ sơ tuần tra &amp; xử lý vi phạm</p>
+        <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900">Báo cáo chuyên nghiệp Word, PDF &amp; Gmail</h1>
+        <p class="text-base text-slate-600 max-w-3xl leading-relaxed">
+            Thay vì mất nhiều giờ tổng hợp ảnh và nhập lại tọa độ VN-2000 sau mỗi chuyến đi rừng, <strong>Bảo Vệ Rừng (BVR)</strong> chuyển hóa trực tiếp nhật ký, ảnh đóng dấu Watermark và sơ đồ trích lục thành văn bản hoàn chỉnh để gửi ngay qua Gmail.
         </p>
     </div>
 </section>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
+<main class="py-16 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
 
-    <!-- 3 BƯỚC BÁO CÁO -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="glass rounded-3xl p-6 space-y-4">
-            <div class="w-11 h-11 rounded-2xl bg-rose-500/20 border border-rose-500/30 text-rose-300 flex items-center justify-center font-black">01</div>
-            <h2 class="text-xl font-black text-white">Ghi nhận hiện trường &amp; Đóng dấu ảnh</h2>
-            <p class="text-sm text-slate-300 leading-relaxed">
-                Trong khi tuần tra, cán bộ chụp ảnh sự vụ hoặc thực địa bằng Camera BVR. Hệ thống tự động đóng dấu Watermark gồm <b>Logo đơn vị, Tọa độ VN-2000 &amp; WGS-84, Thời gian, Cao độ, Phương vị</b> và gắn trực tiếp vào một trong 4 loại nhật ký.
-            </p>
-            <img src="bao%20cao%20thuc%20dia.jpg" alt="Báo cáo thực địa" class="rounded-2xl w-full h-56 object-cover border border-slate-800">
-        </div>
-
-        <div class="glass rounded-3xl p-6 space-y-4">
-            <div class="w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-500/30 text-sky-300 flex items-center justify-center font-black">02</div>
-            <h2 class="text-xl font-black text-white">Xuất Word (.docx) &amp; Trích lục sơ đồ PDF</h2>
-            <p class="text-sm text-slate-300 leading-relaxed">
-                Chỉ một chạm để xuất <b>file Word chuẩn thể thức</b> chứa đầy đủ thông tin hồ sơ cán bộ, bảng tọa độ góc ranh, mô tả diễn biến và hình ảnh minh họa, đi kèm <b>Trích lục sơ đồ PDF</b> có lưới tọa độ VN-2000 và tỷ lệ thước.
-            </p>
-            <img src="noi%20dung%20bao%20cao%20gmail.jpg" alt="Mẫu xuất Word báo cáo" class="rounded-2xl w-full h-56 object-cover border border-slate-800">
-        </div>
-
-        <div class="glass rounded-3xl p-6 space-y-4">
-            <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 flex items-center justify-center font-black">03</div>
-            <h2 class="text-xl font-black text-white">Gửi trực tiếp qua Gmail về Đơn vị</h2>
-            <p class="text-sm text-slate-300 leading-relaxed">
-                Ngay khi có sóng 4G/Wi-Fi, hệ thống đóng gói tự động tiêu đề, tóm tắt tọa độ sự vụ, file Word và ảnh chứng cứ vào <b>Gmail</b> để gửi báo cáo nhanh về Hạt Kiểm lâm hoặc Ban Quản lý Rừng.
-            </p>
-            <img src="bao%20cao%20qua%20gmail.jpg" alt="Gửi báo cáo qua Gmail" class="rounded-2xl w-full h-56 object-cover border border-slate-800">
-        </div>
-    </section>
-
-    <!-- CHI TIẾT NỘI DUNG GMAIL & WATERMARK -->
-    <section class="glass rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-6 space-y-4">
-            <span class="text-xs font-black uppercase tracking-widest text-emerald-400">Đầy đủ pháp lý • Rõ ràng minh bạch</span>
-            <h2 class="text-2xl sm:text-3xl font-black text-white">Cấu Trúc Nội Dung Báo Cáo Tự Động</h2>
-            <ul class="space-y-3 text-sm text-slate-300">
-                <li class="flex items-start gap-2.5"><i class="fa-solid fa-circle-check text-emerald-400 mt-1"></i><span><b>Thông tin người lập &amp; đơn vị:</b> Tự động kế thừa từ Hồ sơ đăng nhập (Họ tên, Chức vụ, Hạt/Đơn vị công tác).</span></li>
-                <li class="flex items-start gap-2.5"><i class="fa-solid fa-circle-check text-emerald-400 mt-1"></i><span><b>Tọa độ chuẩn Việt Nam:</b> Kèm đồng thời tọa độ VN-2000 (X, Y theo múi tỉnh) và WGS-84 cùng liên kết mở nhanh trên bản đồ.</span></li>
-                <li class="flex items-start gap-2.5"><i class="fa-solid fa-circle-check text-emerald-400 mt-1"></i><span><b>4 biểu mẫu chuyên biệt:</b> Nhật ký tuần tra hàng ngày, Biên bản sự vụ vi phạm, Phiếu động thực vật và Phiếu tác động tài nguyên.</span></li>
-                <li class="flex items-start gap-2.5"><i class="fa-solid fa-circle-check text-emerald-400 mt-1"></i><span><b>Tệp đính kèm đầy đủ:</b> Tệp Word (.docx), Trích lục sơ đồ PDF, ảnh đóng dấu Watermark và tệp ranh giới GIS nếu cần đối chiếu trên <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="text-sky-400 underline">/geogis</a>.</span></li>
-            </ul>
-        </div>
-        <div class="lg:col-span-6 grid grid-cols-2 gap-4">
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="noi%20dung%20bao%20cao%20gmail.jpg" alt="Nội dung báo cáo Gmail" class="rounded-xl w-full h-56 object-cover mb-2">
-                <p class="text-[11px] text-center font-bold text-slate-300">Nội dung email tổng hợp tự động</p>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="clean-card overflow-hidden flex flex-col">
+                <div class="p-6 space-y-2.5 flex-1">
+                    <p class="eyebrow">Bước 01</p>
+                    <h2 class="text-lg font-bold text-slate-900">Ghi nhận hiện trường &amp; Đóng dấu ảnh</h2>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Chụp ảnh bằng Camera BVR để tự động đóng dấu Watermark gồm Logo đơn vị, tọa độ VN-2000 &amp; WGS-84, thời gian, cao độ, phương vị và gắn trực tiếp vào nhật ký.
+                    </p>
+                </div>
+                <img src="bao%20cao%20thuc%20dia.jpg" alt="Báo cáo thực địa" class="w-full h-56 object-cover border-t border-slate-100">
             </div>
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="weatmark.jpg" alt="Thiết lập Watermark" class="rounded-xl w-full h-56 object-cover mb-2">
-                <p class="text-[11px] text-center font-bold text-slate-300">Tùy chỉnh dấu Watermark &amp; Logo</p>
+
+            <div class="clean-card overflow-hidden flex flex-col">
+                <div class="p-6 space-y-2.5 flex-1">
+                    <p class="eyebrow">Bước 02</p>
+                    <h2 class="text-lg font-bold text-slate-900">Xuất Word (.docx) &amp; Trích lục sơ đồ PDF</h2>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Xuất file Word chuẩn thể thức chứa thông tin cán bộ, bảng tọa độ góc ranh, mô tả diễn biến và ảnh minh họa, kèm Trích lục sơ đồ PDF có lưới tọa độ VN-2000.
+                    </p>
+                </div>
+                <img src="noi%20dung%20bao%20cao%20gmail.jpg" alt="Nội dung báo cáo Word và Gmail" class="w-full h-56 object-cover border-t border-slate-100">
+            </div>
+
+            <div class="clean-card overflow-hidden flex flex-col">
+                <div class="p-6 space-y-2.5 flex-1">
+                    <p class="eyebrow">Bước 03</p>
+                    <h2 class="text-lg font-bold text-slate-900">Gửi trực tiếp qua Gmail về Đơn vị</h2>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Khi có sóng 4G/Wi-Fi, ứng dụng đóng gói tự động tiêu đề, tóm tắt tọa độ sự vụ, file Word và ảnh chứng cứ vào Gmail để gửi báo cáo nhanh về Hạt/Ban quản lý.
+                    </p>
+                </div>
+                <img src="bao%20cao%20qua%20gmail.jpg" alt="Gửi báo cáo qua Gmail" class="w-full h-56 object-cover border-t border-slate-100">
             </div>
         </div>
-    </section>
 
+        <section class="section-muted rounded-xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-6 space-y-4">
+                <p class="eyebrow">Cấu trúc văn bản chuẩn hóa</p>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Đầy đủ pháp lý, rõ ràng từng thông số hiện trường</h2>
+                <ul class="space-y-3 text-sm text-slate-600">
+                    <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-emerald-700 mt-1"></i><span><strong>Thông tin người lập &amp; đơn vị:</strong> Tự động kế thừa từ Hồ sơ đăng nhập (Họ tên, Chức vụ, Hạt/Đơn vị).</span></li>
+                    <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-emerald-700 mt-1"></i><span><strong>Tọa độ chuẩn Việt Nam:</strong> Kèm đồng thời tọa độ VN-2000 (X, Y theo múi tỉnh) và WGS-84.</span></li>
+                    <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-emerald-700 mt-1"></i><span><strong>4 biểu mẫu chuyên biệt:</strong> Nhật ký tuần tra hàng ngày, Biên bản sự vụ, Động thực vật và Tác động tài nguyên.</span></li>
+                    <li class="flex items-start gap-2.5"><i class="fa-solid fa-check text-emerald-700 mt-1"></i><span><strong>Tệp đính kèm đồng bộ:</strong> Tệp Word (.docx), Trích lục sơ đồ PDF, ảnh Watermark và lớp ranh giới đối chiếu trên <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="text-emerald-800 font-semibold underline">/geogis</a>.</span></li>
+                </ul>
+            </div>
+            <div class="lg:col-span-6 grid grid-cols-2 gap-4">
+                <figure class="media-frame">
+                    <img src="trich%20luc%20so%20do.jpg" alt="Trích lục sơ đồ PDF" class="w-full h-56 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">Trích lục sơ đồ PDF</figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="weatmark.jpg" alt="Thiết lập Watermark" class="w-full h-56 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">Tùy chỉnh dấu Watermark</figcaption>
+                </figure>
+            </div>
+        </section>
+
+    </div>
 </main>
 
-<footer class="border-t border-slate-800 bg-slate-950 py-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+<footer class="bg-white border-t border-slate-200 py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div class="flex items-center gap-3">
-            <img src="logo.webp" alt="Logo BVR" class="w-8 h-8 rounded-lg">
-            <span><b class="text-white">Ứng dụng Bảo Vệ Rừng (BVR)</b> • Tự động hóa báo cáo lâm nghiệp</span>
+            <img src="logo.webp" alt="Logo BVR" class="w-9 h-9 rounded-lg border border-slate-200">
+            <div>
+                <p class="text-sm font-bold text-slate-900">Ứng dụng Bảo Vệ Rừng (BVR)</p>
+                <p class="text-xs text-slate-500">Tự động hóa báo cáo lâm nghiệp</p>
+            </div>
         </div>
-        <div class="flex flex-wrap gap-4">
-            <a href="index.html" class="hover:text-emerald-400">Trang chủ</a>
-            <a href="tinh-nang.html" class="hover:text-emerald-400">Tính năng</a>
-            <a href="ban-do-gis.html" class="hover:text-emerald-400">Bản đồ GIS</a>
-            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="hover:text-emerald-400">/geogis</a>
-            <a href="chinh-sach-quyen-rieng-tu.html" class="hover:text-emerald-400">Chính sách riêng tư</a>
+        <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-slate-600">
+            <a href="index.html" class="hover:text-emerald-800">Trang chủ</a>
+            <a href="tinh-nang.html" class="hover:text-emerald-800">Tính năng</a>
+            <a href="ban-do-gis.html" class="hover:text-emerald-800">Bản đồ GIS</a>
+            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="hover:text-emerald-800">Cổng /geogis</a>
+            <a href="chinh-sach-quyen-rieng-tu.html" class="hover:text-emerald-800">Chính sách riêng tư</a>
         </div>
     </div>
 </footer>

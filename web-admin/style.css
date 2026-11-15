@@ -1,0 +1,119 @@
+:root {
+    --forest-950: #0b2419;
+    --forest-900: #123726;
+    --forest-700: #166534;
+    --forest-600: #15803d;
+    --forest-100: #dcfce7;
+    --forest-50: #f0fdf4;
+    --ink-900: #0f172a;
+    --ink-700: #334155;
+    --ink-500: #64748b;
+    --line: #e2e8f0;
+    --surface: #f8faf9;
+}
+
+body {
+    font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #ffffff;
+    color: var(--ink-900);
+    -webkit-font-smoothing: antialiased;
+}
+
+.site-header {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+}
+
+.nav-link {
+    color: var(--ink-700);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: color 0.15s ease;
+    white-space: nowrap;
+}
+
+.nav-link:hover,
+.nav-link.active {
+    color: var(--forest-700);
+    font-weight: 600;
+}
+
+.btn-primary {
+    background-color: var(--forest-700);
+    color: #ffffff;
+    font-weight: 600;
+    border-radius: 0.5rem;
+    transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.btn-primary:hover {
+    background-color: var(--forest-900);
+}
+
+.btn-outline {
+    background-color: #ffffff;
+    color: var(--ink-900);
+    border: 1px solid #cbd5e1;
+    font-weight: 600;
+    border-radius: 0.5rem;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-outline:hover {
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+}
+
+.section-muted {
+    background-color: var(--surface);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+.section-forest {
+    background-color: var(--forest-950);
+    color: #f8fafc;
+}
+
+.clean-card {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.clean-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.08);
+}
+
+.media-frame {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    overflow: hidden;
+    box-shadow: 0 12px 30px -12px rgba(15, 23, 42, 0.1);
+}
+
+.device-frame {
+    background: #111827;
+    border-radius: 2rem;
+    padding: 0.65rem;
+    box-shadow: 0 24px 50px -15px rgba(15, 23, 42, 0.28);
+    border: 1px solid #334155;
+}
+
+.device-screen {
+    border-radius: 1.5rem;
+    overflow: hidden;
+    background: #000000;
+}
+
+.eyebrow {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--forest-700);
+}

@@ -3,317 +3,329 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chi tiết Tính năng - Ứng dụng Bảo Vệ Rừng (BVR)</title>
-    <meta name="description" content="Phân tích chuyên sâu 6 phân hệ tính năng của Bảo Vệ Rừng (BVR): Hệ chiếu thông dụng tại Việt Nam (VN-2000 & WGS-84), tô màu định dạng lớp GIS, địa hình 3D đường đồng mức, đo đạc & trích lục sơ đồ PDF, Camera Watermark, 4 loại nhật ký và báo cáo Word/Gmail.">
+    <title>Chi tiết Tính năng — Bảo Vệ Rừng (BVR)</title>
+    <meta name="description" content="Phân tích chuyên sâu 6 phân hệ tính năng của Bảo Vệ Rừng (BVR): video khởi động, hệ chiếu thông dụng tại Việt Nam (VN-2000 &amp; WGS-84), tô màu định dạng lớp GIS, địa hình 3D, đo đạc &amp; trích lục sơ đồ PDF, Camera Watermark, 4 nhật ký và báo cáo Word/Gmail.">
     <link rel="icon" type="image/webp" href="logo.webp">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <style>
-        body { font-family: 'Be Vietnam Pro', sans-serif; background-color: #020617; color: #e2e8f0; }
-        .glass { background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(14px); border: 1px solid rgba(51, 65, 85, 0.65); }
-        .bg-grid { background-image: radial-gradient(rgba(16, 185, 129, 0.12) 1px, transparent 1px); background-size: 28px 28px; }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
-<body class="antialiased selection:bg-emerald-500 selection:text-white">
+<body>
 
-<header class="sticky top-0 z-50 glass border-b border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+<header class="sticky top-0 z-50 site-header">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <a href="index.html" class="flex items-center gap-3 shrink-0">
-            <img src="logo.webp" alt="Logo Bảo Vệ Rừng" class="w-10 h-10 rounded-xl object-cover border border-emerald-500/40 shadow">
+            <img src="logo.webp" alt="Logo Bảo Vệ Rừng" class="w-9 h-9 rounded-lg object-cover border border-slate-200">
             <div>
-                <p class="font-black text-white text-sm leading-tight">BẢO VỆ RỪNG</p>
-                <p class="text-[10px] font-bold text-emerald-400 tracking-wider uppercase">BVR • GIS Lâm Nghiệp</p>
+                <p class="font-bold text-slate-900 text-sm leading-tight">Bảo Vệ Rừng</p>
+                <p class="text-[11px] font-medium text-slate-500">BVR • GIS Lâm Nghiệp</p>
             </div>
         </a>
-        <nav class="hidden lg:flex items-center gap-4 xl:gap-5 font-semibold">
-            <a href="index.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-house text-xs text-emerald-400"></i> Trang chủ</a>
-            <a href="tinh-nang.html" class="text-emerald-400 font-bold py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-compass text-xs text-emerald-400"></i> Tính năng</a>
-            <a href="ban-do-gis.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-map-location-dot text-xs text-emerald-400"></i> Bản đồ GIS</a>
-            <a href="bao-cao-gmail.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-envelope-open-text text-xs text-emerald-400"></i> Báo cáo</a>
-            <a href="thu-vien-anh.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-images text-xs text-emerald-400"></i> Thư viện ảnh</a>
-            <a href="quy-trinh.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-route text-xs text-emerald-400"></i> Quy trình</a>
-            <a href="tac-gia.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-user-gear text-xs text-emerald-400"></i> Tác giả</a>
-            <a href="chinh-sach-quyen-rieng-tu.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-shield-halved text-xs text-emerald-400"></i> Riêng tư</a>
+        <nav class="hidden lg:flex items-center gap-6">
+            <a href="index.html" class="nav-link">Trang chủ</a>
+            <a href="tinh-nang.html" class="nav-link active">Tính năng</a>
+            <a href="ban-do-gis.html" class="nav-link">Bản đồ GIS</a>
+            <a href="bao-cao-gmail.html" class="nav-link">Báo cáo</a>
+            <a href="thu-vien-anh.html" class="nav-link">Thư viện ảnh</a>
+            <a href="quy-trinh.html" class="nav-link">Quy trình</a>
+            <a href="tac-gia.html" class="nav-link">Tác giả</a>
+            <a href="chinh-sach-quyen-rieng-tu.html" class="nav-link">Riêng tư</a>
         </nav>
-        <div class="flex items-center gap-2 shrink-0">
-            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-lg shadow-emerald-950/50 transition flex items-center gap-1.5">
-                <i class="fa-solid fa-globe"></i> Mở /geogis
+        <div class="flex items-center gap-2.5 shrink-0">
+            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="btn-primary px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-2">
+                <span>Mở /geogis</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
             </a>
-            <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="lg:hidden p-2 rounded-xl bg-slate-800 text-slate-200"><i class="fa-solid fa-bars"></i></button>
+            <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700" aria-label="Menu">
+                <i class="fa-solid fa-bars"></i>
+            </button>
         </div>
     </div>
-    <div id="mobile-menu" class="hidden lg:hidden px-4 pb-4 space-y-1 border-t border-slate-800">
-        <a href="index.html" class="block py-2 text-sm text-slate-300">Trang chủ</a>
-        <a href="tinh-nang.html" class="block py-2 text-sm font-bold text-emerald-400">Tính năng</a>
-        <a href="ban-do-gis.html" class="block py-2 text-sm text-slate-300">Bản đồ GIS</a>
-        <a href="bao-cao-gmail.html" class="block py-2 text-sm text-slate-300">Báo cáo</a>
-        <a href="thu-vien-anh.html" class="block py-2 text-sm text-slate-300">Thư viện ảnh</a>
-        <a href="quy-trinh.html" class="block py-2 text-sm text-slate-300">Quy trình</a>
-        <a href="tac-gia.html" class="block py-2 text-sm text-slate-300">Tác giả</a>
-        <a href="chinh-sach-quyen-rieng-tu.html" class="block py-2 text-sm text-slate-300">Chính sách riêng tư</a>
+    <div id="mobile-menu" class="hidden lg:hidden px-4 pb-4 space-y-1 border-t border-slate-200 bg-white">
+        <a href="index.html" class="block py-2 text-sm text-slate-700">Trang chủ</a>
+        <a href="tinh-nang.html" class="block py-2 text-sm font-semibold text-emerald-800">Tính năng</a>
+        <a href="ban-do-gis.html" class="block py-2 text-sm text-slate-700">Bản đồ GIS</a>
+        <a href="bao-cao-gmail.html" class="block py-2 text-sm text-slate-700">Báo cáo</a>
+        <a href="thu-vien-anh.html" class="block py-2 text-sm text-slate-700">Thư viện ảnh</a>
+        <a href="quy-trinh.html" class="block py-2 text-sm text-slate-700">Quy trình</a>
+        <a href="tac-gia.html" class="block py-2 text-sm text-slate-700">Tác giả</a>
+        <a href="chinh-sach-quyen-rieng-tu.html" class="block py-2 text-sm text-slate-700">Chính sách riêng tư</a>
     </div>
 </header>
 
-<section class="py-14 bg-grid border-b border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-4">
-            <i class="fa-solid fa-microchip"></i> Kiến trúc kỹ thuật 6 phân hệ chuyên sâu
-        </span>
-        <h1 class="text-3xl sm:text-5xl font-black text-white leading-tight mb-4">
-            Khám Phá Sức Mạnh Của <span class="text-emerald-400">Bảo Vệ Rừng (BVR)</span>
+<section class="py-14 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <p class="eyebrow mb-3">Kiến trúc 6 phân hệ chuyên sâu</p>
+        <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 leading-tight max-w-4xl">
+            Công cụ thực địa được thiết kế đúng theo nghiệp vụ Kiểm lâm &amp; Điều tra rừng Việt Nam.
         </h1>
-        <p class="text-slate-300 max-w-3xl mx-auto text-sm sm:text-base leading-relaxed">
-            Mỗi công cụ trong <b>Bảo Vệ Rừng (BVR)</b> được tinh chỉnh từ yêu cầu thực tế của kiểm lâm địa bàn và kỹ sư điều tra quy hoạch rừng: loại bỏ các bước rườm rà, tập trung vào tốc độ nạp bản đồ, độ chính xác hệ chiếu <b>VN-2000 tại Việt Nam</b>, khả năng <b>tô màu định dạng lớp GIS</b>, <b>trích lục sơ đồ PDF</b> và <b>xuất báo cáo Word / Gmail</b> ngay tại hiện trường.
+        <p class="text-base text-slate-600 mt-4 max-w-3xl leading-relaxed">
+            Loại bỏ thao tác phức tạp trên máy tính: mọi bước từ nạp lớp bản đồ VN-2000, tô màu phân loại, dựng 3D địa hình, đo vẽ khoanh lô, trích lục sơ đồ PDF cho tới xuất báo cáo Word/Gmail đều thực hiện gọn trên điện thoại.
         </p>
-        <div class="flex flex-wrap justify-center gap-2.5 mt-7">
-            <a href="#phan-he-1" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-500 text-xs font-bold text-slate-200">1. Video &amp; Phân quyền Key</a>
-            <a href="#phan-he-2" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-500 text-xs font-bold text-slate-200">2. Hệ chiếu VN &amp; Tô màu GIS</a>
-            <a href="#phan-he-3" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-500 text-xs font-bold text-slate-200">3. 3D Đồng mức &amp; La bàn</a>
-            <a href="#phan-he-4" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-500 text-xs font-bold text-slate-200">4. Đo đạc &amp; Trích lục PDF</a>
-            <a href="#phan-he-5" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-500 text-xs font-bold text-slate-200">5. Camera &amp; 4 Nhật ký</a>
-            <a href="#phan-he-6" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-500 text-xs font-bold text-slate-200">6. Báo cáo &amp; /geogis</a>
+        <div class="flex flex-wrap gap-2 mt-7">
+            <a href="#phan-he-1" class="btn-outline px-3.5 py-2 text-xs">1. Video &amp; Key</a>
+            <a href="#phan-he-2" class="btn-outline px-3.5 py-2 text-xs">2. Hệ chiếu VN &amp; Tô màu GIS</a>
+            <a href="#phan-he-3" class="btn-outline px-3.5 py-2 text-xs">3. 3D Đồng mức &amp; La bàn</a>
+            <a href="#phan-he-4" class="btn-outline px-3.5 py-2 text-xs">4. Đo đạc &amp; Trích lục PDF</a>
+            <a href="#phan-he-5" class="btn-outline px-3.5 py-2 text-xs">5. Camera &amp; 4 Nhật ký</a>
+            <a href="#phan-he-6" class="btn-outline px-3.5 py-2 text-xs">6. Báo cáo &amp; /geogis</a>
         </div>
     </div>
 </section>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-20">
+<main class="divide-y divide-slate-200">
 
     <!-- PHÂN HỆ 1 -->
-    <section id="phan-he-1" class="glass rounded-3xl p-6 sm:p-10 space-y-8">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div class="lg:col-span-7 space-y-4">
-                <span class="text-xs font-black uppercase tracking-widest text-emerald-400">Phân hệ 01 • Khởi động &amp; Bảo mật thiết bị</span>
-                <h2 class="text-2xl sm:text-3xl font-black text-white">Video Đăng Nhập Chuyên Nghiệp, Kích Hoạt Key &amp; Hồ Sơ Cá Nhân</h2>
-                <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
-                    Ngay khi mở ứng dụng, <b>BVR</b> trình chiếu màn hình video khởi động mượt mà thay thế màn hình chờ tĩnh truyền thống. Hệ thống xác thực sử dụng cơ chế <b>mã kích hoạt (Key) gắn chặt với mã thiết bị</b> và lưu hồ sơ cán bộ (Họ tên, Đơn vị, Chức vụ, Hạt/Ban quản lý) để tự động điền vào mọi biên bản, trích lục và báo cáo sau này.
-                </p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-300">
-                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
-                        <p class="font-bold text-emerald-300 mb-1"><i class="fa-solid fa-key mr-1.5"></i> Phân quyền theo Key linh hoạt</p>
-                        <p>Hỗ trợ chế độ dùng thử, Key thời hạn, hoặc Key vĩnh viễn đồng bộ trạng thái từ máy chủ quản trị.</p>
+    <section id="phan-he-1" class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                <div class="lg:col-span-7 space-y-4">
+                    <p class="eyebrow">Phân hệ 01 • Khởi động &amp; Bảo mật thiết bị</p>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Video đăng nhập chuyên nghiệp, kích hoạt Key &amp; Hồ sơ cán bộ</h2>
+                    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                        Ngay khi mở ứng dụng, <strong>BVR</strong> trình chiếu video khởi động hiện đại. Hệ thống phân quyền theo <strong>Mã kích hoạt (Key) gắn mã thiết bị</strong> và lưu sẵn hồ sơ cán bộ (Họ tên, Đơn vị, Chức vụ) để tự động điền vào mọi bản trích lục PDF và báo cáo Word.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                        <div class="clean-card p-4">
+                            <p class="text-sm font-bold text-slate-900">Phân quyền Key linh hoạt</p>
+                            <p class="text-xs text-slate-600 mt-1">Hỗ trợ dùng thử, Key thời hạn hoặc Key vĩnh viễn đồng bộ trạng thái.</p>
+                        </div>
+                        <div class="clean-card p-4">
+                            <p class="text-sm font-bold text-slate-900">Hồ sơ khai báo một lần</p>
+                            <p class="text-xs text-slate-600 mt-1">Thông tin đơn vị tự động gắn vào biểu mẫu Word, PDF và Gmail.</p>
+                        </div>
                     </div>
-                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
-                        <p class="font-bold text-sky-300 mb-1"><i class="fa-solid fa-user-check mr-1.5"></i> Hồ sơ cán bộ dùng một lần</p>
-                        <p>Khai báo thông tin đơn vị một lần duy nhất; mọi biểu mẫu Word, PDF và Gmail tự kế thừa đồng bộ.</p>
+                </div>
+                <div class="lg:col-span-5 flex justify-center">
+                    <div class="w-full max-w-[280px] device-frame">
+                        <div class="device-screen">
+                            <video controls muted loop playsinline poster="hinh%20anh%20dang%20nhap.jpg" class="w-full aspect-[9/16] object-cover">
+                                <source src="bvr_intro.mp4" type="video/mp4">
+                            </video>
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="lg:col-span-5">
-                <div class="rounded-2xl overflow-hidden border border-slate-700 bg-slate-950 shadow-2xl">
-                    <video controls autoplay muted loop playsinline poster="hinh%20anh%20dang%20nhap.jpg" class="w-full max-h-[340px] object-cover">
-                        <source src="bvr_intro.mp4" type="video/mp4">
-                    </video>
-                </div>
-            </div>
-        </div>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="hinh%20anh%20dang%20nhap.jpg" alt="Màn hình đăng nhập" class="rounded-xl w-full h-44 object-cover mb-2">
-                <p class="text-[11px] font-bold text-slate-300 text-center">Giao diện đăng nhập ứng dụng</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="nhap%20ma%20kich%20hoat.jpg" alt="Nhập mã kích hoạt" class="rounded-xl w-full h-44 object-cover mb-2">
-                <p class="text-[11px] font-bold text-slate-300 text-center">Nhập mã kích hoạt Key</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="Ho%20so%20dang%20nhap.jpg" alt="Hồ sơ đăng nhập" class="rounded-xl w-full h-44 object-cover mb-2">
-                <p class="text-[11px] font-bold text-slate-300 text-center">Thiết lập hồ sơ cán bộ</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="cai%20dat%20he%20thong.jpg" alt="Cài đặt hệ thống" class="rounded-xl w-full h-44 object-cover mb-2">
-                <p class="text-[11px] font-bold text-slate-300 text-center">Cài đặt hệ thống BVR</p>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <figure class="media-frame">
+                    <img src="hinh%20anh%20dang%20nhap.jpg" alt="Màn hình đăng nhập" class="w-full h-48 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">Giao diện đăng nhập</figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="nhap%20ma%20kich%20hoat.jpg" alt="Nhập mã kích hoạt" class="w-full h-48 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">Nhập mã kích hoạt Key</figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="Ho%20so%20dang%20nhap.jpg" alt="Hồ sơ đăng nhập" class="w-full h-48 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">Thiết lập hồ sơ cán bộ</figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="cai%20dat%20he%20thong.jpg" alt="Cài đặt hệ thống" class="w-full h-48 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">Cài đặt hệ thống BVR</figcaption>
+                </figure>
             </div>
         </div>
     </section>
 
     <!-- PHÂN HỆ 2 -->
-    <section id="phan-he-2" class="glass rounded-3xl p-6 sm:p-10 space-y-8">
-        <div class="space-y-4">
-            <span class="text-xs font-black uppercase tracking-widest text-sky-400">Phân hệ 02 • Đọc bản đồ GIS, Hệ chiếu Việt Nam &amp; Tô màu định dạng</span>
-            <h2 class="text-2xl sm:text-3xl font-black text-white">Tinh Gọn Hệ Chiếu Chuẩn Việt Nam, Nạp Đa Định Dạng &amp; Tô Màu Theo Thuộc Tính</h2>
-            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
-                Thay vì giữ hàng nghìn hệ chiếu quốc tế gây rối khi thao tác ngoài rừng, <b>BVR phiên bản mới đã tinh gọn toàn bộ danh sách, chỉ giữ lại các hệ chiếu thông dụng tại Việt Nam</b> gồm <b>VN-2000 múi 3° và múi 6° theo từng tỉnh/thành phố</b> cùng chuẩn toàn cầu <b>WGS-84</b>. Cán bộ chọn đúng hệ chiếu chỉ trong 2 giây để chồng lớp bản đồ địa chính, hiện trạng rừng, ranh giới tiểu khu khớp tuyệt đối lên nền vệ tinh.
-            </p>
-            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
-                Đặc biệt, tính năng <b>Tô màu định dạng lớp GIS</b> cho phép phân màu tự động theo trường thuộc tính (ví dụ: <i>Loại đất loại rừng, Trạng thái rừng, Chủ rừng, Tiểu khu</i>), tùy chỉnh độ trong suốt, viền ranh giới và bật/tắt <b>Nhãn thuộc tính (Label)</b> sắc nét ngay trên điện thoại.
-            </p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-slate-900/70 rounded-2xl p-3 border border-slate-800">
-                <img src="chon%20he%20chieu%20file%20gis.jpg" alt="Chọn hệ chiếu thông dụng Việt Nam" class="rounded-xl w-full h-48 object-cover mb-2">
-                <p class="text-xs font-bold text-sky-300">Danh mục hệ chiếu thông dụng VN</p>
-                <p class="text-[11px] text-slate-400">Tinh gọn VN-2000 theo tỉnh thành &amp; WGS-84, chọn nhanh không nhầm lẫn.</p>
+    <section id="phan-he-2" class="py-16 section-muted">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div class="max-w-4xl space-y-3">
+                <p class="eyebrow">Phân hệ 02 • Bản đồ GIS, Hệ chiếu Việt Nam &amp; Tô màu định dạng</p>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Tinh gọn danh mục hệ chiếu thông dụng tại Việt Nam &amp; Tô màu theo thuộc tính</h2>
+                <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                    Thay vì để hàng nghìn hệ chiếu quốc tế gây rối ngoài hiện trường, <strong>BVR đã tinh gọn toàn bộ danh sách, chỉ giữ lại các hệ chiếu thông dụng tại Việt Nam</strong> gồm <strong>VN-2000 múi 3° và múi 6° theo từng tỉnh/thành phố</strong> cùng <strong>WGS-84</strong>. Kết hợp công cụ <strong>Tô màu định dạng lớp GIS</strong> và bật/tắt <strong>Nhãn thuộc tính (Label)</strong> giúp phân biệt ngay trạng thái rừng, loại đất và ranh giới tiểu khu.
+                </p>
             </div>
-            <div class="bg-slate-900/70 rounded-2xl p-3 border border-slate-800">
-                <img src="to%20mau%20tu%20dong%20file%20gis.jpg" alt="Tô màu định dạng lớp GIS" class="rounded-xl w-full h-48 object-cover mb-2">
-                <p class="text-xs font-bold text-emerald-300">Tô màu định dạng tự động</p>
-                <p class="text-[11px] text-slate-400">Phân loại màu sắc theo trạng thái rừng, lô khoảnh, chủ rừng trực quan.</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-3 border border-slate-800">
-                <img src="chon%20nhan%20g%C3%ADs.jpg" alt="Chọn nhãn GIS" class="rounded-xl w-full h-48 object-cover mb-2">
-                <p class="text-xs font-bold text-amber-300">Tùy biến nhãn hiển thị (Label)</p>
-                <p class="text-[11px] text-slate-400">Chọn trường Tiểu khu, Khoảnh, Lô, Diện tích để gắn nhãn lên từng thửa.</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-3 border border-slate-800">
-                <img src="hien%20thi%20file%20gis%20chinh%20xac.jpg" alt="Hiển thị GIS chính xác" class="rounded-xl w-full h-48 object-cover mb-2">
-                <p class="text-xs font-bold text-white">Chồng lớp khớp nền vệ tinh</p>
-                <p class="text-[11px] text-slate-400">Ranh giới bản đồ số trùng khớp chính xác với ảnh vệ tinh &amp; vị trí GPS.</p>
-            </div>
-        </div>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="them%20file%20gis.jpg" alt="Thêm file GIS" class="rounded-xl w-full h-40 object-cover mb-2">
-                <p class="text-[11px] text-slate-300 text-center font-semibold">Nạp SHP, TAB, DGN, DWG, MBTiles</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="quan%20ly%20file%20gis.jpg" alt="Quản lý lớp GIS" class="rounded-xl w-full h-40 object-cover mb-2">
-                <p class="text-[11px] text-slate-300 text-center font-semibold">Bật/tắt &amp; sắp xếp thứ tự lớp</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="chuyen%20doi%20toa%20do.jpg" alt="Chuyển đổi tọa độ" class="rounded-xl w-full h-40 object-cover mb-2">
-                <p class="text-[11px] text-slate-300 text-center font-semibold">Chuyển đổi nhanh VN-2000 ↔ WGS-84</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="anh%20ve%20tinh.jpg" alt="Ảnh vệ tinh" class="rounded-xl w-full h-40 object-cover mb-2">
-                <p class="text-[11px] text-slate-300 text-center font-semibold">Đa dạng nền vệ tinh &amp; Google Map</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <figure class="media-frame">
+                    <img src="chon%20he%20chieu%20file%20gis.jpg" alt="Chọn hệ chiếu thông dụng Việt Nam" class="w-full h-52 object-cover">
+                    <figcaption class="p-3.5 border-t border-slate-100">
+                        <p class="text-xs font-bold text-slate-900">Hệ chiếu thông dụng Việt Nam</p>
+                        <p class="text-xs text-slate-500 mt-1">VN-2000 múi 3°/6° theo tỉnh thành &amp; WGS-84, chọn nhanh không nhầm lẫn.</p>
+                    </figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="to%20mau%20tu%20dong%20file%20gis.jpg" alt="Tô màu định dạng lớp GIS" class="w-full h-52 object-cover">
+                    <figcaption class="p-3.5 border-t border-slate-100">
+                        <p class="text-xs font-bold text-slate-900">Tô màu định dạng tự động</p>
+                        <p class="text-xs text-slate-500 mt-1">Phân màu theo trạng thái rừng, loại đất, chủ rừng trực quan.</p>
+                    </figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="chon%20nhan%20g%C3%ADs.jpg" alt="Chọn nhãn GIS" class="w-full h-52 object-cover">
+                    <figcaption class="p-3.5 border-t border-slate-100">
+                        <p class="text-xs font-bold text-slate-900">Tùy biến nhãn hiển thị</p>
+                        <p class="text-xs text-slate-500 mt-1">Gắn nhãn Tiểu khu, Khoảnh, Lô hoặc Diện tích lên từng thửa.</p>
+                    </figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="hien%20thi%20file%20gis%20chinh%20xac.jpg" alt="Hiển thị GIS chính xác" class="w-full h-52 object-cover">
+                    <figcaption class="p-3.5 border-t border-slate-100">
+                        <p class="text-xs font-bold text-slate-900">Chồng lớp khớp nền vệ tinh</p>
+                        <p class="text-xs text-slate-500 mt-1">Ranh giới bản đồ số trùng khớp chính xác với ảnh vệ tinh &amp; GPS.</p>
+                    </figcaption>
+                </figure>
             </div>
         </div>
     </section>
 
     <!-- PHÂN HỆ 3 -->
-    <section id="phan-he-3" class="glass rounded-3xl p-6 sm:p-10 space-y-8">
-        <div class="space-y-4">
-            <span class="text-xs font-black uppercase tracking-widest text-amber-400">Phân hệ 03 • Địa hình 3D, Đường đồng mức &amp; La bàn</span>
-            <h2 class="text-2xl sm:text-3xl font-black text-white">Dựng Địa Hình 3D Trực Quan, Đường Đồng Mức 2D &amp; La Bàn Định Hướng Thực Địa</h2>
-            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
-                Địa hình đồi núi chia cắt mạnh là thử thách lớn nhất khi tuần tra rừng. <b>BVR</b> tích hợp bộ dựng <b>đường đồng mức 2D</b> và <b>mô hình địa hình 3D</b> với hộp thoại điều khiển khoảng cao đều, độ phóng đại địa hình chuyên nghiệp, giúp tổ tuần tra nhận biết dông núi, khe suối, độ dốc và lên kế hoạch tuyến đi an toàn. La bàn thực địa hiển thị phương vị, góc nghiêng và tọa độ hiện tại theo thời gian thực.
-            </p>
-        </div>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="duong%20dong%20muc%202d.jpg" alt="Đường đồng mức 2D" class="rounded-xl w-full h-48 object-cover mb-2">
-                <p class="text-[11px] text-amber-300 text-center font-bold">Đường đồng mức 2D theo cao độ</p>
+    <section id="phan-he-3" class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div class="max-w-4xl space-y-3">
+                <p class="eyebrow">Phân hệ 03 • Địa hình 3D, Đường đồng mức &amp; La bàn</p>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Dựng địa hình 3D đồi núi, đường đồng mức 2D &amp; La bàn thực địa</h2>
+                <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                    Hộp thoại đường đồng mức trực quan hỗ trợ bật bình độ 2D hoặc chuyển sang phối cảnh <strong>3D địa hình</strong>, giúp tổ tuần tra đánh giá độ dốc, dông núi, khe suối và định hướng phương vị bằng la bàn chính xác dưới tán rừng.
+                </p>
             </div>
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="che%20do%203d%20dong%20muc.jpg" alt="Chế độ 3D đồng mức" class="rounded-xl w-full h-48 object-cover mb-2">
-                <p class="text-[11px] text-amber-300 text-center font-bold">Chế độ phối cảnh 3D đồng mức</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="3d%20doi%20nui%201.jpg" alt="Địa hình 3D đồi núi" class="rounded-xl w-full h-48 object-cover mb-2">
-                <p class="text-[11px] text-amber-300 text-center font-bold">Mô phỏng sườn dốc &amp; thung lũng</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="la%20ban.jpg" alt="La bàn thực địa" class="rounded-xl w-full h-48 object-cover mb-2">
-                <p class="text-[11px] text-amber-300 text-center font-bold">La bàn định hướng phương vị</p>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-5">
+                <figure class="media-frame">
+                    <img src="duong%20dong%20muc%202d.jpg" alt="Đường đồng mức 2D" class="w-full h-52 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">Đường đồng mức 2D theo cao độ</figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="che%20do%203d%20dong%20muc.jpg" alt="Chế độ 3D đồng mức" class="w-full h-52 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">Chế độ phối cảnh 3D đồng mức</figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="3d%20doi%20nui%201.jpg" alt="Địa hình 3D đồi núi" class="w-full h-52 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">Mô phỏng sườn dốc &amp; thung lũng</figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="la%20ban.jpg" alt="La bàn thực địa" class="w-full h-52 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">La bàn định hướng phương vị</figcaption>
+                </figure>
             </div>
         </div>
     </section>
 
     <!-- PHÂN HỆ 4 -->
-    <section id="phan-he-4" class="glass rounded-3xl p-6 sm:p-10 space-y-8">
-        <div class="space-y-4">
-            <span class="text-xs font-black uppercase tracking-widest text-purple-400">Phân hệ 04 • Đo đạc thông minh, Chỉnh sửa đối tượng &amp; Trích lục sơ đồ PDF</span>
-            <h2 class="text-2xl sm:text-3xl font-black text-white">Đo Khoảng Cách – Diện Tích Thời Gian Thực &amp; Xuất Trích Lục Sơ Đồ Chuẩn Nghiệp Vụ</h2>
-            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
-                Khi khoanh vẽ ranh giới lô rừng, hiện trường phát sinh hay tuyến tuần tra, giao diện đo đạc mới hiển thị rõ <b>chiều dài từng đoạn thẳng mới tạo, tổng chu vi và diện tích chính xác (m² / ha)</b>. Người dùng có thể kéo thả đỉnh để chỉnh sửa trực tiếp đối tượng trên bản đồ, lưu vào danh mục khảo sát và bấm <b>Trích lục sơ đồ</b> để xuất ngay bản vẽ PDF kèm lưới tọa độ VN-2000, khung tên đơn vị, hoa gió chỉ Bắc, tỷ lệ thước và bảng tọa độ góc ranh.
-            </p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-slate-900/70 rounded-2xl p-3 border border-slate-800">
-                <img src="man%20hinh%20ban%20do%20v%C3%A0%20cac%20diem.jpg" alt="Bản đồ và các điểm khảo sát" class="rounded-xl w-full h-48 object-cover mb-2">
-                <p class="text-xs font-bold text-purple-300">Đo vẽ &amp; quản lý điểm thực địa</p>
-                <p class="text-[11px] text-slate-400">Hiển thị tức thì khoảng cách đoạn mới, tổng chiều dài và diện tích vùng khoanh.</p>
+    <section id="phan-he-4" class="py-16 section-muted">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div class="max-w-4xl space-y-3">
+                <p class="eyebrow">Phân hệ 04 • Đo đạc thông minh, Chỉnh sửa đối tượng &amp; Trích lục sơ đồ PDF</p>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Đo khoảng cách đoạn mới tạo, chỉnh sửa đỉnh ranh &amp; xuất Trích lục PDF</h2>
+                <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                    Giao diện đo đạc gọn gàng, hiển thị tức thời <strong>chiều dài đoạn thẳng mới tạo, tổng chu vi và diện tích (m² / ha)</strong>. Hỗ trợ kéo thả đỉnh đối tượng trực tiếp trên bản đồ và xuất <strong>Trích lục sơ đồ PDF</strong> kèm lưới tọa độ VN-2000, khung tên đơn vị, hoa gió và bảng tọa độ góc ranh.
+                </p>
             </div>
-            <div class="bg-slate-900/70 rounded-2xl p-3 border border-slate-800">
-                <img src="sua%20doi%20tuong.jpg" alt="Sửa đối tượng" class="rounded-xl w-full h-48 object-cover mb-2">
-                <p class="text-xs font-bold text-purple-300">Chỉnh sửa đỉnh &amp; thuộc tính</p>
-                <p class="text-[11px] text-slate-400">Di chuyển, thêm/xóa đỉnh đa giác, cập nhật tên lô và ghi chú thực địa.</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-3 border border-slate-800">
-                <img src="trich%20luc%20so%20do.jpg" alt="Trích lục sơ đồ PDF" class="rounded-xl w-full h-48 object-cover mb-2">
-                <p class="text-xs font-bold text-emerald-300">Trích lục sơ đồ PDF chuyên nghiệp</p>
-                <p class="text-[11px] text-slate-400">Bố cục khung bản đồ chuẩn quy phạm, lưới tọa độ và bảng thống kê đỉnh.</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-3 border border-slate-800">
-                <img src="trich%20luc%20cai%20dat.jpg" alt="Cài đặt trích lục" class="rounded-xl w-full h-48 object-cover mb-2">
-                <p class="text-xs font-bold text-sky-300">Tùy biến mẫu trích lục</p>
-                <p class="text-[11px] text-slate-400">Cài đặt tiêu đề cơ quan, người lập biểu, khổ giấy A4/A3 và hệ tọa độ.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <figure class="media-frame">
+                    <img src="man%20hinh%20ban%20do%20v%C3%A0%20cac%20diem.jpg" alt="Đo vẽ điểm và vùng" class="w-full h-52 object-cover">
+                    <figcaption class="p-3.5 border-t border-slate-100">
+                        <p class="text-xs font-bold text-slate-900">Đo khoảng cách &amp; diện tích</p>
+                        <p class="text-xs text-slate-500 mt-1">Hiện khoảng cách đoạn mới, tổng chiều dài và diện tích vùng khoanh.</p>
+                    </figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="sua%20doi%20tuong.jpg" alt="Sửa đối tượng" class="w-full h-52 object-cover">
+                    <figcaption class="p-3.5 border-t border-slate-100">
+                        <p class="text-xs font-bold text-slate-900">Chỉnh sửa đỉnh &amp; thuộc tính</p>
+                        <p class="text-xs text-slate-500 mt-1">Di chuyển, thêm/xóa đỉnh đa giác và cập nhật ghi chú lô rừng.</p>
+                    </figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="trich%20luc%20so%20do.jpg" alt="Trích lục sơ đồ PDF" class="w-full h-52 object-cover">
+                    <figcaption class="p-3.5 border-t border-slate-100">
+                        <p class="text-xs font-bold text-slate-900">Trích lục sơ đồ PDF chuẩn</p>
+                        <p class="text-xs text-slate-500 mt-1">Khung bản đồ quy phạm, lưới tọa độ VN-2000 và bảng đỉnh ranh.</p>
+                    </figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="trich%20luc%20cai%20dat.jpg" alt="Cài đặt trích lục" class="w-full h-52 object-cover">
+                    <figcaption class="p-3.5 border-t border-slate-100">
+                        <p class="text-xs font-bold text-slate-900">Tùy biến mẫu trích lục</p>
+                        <p class="text-xs text-slate-500 mt-1">Cài đặt tiêu đề cơ quan, người lập biểu và khổ giấy A4/A3.</p>
+                    </figcaption>
+                </figure>
             </div>
         </div>
     </section>
 
     <!-- PHÂN HỆ 5 -->
-    <section id="phan-he-5" class="glass rounded-3xl p-6 sm:p-10 space-y-8">
-        <div class="space-y-4">
-            <span class="text-xs font-black uppercase tracking-widest text-rose-400">Phân hệ 05 • Camera Đóng Dấu Watermark &amp; 4 Bộ Nhật Ký Nghiệp Vụ</span>
-            <h2 class="text-2xl sm:text-3xl font-black text-white">Chụp Ảnh Chứng Cứ Đóng Dấu Tọa Độ &amp; Số Hóa 4 Biểu Mẫu Nhật Ký Kiểm Lâm</h2>
-            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
-                Mọi bức ảnh chụp từ camera trong <b>BVR</b> đều được đóng dấu Watermark sắc nét gồm: <b>Logo đơn vị, Tọa độ VN-2000 &amp; WGS-84, Thời gian thực, Cao độ, Phương vị và Ghi chú địa điểm</b> — đảm bảo tính pháp lý minh bạch khi lập hồ sơ hiện trường. Song song đó, ứng dụng tích hợp sẵn <b>4 loại nhật ký nghiệp vụ</b>: Nhật ký tuần tra hàng ngày, Lập &amp; xuất biên bản sự vụ vi phạm, Phiếu ghi nhận động thực vật và Phiếu ghi nhận tác động tài nguyên.
-            </p>
-        </div>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="%E1%BA%A3nh%20%C4%91%C3%B3ng%20d%E1%BA%A5u.jpg" alt="Ảnh đóng dấu tọa độ" class="rounded-xl w-full h-44 object-cover mb-2">
-                <p class="text-[11px] font-bold text-rose-300 text-center">Ảnh hiện trường đóng dấu Watermark</p>
+    <section id="phan-he-5" class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div class="max-w-4xl space-y-3">
+                <p class="eyebrow">Phân hệ 05 • Camera Watermark &amp; 4 Bộ Nhật Ký Nghiệp Vụ</p>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Chụp ảnh chứng cứ đóng dấu tọa độ &amp; Số hóa 4 biểu mẫu nhật ký</h2>
+                <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                    Ảnh chụp thực địa tự động đóng dấu Watermark gồm Logo đơn vị, tọa độ VN-2000 &amp; WGS-84, thời gian, cao độ và phương vị. Tích hợp sẵn 4 loại nhật ký: Tuần tra hàng ngày, Biên bản sự vụ vi phạm, Phiếu ghi nhận động thực vật và Phiếu tác động tài nguyên.
+                </p>
             </div>
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="nhat%20ky%20hang%20ngay.jpg" alt="Nhật ký hàng ngày" class="rounded-xl w-full h-44 object-cover mb-2">
-                <p class="text-[11px] font-bold text-slate-200 text-center">1. Nhật ký tuần tra hàng ngày</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="bien%20ban%20su%20vu.jpg" alt="Biên bản sự vụ" class="rounded-xl w-full h-44 object-cover mb-2">
-                <p class="text-[11px] font-bold text-slate-200 text-center">2. Lập &amp; xuất biên bản sự vụ</p>
-            </div>
-            <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800">
-                <img src="phieu%20ghi%20nhan%20dong%20thuc%20vat.jpg" alt="Phiếu ghi nhận động thực vật" class="rounded-xl w-full h-44 object-cover mb-2">
-                <p class="text-[11px] font-bold text-slate-200 text-center">3. Phiếu ghi nhận động thực vật</p>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-5">
+                <figure class="media-frame">
+                    <img src="%E1%BA%A3nh%20%C4%91%C3%B3ng%20d%E1%BA%A5u.jpg" alt="Ảnh đóng dấu tọa độ" class="w-full h-48 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">Ảnh đóng dấu Watermark</figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="nhat%20ky%20hang%20ngay.jpg" alt="Nhật ký hàng ngày" class="w-full h-48 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">1. Nhật ký tuần tra hàng ngày</figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="bien%20ban%20su%20vu.jpg" alt="Biên bản sự vụ" class="w-full h-48 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">2. Biên bản sự vụ vi phạm</figcaption>
+                </figure>
+                <figure class="media-frame">
+                    <img src="phieu%20ghi%20nhan%20dong%20thuc%20vat.jpg" alt="Phiếu động thực vật" class="w-full h-48 object-cover">
+                    <figcaption class="p-2.5 text-xs text-slate-600 text-center font-medium">3. Phiếu động thực vật</figcaption>
+                </figure>
             </div>
         </div>
     </section>
 
     <!-- PHÂN HỆ 6 -->
-    <section id="phan-he-6" class="glass rounded-3xl p-6 sm:p-10 space-y-8">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div class="lg:col-span-7 space-y-4">
-                <span class="text-xs font-black uppercase tracking-widest text-teal-400">Phân hệ 06 • Báo cáo Word / Gmail &amp; Cổng Bản đồ GIS /geogis</span>
-                <h2 class="text-2xl sm:text-3xl font-black text-white">Xuất Báo Cáo Word Chuẩn Thể Thức, Gửi Gmail Một Chạm &amp; Kết Nối /geogis</h2>
-                <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
-                    Kết thúc đợt tuần tra, cán bộ không cần gõ lại báo cáo thủ công: <b>BVR</b> tự động tổng hợp dữ liệu tuyến đi, tọa độ điểm, hình ảnh đóng dấu Watermark thành <b>file báo cáo Word (.docx)</b> định dạng sạch đẹp, đồng thời đóng gói gửi trực tiếp qua <b>Gmail</b> tới lãnh đạo chỉ trong vài giây.
-                </p>
-                <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
-                    Ngoài ứng dụng Android, hệ thống còn cung cấp cổng web <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="text-emerald-400 font-bold underline">https://baoverung.vercel.app/geogis</a> hỗ trợ mở nhanh bản đồ GIS trên máy tính, xem định vị vị trí đứng và tải lớp dữ liệu trực tuyến.
+    <section id="phan-he-6" class="py-16 section-muted">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div class="lg:col-span-6 space-y-4">
+                <p class="eyebrow">Phân hệ 06 • Báo cáo Word / Gmail &amp; Cổng /geogis</p>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Xuất báo cáo Word chuẩn thể thức, gửi Gmail một chạm &amp; đối chiếu trên /geogis</h2>
+                <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                    Tổng hợp tự động dữ liệu tuần tra, tọa độ và hình ảnh đóng dấu thành <strong>file Word (.docx)</strong> chuẩn hành chính và gửi qua <strong>Gmail</strong> ngay trên điện thoại. Đồng thời kết nối cổng bản đồ trực tuyến <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="text-emerald-800 font-semibold underline">/geogis</a> để xem vị trí đứng và lớp GIS trên máy tính.
                 </p>
                 <div class="flex flex-wrap gap-3 pt-2">
-                    <a href="bao-cao-gmail.html" class="bg-slate-800 hover:bg-slate-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs border border-slate-700 transition">Xem chi tiết Quy trình Báo cáo</a>
-                    <a href="ban-do-gis.html" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs transition">Khám phá Cổng /geogis</a>
+                    <a href="bao-cao-gmail.html" class="btn-outline px-5 py-2.5 text-xs sm:text-sm">Xem quy trình báo cáo</a>
+                    <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="btn-primary px-5 py-2.5 text-xs sm:text-sm">Mở Cổng /geogis</a>
                 </div>
             </div>
-            <div class="lg:col-span-5 grid grid-cols-2 gap-3">
-                <img src="bao%20cao%20thuc%20dia.jpg" alt="Mẫu xuất Word báo cáo" class="rounded-2xl border border-slate-700 w-full h-48 object-cover">
-                <img src="bao%20cao%20qua%20gmail.jpg" alt="Gửi báo cáo qua Gmail" class="rounded-2xl border border-slate-700 w-full h-48 object-cover">
-                <img src="noi%20dung%20bao%20cao%20gmail.jpg" alt="Nội dung báo cáo Gmail" class="rounded-2xl border border-slate-700 w-full h-48 object-cover">
-                <img src="geogis.jpg" alt="Cổng bản đồ /geogis" class="rounded-2xl border border-slate-700 w-full h-48 object-cover">
+            <div class="lg:col-span-6 grid grid-cols-2 gap-4">
+                <figure class="media-frame">
+                    <img src="bao%20cao%20thuc%20dia.jpg" alt="Báo cáo thực địa" class="w-full h-48 object-cover">
+                </figure>
+                <figure class="media-frame">
+                    <img src="bao%20cao%20qua%20gmail.jpg" alt="Gửi báo cáo qua Gmail" class="w-full h-48 object-cover">
+                </figure>
+                <figure class="media-frame">
+                    <img src="noi%20dung%20bao%20cao%20gmail.jpg" alt="Nội dung báo cáo Gmail" class="w-full h-48 object-cover">
+                </figure>
+                <figure class="media-frame">
+                    <img src="geogis.jpg" alt="Cổng bản đồ /geogis" class="w-full h-48 object-cover">
+                </figure>
             </div>
         </div>
     </section>
 
 </main>
 
-<footer class="border-t border-slate-800 bg-slate-950 py-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+<footer class="bg-white border-t border-slate-200 py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div class="flex items-center gap-3">
-            <img src="logo.webp" alt="Logo BVR" class="w-8 h-8 rounded-lg">
-            <span><b class="text-white">Ứng dụng Bảo Vệ Rừng (BVR)</b> • Giải pháp GIS Thực địa Ngành Lâm nghiệp Việt Nam</span>
+            <img src="logo.webp" alt="Logo BVR" class="w-9 h-9 rounded-lg border border-slate-200">
+            <div>
+                <p class="text-sm font-bold text-slate-900">Ứng dụng Bảo Vệ Rừng (BVR)</p>
+                <p class="text-xs text-slate-500">Giải pháp GIS Thực địa Ngành Lâm nghiệp Việt Nam</p>
+            </div>
         </div>
-        <div class="flex flex-wrap gap-4">
-            <a href="index.html" class="hover:text-emerald-400">Trang chủ</a>
-            <a href="ban-do-gis.html" class="hover:text-emerald-400">Bản đồ GIS</a>
-            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="hover:text-emerald-400">/geogis</a>
-            <a href="thu-vien-anh.html" class="hover:text-emerald-400">Thư viện ảnh</a>
-            <a href="chinh-sach-quyen-rieng-tu.html" class="hover:text-emerald-400">Chính sách riêng tư</a>
+        <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-slate-600">
+            <a href="index.html" class="hover:text-emerald-800">Trang chủ</a>
+            <a href="ban-do-gis.html" class="hover:text-emerald-800">Bản đồ GIS</a>
+            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="hover:text-emerald-800">Cổng /geogis</a>
+            <a href="thu-vien-anh.html" class="hover:text-emerald-800">Thư viện ảnh</a>
+            <a href="chinh-sach-quyen-rieng-tu.html" class="hover:text-emerald-800">Chính sách riêng tư</a>
         </div>
     </div>
 </footer>
