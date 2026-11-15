@@ -220,37 +220,23 @@ fun PatrolLogFormScreen(
     var showTimePicker by remember { mutableStateOf(false) }
     val calendar = remember { Calendar.getInstance() }
 
+    val accentColor = Color(0xFFDC2626)
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("NHẬT KÝ SỰ VỤ VI PHẠM", fontWeight = FontWeight.Black, fontSize = 17.sp) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Quay lại")
-                    }
-                },
-                actions = {
-                    TextButton(
-                        onClick = { handleSave(false) },
-                        modifier = Modifier.padding(end = 4.dp)
-                    ) {
-                        Text("LƯU MÁY", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Button(
-                        onClick = { handleSave(true) },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.padding(end = 8.dp).testTag("save_patrol_log_btn")
-                    ) {
-                        Icon(Icons.Default.Send, contentDescription = "Gửi", modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("BÁO CÁO", fontSize = 12.sp, fontWeight = FontWeight.Black)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.primary
-                )
+            JournalFormTopBar(
+                title = if (editLogId != null) "CHỈNH SỬA BIÊN BẢN SỰ VỤ" else "NHẬT KÝ SỰ VỤ VI PHẠM",
+                subtitle = "Trưởng đoàn: $leaderName • $timeStr",
+                accentColor = Color(0xFFF87171),
+                onBack = onBack
+            )
+        },
+        bottomBar = {
+            JournalStickyBottomBar(
+                accentColor = accentColor,
+                reportButtonTag = "save_patrol_log_btn",
+                onSaveLocal = { handleSave(false) },
+                onSaveAndReport = { handleSave(true) }
             )
         }
     ) { paddingValues ->

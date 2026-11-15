@@ -127,70 +127,53 @@ fun FloraFaunaFormScreen(
     val (dX, dY) = if (currLoc != null) CoordinateSystemConverter.fromWgs84(currLoc.latitude, currLoc.longitude, currentSystem) else Pair(0.0, 0.0)
     val coordDisplay = if (currLoc != null) CoordinateSystemConverter.formatCoordinateDisplay(dX, dY, currentSystem, provinceName) else "Đang tìm GPS..."
 
+    val accentColor = Color(0xFF0D9488)
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("NHẬT KÝ ĐỘNG THỰC VẬT", fontWeight = FontWeight.Black, fontSize = 17.sp) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null) }
+            JournalFormTopBar(
+                title = if (editLogId != null) "CHỈNH SỬA ĐỘNG THỰC VẬT" else "NHẬT KÝ ĐỘNG THỰC VẬT RỪNG",
+                subtitle = "Cán bộ: $userName • $timeStr",
+                accentColor = Color(0xFF2DD4BF),
+                onBack = onBack
+            )
+        },
+        bottomBar = {
+            JournalStickyBottomBar(
+                accentColor = accentColor,
+                onSaveLocal = {
+                    if (currLoc == null) {
+                        android.widget.Toast.makeText(context, "Chưa có tọa độ thực địa!", android.widget.Toast.LENGTH_SHORT).show()
+                        return@JournalStickyBottomBar
+                    }
+                    onSubmit(appearanceDescription, features, count, habitatType, temperature, humidity, canopyCover, surroundingPlants, specimens, selectedPhotoUris.map { it.toString() }, editLogId, false)
+                    onBack()
                 },
-                actions = {
-                    TextButton(
-                        onClick = {
-                            if (currLoc == null) {
-                                android.widget.Toast.makeText(context, "Chưa có tọa độ thực địa!", android.widget.Toast.LENGTH_SHORT).show()
-                                return@TextButton
-                            }
-                            onSubmit(appearanceDescription, features, count, habitatType, temperature, humidity, canopyCover, surroundingPlants, specimens, selectedPhotoUris.map { it.toString() }, editLogId, false)
-                            onBack()
-                        },
-                        modifier = Modifier.padding(end = 4.dp)
-                    ) {
-                        Text("LƯU MÁY", fontWeight = FontWeight.Bold)
+                onSaveAndReport = {
+                    if (currLoc == null) {
+                        android.widget.Toast.makeText(context, "Chưa có tọa độ thực địa!", android.widget.Toast.LENGTH_SHORT).show()
+                        return@JournalStickyBottomBar
                     }
-                    Button(
-                        onClick = {
-                            if (currLoc == null) {
-                                android.widget.Toast.makeText(context, "Chưa có tọa độ thực địa!", android.widget.Toast.LENGTH_SHORT).show()
-                                return@Button
-                            }
-                            onSubmit(appearanceDescription, features, count, habitatType, temperature, humidity, canopyCover, surroundingPlants, specimens, selectedPhotoUris.map { it.toString() }, editLogId, true)
-                            onBack()
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.padding(end = 8.dp)
-                    ) {
-                        Icon(Icons.Default.Send, null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("BÁO CÁO", fontWeight = FontWeight.Black)
-                    }
+                    onSubmit(appearanceDescription, features, count, habitatType, temperature, humidity, canopyCover, surroundingPlants, specimens, selectedPhotoUris.map { it.toString() }, editLogId, true)
+                    onBack()
                 }
             )
         }
     ) { paddingValues ->
         Column(
             modifier = Modifier.padding(paddingValues).padding(horizontal = 16.dp).verticalScroll(scrollState),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
-            // Section 1: Thời gian địa điểm
-            Text("1. THỜI GIAN VÀ VỊ TRÍ THỰC ĐỊA", fontWeight = FontWeight.Black, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = if (currLoc != null) 
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                    else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
-                ),
-                shape = RoundedCornerShape(16.dp)
+            JournalSectionCard(
+                title = "1. VỊ TRÍ & TỌA ĐỘ HIỆN TRƯỜNG",
+                icon = Icons.Default.LocationOn,
+                accentColor = accentColor
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Cán bộ ghi nhận: $userName", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text("Thời gian: $timeStr", fontSize = 12.sp)
-                    Text(coordDisplay, fontWeight = FontWeight.Black, fontSize = 14.sp)
-                    if (currLoc != null) {
-                        Text("Độ cao: ${String.format("%.1f m", currLoc.altitude)}", fontSize = 12.sp)
-                    }
+                Text(coordDisplay, fontWeight = FontWeight.Black, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                if (currLoc != null) {
+                    Text("Độ cao: ${String.format("%.1f m", currLoc.altitude)} • Thời gian: $timeStr", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -256,31 +239,12 @@ fun FloraFaunaFormScreen(
             Text("6. MẪU VẬT THU THẬP", fontWeight = FontWeight.Black, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
             OutlinedTextField(value = specimens, onValueChange = { specimens = it }, label = { Text("Mẫu vật thu thập (lá, vỏ, dấu vết...)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
 
-            // Photo Attachment
-            Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (selectedPhotoUris.isNotEmpty()) {
-                        androidx.compose.foundation.lazy.LazyRow(modifier = Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(selectedPhotoUris.size) { index ->
-                                Image(painter = rememberAsyncImagePainter(selectedPhotoUris[index]), contentDescription = null, modifier = Modifier.size(120.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { navController.navigate("camera_capture") }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.CameraAlt, null)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("CHỤP ẢNH")
-                        }
-                        OutlinedButton(onClick = { photoPickerLauncher.launch("image/*") }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.PhotoLibrary, null)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("CHỌN ẢNH")
-                        }
-                    }
-                }
-            }
+            JournalPhotoAttachmentCard(
+                selectedPhotoUris = selectedPhotoUris,
+                accentColor = accentColor,
+                onCaptureClick = { navController.navigate("camera_capture") },
+                onPickClick = { photoPickerLauncher.launch("image/*") }
+            )
             Spacer(modifier = Modifier.height(24.dp))
         }
     }

@@ -33,10 +33,16 @@ import com.baoverung.app.data.model.GpsPoint
 
 import com.baoverung.app.data.model.UserSession
 
+import com.baoverung.app.data.model.AttributeTableData
+
+import com.baoverung.app.data.model.FeatureRowItem
+
 import com.baoverung.app.gis.*
 
 import com.baoverung.app.gis.CoordinateSystemConverter.toNonAccent
 
+import com.baoverung.app.util.PhotoAttachmentScanner
+import com.baoverung.app.util.ReportNamingHelper
 import com.baoverung.app.util.WordExportHelper
 
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +83,8 @@ class SurveyRepository(private val context: Context) {
 
     private val featureCache = LruCache<String, List<GisFeature>>(12)
 
+    val layerFeaturesMemCache = java.util.concurrent.ConcurrentHashMap<Long, List<GisFeature>>()
+
     private val layerCacheMutex = kotlinx.coroutines.sync.Mutex()
 
 
@@ -84,6 +92,8 @@ class SurveyRepository(private val context: Context) {
     fun clearCaches() {
 
         featureCache.evictAll()
+
+        layerFeaturesMemCache.clear()
 
         System.gc()
 
@@ -265,7 +275,7 @@ class SurveyRepository(private val context: Context) {
 
                 val kLower = decodedKey.lowercase()
 
-                if (!vLower.contains("rừng gỗ tự nhiên") && kLower != "kiểu trạng thái" && kLower != "mã trạng thái") {
+                if (kLower.isNotEmpty()) {
 
                     val item = org.json.JSONObject()
 
@@ -313,7 +323,7 @@ class SurveyRepository(private val context: Context) {
 
                         val kLower = k.lowercase()
 
-                        if (!vLower.contains("rừng gỗ tự nhiên") && kLower != "kiểu trạng thái" && kLower != "mã trạng thái") {
+                        if (kLower.isNotEmpty()) {
 
                             map[k] = v
 
@@ -341,7 +351,7 @@ class SurveyRepository(private val context: Context) {
 
                         val kLower = key.lowercase()
 
-                        if (!vLower.contains("rừng gỗ tự nhiên") && kLower != "kiểu trạng thái" && kLower != "mã trạng thái") {
+                        if (kLower.isNotEmpty()) {
 
                             map[key] = v
 
@@ -489,7 +499,52 @@ class SurveyRepository(private val context: Context) {
 
 
 
-    suspend fun deleteWaypoint(id: Long) = withContext(Dispatchers.IO) { db.waypointDao().deleteById(id) }
+    private fun deleteLocalFilesOnDevice(photoPaths: String?, entityId: Long, exportPrefixes: List<String> = emptyList()) {
+        try {
+            photoPaths?.split("|")?.map { it.trim() }?.filter { it.isNotEmpty() && it != "null" }?.forEach { rawPath ->
+                try {
+                    if (rawPath.startsWith("content://")) {
+                        val uri = android.net.Uri.parse(rawPath)
+                        val realPath = com.baoverung.app.util.UriPathHelper.getRealPathFromURI(context, uri)
+                        if (!realPath.isNullOrBlank()) {
+                            java.io.File(realPath).takeIf { it.exists() }?.delete()
+                        }
+                        try { context.contentResolver.delete(uri, null, null) } catch (_: Throwable) {}
+                    } else {
+                        val cleanPath = rawPath.removePrefix("file://")
+                        val f = java.io.File(cleanPath)
+                        if (f.exists()) f.delete()
+                        // Xóa thêm trong MediaStore nếu ảnh nằm ở Pictures/BaoVeRung
+                        try {
+                            context.contentResolver.delete(
+                                android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                                "${android.provider.MediaStore.Images.Media.DATA}=?",
+                                arrayOf(f.absolutePath)
+                            )
+                        } catch (_: Throwable) {}
+                    }
+                } catch (_: Throwable) {}
+            }
+            if (exportPrefixes.isNotEmpty()) {
+                val expDir = getExportDirectory()
+                if (expDir.exists()) {
+                    expDir.listFiles()?.forEach { f ->
+                        val matchesId = f.name.contains("_id$entityId.") || f.name.contains("_id${entityId}_") || f.name == "Track_${entityId}.gpx"
+                        val matchesPrefix = exportPrefixes.any { p -> f.name.startsWith(p, ignoreCase = true) }
+                        if (matchesId && matchesPrefix) {
+                            try { f.delete() } catch (_: Throwable) {}
+                        }
+                    }
+                }
+            }
+        } catch (_: Throwable) {}
+    }
+
+    suspend fun deleteWaypoint(id: Long) = withContext(Dispatchers.IO) {
+        val wp = db.waypointDao().getById(id)
+        deleteLocalFilesOnDevice(wp?.photoPath, id, listOf("diemmoc_", "Diem_"))
+        db.waypointDao().deleteById(id)
+    }
 
     suspend fun markWaypointSynced(id: Long) = withContext(Dispatchers.IO) { val list = db.waypointDao().getAllWaypointsList(); val item = list.find { it.id == id }; if (item != null) db.waypointDao().update(item.copy(isSynced = true)) }
 
@@ -623,7 +678,10 @@ class SurveyRepository(private val context: Context) {
 
 
 
-    suspend fun deleteTrackLog(id: Long) = withContext(Dispatchers.IO) { db.trackLogDao().deleteById(id) }
+    suspend fun deleteTrackLog(id: Long) = withContext(Dispatchers.IO) {
+        deleteLocalFilesOnDevice(null, id, listOf("tracklog_", "Track_"))
+        db.trackLogDao().deleteById(id)
+    }
 
     suspend fun updateTrackCategory(id: Long, category: String, colorHex: String? = null) = withContext(Dispatchers.IO) { val item = db.trackLogDao().getById(id); if (item != null) db.trackLogDao().update(item.copy(category = category, displayColorHex = colorHex ?: item.displayColorHex, isSynced = false)) }
 
@@ -664,6 +722,10 @@ class SurveyRepository(private val context: Context) {
     suspend fun resetPatrolsSyncStatus() = withContext(Dispatchers.IO) { db.patrolLogDao().getAllPatrolLogsList().forEach { db.patrolLogDao().update(it.copy(isSynced = false)) } }
 
     suspend fun resetJournalsSyncStatus() = withContext(Dispatchers.IO) { db.dailyJournalDao().getAllDailyJournals().first().forEach { db.dailyJournalDao().update(it.copy(isSynced = false)) } }
+
+    suspend fun resetFloraFaunaSyncStatus() = withContext(Dispatchers.IO) { db.floraFaunaLogDao().getAllLogsList().forEach { db.floraFaunaLogDao().update(it.copy(isSynced = false)) } }
+
+    suspend fun resetNaturalImpactsSyncStatus() = withContext(Dispatchers.IO) { db.naturalImpactLogDao().getAllLogsList().forEach { db.naturalImpactLogDao().update(it.copy(isSynced = false)) } }
 
     suspend fun markPolygonSynced(id: Long) = withContext(Dispatchers.IO) { val item = db.polygonDao().getById(id); if (item != null) db.polygonDao().update(item.copy(isSynced = true)) }
 
@@ -740,6 +802,8 @@ class SurveyRepository(private val context: Context) {
 
 
             featureCache.evictAll()
+
+            layerFeaturesMemCache.remove(layer.id)
 
             db.gisFeatureDao().deleteByLayer(layer.id)
 
@@ -1111,6 +1175,25 @@ class SurveyRepository(private val context: Context) {
 
                 }
 
+            } else if (fType == "KML" || fType == "KMZ" || file.extension.equals("kml", ignoreCase = true) || file.extension.equals("kmz", ignoreCase = true)) {
+                // KML/KMZ luôn ở chuẩn quốc tế WGS-84 (lon, lat): ưu tiên KmlParser trực tiếp để không bị lệch trục/hệ chiếu
+                try {
+                    com.baoverung.app.gis.KmlParser.parseKmlOrKmzStreaming(file, layer.id, onProgress) { streamingFeat ->
+                        onFeat(streamingFeat)
+                    }
+                } catch (t: Throwable) {
+                    Log.w("SurveyRepository", "KmlParser streaming notice: ${t.message}")
+                }
+                if (totalAdded + chunk.size == 0) {
+                    try {
+                        val nativeFeats = com.baoverung.app.gis.NativeGdalParser.readGisLayerNativeSafe(context, file.absolutePath, layer.id, 0.0, 0)
+                        if (!nativeFeats.isNullOrEmpty()) {
+                            for (feat in nativeFeats) onFeat(feat)
+                        }
+                    } catch (t: Throwable) {
+                        Log.e("SurveyRepository", "Native GDAL KML/KMZ fallback error: ${t.message}")
+                    }
+                }
             } else if (fType in supportedNativeFormats) {
 
                 var nativeFeatures: List<GisFeature>? = null
@@ -1222,12 +1305,10 @@ class SurveyRepository(private val context: Context) {
 
 
             if (finalCount > 0) {
-                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                    try {
-                        val allFeatures = db.gisFeatureDao().getFeaturesByLayer(layer.id)
-                        saveGisDiskCache(context, file, layer.fileType, cm, zd, layer.coordinateSystem, allFeatures, layer.labelColumn)
-                    } catch (_: Throwable) {}
-                }
+                try {
+                    val allFeatures = db.gisFeatureDao().getFeaturesByLayer(layer.id)
+                    saveGisDiskCache(context, file, layer.fileType, cm, zd, layer.coordinateSystem, allFeatures, layer.labelColumn, layerId = layer.id)
+                } catch (_: Throwable) {}
             } else {
 
                 Log.w("SurveyRepository", "Layer ${layer.name} imported with 0 objects (retaining layer metadata).")
@@ -1242,7 +1323,9 @@ class SurveyRepository(private val context: Context) {
 
 
 
-    private fun getGisCacheFiles(context: Context, file: File, fileType: String): Pair<File, File> {
+    private fun getGisCacheFiles(context: Context, file: File, fileType: String, layerId: Long = 0L): Triple<File, File, File> {
+
+        val layerDir = if (layerId > 0L) File(context.filesDir, "gis_cache/layer_$layerId") else null
 
         val cacheDir = File(context.filesDir, "gis_cache").apply { if (!exists()) mkdirs() }
 
@@ -1250,11 +1333,51 @@ class SurveyRepository(private val context: Context) {
 
         val ext = fileType.lowercase()
 
-        val cacheFile = File(cacheDir, "${baseName}_${ext}_cache.bin")
 
-        val proj4File = File(cacheDir, "${baseName}_${ext}_proj4.json")
 
-        return Pair(cacheFile, proj4File)
+        val cacheFile = if (layerDir != null && (File(layerDir, "${baseName}_${ext}_cache.bin").exists() || !File(cacheDir, "${baseName}_${ext}_cache.bin").exists())) {
+
+            layerDir.mkdirs()
+
+            File(layerDir, "${baseName}_${ext}_cache.bin")
+
+        } else {
+
+            File(cacheDir, "${baseName}_${ext}_cache.bin")
+
+        }
+
+
+
+        val proj4File = if (layerDir != null && (File(layerDir, "${baseName}_${ext}_proj4.json").exists() || !File(cacheDir, "${baseName}_${ext}_proj4.json").exists())) {
+
+            layerDir.mkdirs()
+
+            File(layerDir, "${baseName}_${ext}_proj4.json")
+
+        } else {
+
+            File(cacheDir, "${baseName}_${ext}_proj4.json")
+
+        }
+
+
+
+        val attrFile = if (layerDir != null) {
+
+            layerDir.mkdirs()
+
+            File(layerDir, "${baseName}_${ext}_attrs.json")
+
+        } else {
+
+            File(cacheDir, "${baseName}_${ext}_attrs.json")
+
+        }
+
+
+
+        return Triple(cacheFile, proj4File, attrFile)
 
     }
 
@@ -1276,13 +1399,15 @@ class SurveyRepository(private val context: Context) {
 
         entities: List<GisFeatureEntity>,
 
-        labelColumn: String? = null
+        labelColumn: String? = null,
+
+        layerId: Long = 0L
 
     ) {
 
         try {
 
-            val (cacheFile, proj4File) = getGisCacheFiles(context, file, fileType)
+            val (cacheFile, proj4File, attrFile) = getGisCacheFiles(context, file, fileType, layerId)
 
             val cleanBaseName = file.nameWithoutExtension.replace(Regex("^gis_\\d+_"), "")
 
@@ -1290,17 +1415,87 @@ class SurveyRepository(private val context: Context) {
 
 
 
-            // Trích xuất toàn bộ danh sách trường thuộc tính để hỗ trợ đổi nhãn ngay trên file tạm
-
             val attrColumns = LinkedHashSet<String>()
 
-            for (ent in entities.take(250)) {
+            val rowsArray = org.json.JSONArray()
+
+            val memFeaturesList = ArrayList<GisFeature>(entities.size)
+
+
+
+            for (ent in entities) {
 
                 val attrs = parseAttributes(ent.attributesJson)
 
                 attrColumns.addAll(attrs.keys)
 
+                val pts = parseTrackPoints(ent.pointsJson)
+
+                val centroid = if (pts.isNotEmpty()) GisAreaCalculator.calculateCentroid(pts) else GpsPoint((ent.minLat + ent.maxLat) / 2.0, (ent.minLon + ent.maxLon) / 2.0)
+
+
+
+                val rObj = org.json.JSONObject()
+
+                rObj.put("id", ent.featureId)
+
+                rObj.put("lat", centroid.latitude)
+
+                rObj.put("lon", centroid.longitude)
+
+                val aObj = org.json.JSONObject()
+
+                attrs.forEach { (k, v) -> aObj.put(k, v) }
+
+                rObj.put("attrs", aObj)
+
+                rowsArray.put(rObj)
+
+
+
+                memFeaturesList.add(
+
+                    GisFeature(
+
+                        id = ent.featureId,
+
+                        layerId = if (layerId > 0L) layerId else ent.layerId,
+
+                        shapeType = parseShapeTypeSafe(ent.shapeType),
+
+                        points = pts,
+
+                        attributes = attrs,
+
+                        minLat = ent.minLat,
+
+                        maxLat = ent.maxLat,
+
+                        minLon = ent.minLon,
+
+                        maxLon = ent.maxLon,
+
+                        centroidLat = centroid.latitude,
+
+                        centroidLon = centroid.longitude
+
+                    )
+
+                )
+
             }
+
+
+
+            val targetLayerId = if (layerId > 0L) layerId else entities.firstOrNull()?.layerId ?: 0L
+
+            if (targetLayerId > 0L && memFeaturesList.isNotEmpty()) {
+
+                layerFeaturesMemCache[targetLayerId] = memFeaturesList
+
+            }
+
+
 
             val colsJsonArray = org.json.JSONArray()
 
@@ -1308,11 +1503,13 @@ class SurveyRepository(private val context: Context) {
 
 
 
-            // 1. Tệp [tên_file]_[định_dạng]_proj4.json lưu hệ chiếu, danh sách cột thuộc tính và nhãn đang chọn
+            // 1. Tệp proj4 / metadata JSON
 
             val proj4Json = org.json.JSONObject().apply {
 
                 put("version", 3)
+
+                put("layerId", targetLayerId)
 
                 put("fileName", file.name)
 
@@ -1338,15 +1535,43 @@ class SurveyRepository(private val context: Context) {
 
             }
 
+
+
             val tmpProj4 = File(proj4File.parentFile, "${proj4File.name}.tmp")
 
-            tmpProj4.writeText(proj4Json.toString(2))
+            tmpProj4.writeText(proj4Json.toString(2), Charsets.UTF_8)
 
             tmpProj4.renameTo(proj4File)
 
 
 
-            // 2. Tệp [tên_file]_[định_dạng]_cache.bin lưu toàn bộ hình học và thuộc tính qua byte array an toàn (không bao giờ vượt 64KB)
+            // 2. Tệp attributes_cache.json lưu trọn vẹn bảng thuộc tính cho Attribute Table Viewer
+
+            try {
+
+                val attrRoot = org.json.JSONObject().apply {
+
+                    put("layerId", targetLayerId)
+
+                    put("fileName", file.name)
+
+                    put("columns", colsJsonArray)
+
+                    put("rows", rowsArray)
+
+                }
+
+                val tmpAttr = File(attrFile.parentFile, "${attrFile.name}.tmp")
+
+                tmpAttr.writeText(attrRoot.toString(), Charsets.UTF_8)
+
+                tmpAttr.renameTo(attrFile)
+
+            } catch (_: Throwable) {}
+
+
+
+            // 3. Tệp geometry_cache.bin lưu toàn bộ hình học và thuộc tính qua byte array nhị phân an toàn
 
             val tmpCache = File(cacheFile.parentFile, "${cacheFile.name}.tmp")
 
@@ -1440,7 +1665,7 @@ class SurveyRepository(private val context: Context) {
 
         try {
 
-            val (cacheFile, proj4File) = getGisCacheFiles(context, file, fileType)
+            val (cacheFile, proj4File) = getGisCacheFiles(context, file, fileType, layerId)
 
             val cleanBaseName = file.nameWithoutExtension.replace(Regex("^gis_\\d+_"), "")
 
@@ -1579,90 +1804,82 @@ class SurveyRepository(private val context: Context) {
 
 
             if (list.isEmpty()) return null
-
-
-
-            // Nếu người dùng thay đổi hệ chiếu (KTT / Múi chiếu): chuyển đổi trực tiếp tọa độ từ file tạm mà không cần đọc lại file gốc
-
-            val needReproject = kotlin.math.abs(cachedCm - cm) > 0.001 || (zd != 0 && cachedZd != 0 && cachedZd != zd)
-
-            if (needReproject && cachedCm > 0.0 && cm > 0.0) {
-
-                val oldZ = if (cachedZd > 0) cachedZd else 6
-
-                val newZ = if (zd > 0) zd else 6
-
-                Log.i("SurveyRepository", "Reprojecting temporary cache file from (CM=$cachedCm, ZD=$oldZ) to (CM=$cm, ZD=$newZ)")
-
-                val reprojectedList = list.mapNotNull { ent ->
-
-                    val oldPts = parseTrackPoints(ent.pointsJson)
-
-                    if (oldPts.isEmpty()) return@mapNotNull null
-
-                    val newPts = oldPts.map { pt ->
-
-                        val (eX, nY) = CoordinateSystemConverter.wgs84ToVn2000(pt.latitude, pt.longitude, cachedCm, oldZ)
-
-                        val (nLat, nLon) = CoordinateSystemConverter.vn2000ToWgs84(eX, nY, cm, newZ)
-
-                        if (!nLat.isNaN() && !nLon.isNaN() && kotlin.math.abs(nLat) <= 90.0 && kotlin.math.abs(nLon) <= 180.0) {
-
-                            GpsPoint(latitude = nLat, longitude = nLon)
-
-                        } else {
-
-                            pt
-
-                        }
-
-                    }
-
-                    val minLat = newPts.minOf { it.latitude }
-
-                    val maxLat = newPts.maxOf { it.latitude }
-
-                    val minLon = newPts.minOf { it.longitude }
-
-                    val maxLon = newPts.maxOf { it.longitude }
-
-                    ent.copy(
-
-                        pointsJson = formatTrackPointsToJson(newPts),
-
-                        minLat = minLat,
-
-                        maxLat = maxLat,
-
-                        minLon = minLon,
-
-                        maxLon = maxLon
-
-                    )
-
-                }
-
-                if (reprojectedList.isNotEmpty()) {
-
-                    val sysName = CoordinateSystemConverter.SYSTEMS.find { it.centralMeridian == cm && it.zoneDegrees == newZ }?.name
-
-                        ?: "VN2000 (KTT $cm°)"
-
-                    saveGisDiskCache(context, file, fileType, cm, newZ, sysName, reprojectedList, savedLabelCol)
-
-                    return reprojectedList
-
-                }
-
-            } else if (needReproject) {
-
+            if (fileType.uppercase() in listOf("SHP", "TAB", "MIF") &&
+                list.take(50).all { it.attributesJson.isBlank() || it.attributesJson == "[]" || it.attributesJson == "{}" }
+            ) {
+                Log.i("SurveyRepository", "Invalidating disk cache for ${file.name} because cached attributes are empty")
                 return null
-
             }
 
 
 
-            return list
+            // Nếu người dùng thay đổi hệ chiếu (KTT / Múi chiếu): chuyển đổi trực tiếp tọa độ từ file tạm mà không cần đọc lại file gốc
+            val needReproject = kotlin.math.abs(cachedCm - cm) > 0.001 || (zd != 0 && cachedZd != 0 && cachedZd != zd)
+            val finalEntities = if (needReproject && cachedCm > 0.0 && cm > 0.0) {
+                val oldZ = if (cachedZd > 0) cachedZd else 6
+                val newZ = if (zd > 0) zd else 6
+                Log.i("SurveyRepository", "Reprojecting temporary cache file from (CM=$cachedCm, ZD=$oldZ) to (CM=$cm, ZD=$newZ)")
+                val reprojectedList = list.mapNotNull { ent ->
+                    val oldPts = parseTrackPoints(ent.pointsJson)
+                    if (oldPts.isEmpty()) return@mapNotNull null
+                    val newPts = oldPts.map { pt ->
+                        val (eX, nY) = CoordinateSystemConverter.wgs84ToVn2000(pt.latitude, pt.longitude, cachedCm, oldZ)
+                        val (nLat, nLon) = CoordinateSystemConverter.vn2000ToWgs84(eX, nY, cm, newZ)
+                        if (!nLat.isNaN() && !nLon.isNaN() && kotlin.math.abs(nLat) <= 90.0 && kotlin.math.abs(nLon) <= 180.0) {
+                            GpsPoint(latitude = nLat, longitude = nLon)
+                        } else {
+                            pt
+                        }
+                    }
+                    val minLat = newPts.minOf { it.latitude }
+                    val maxLat = newPts.maxOf { it.latitude }
+                    val minLon = newPts.minOf { it.longitude }
+                    val maxLon = newPts.maxOf { it.longitude }
+                    ent.copy(
+                        pointsJson = formatTrackPointsToJson(newPts),
+                        minLat = minLat,
+                        maxLat = maxLat,
+                        minLon = minLon,
+                        maxLon = maxLon
+                    )
+                }
+                if (reprojectedList.isNotEmpty()) {
+                    val sysName = CoordinateSystemConverter.SYSTEMS.find { it.centralMeridian == cm && it.zoneDegrees == newZ }?.name
+                        ?: "VN2000 (KTT $cm°)"
+                    saveGisDiskCache(context, file, fileType, cm, newZ, sysName, reprojectedList, savedLabelCol, layerId = layerId)
+                    reprojectedList
+                } else {
+                    return null
+                }
+            } else if (needReproject) {
+                return null
+            } else {
+                list
+            }
+
+            // Nạp tức thì vào Memory Cache để các lần truy vấn tiếp theo đạt tốc độ 0ms
+            val memFeatures = finalEntities.map { ent ->
+                val pts = parseTrackPoints(ent.pointsJson)
+                val centroid = if (pts.isNotEmpty()) GisAreaCalculator.calculateCentroid(pts) else GpsPoint((ent.minLat + ent.maxLat) / 2.0, (ent.minLon + ent.maxLon) / 2.0)
+                GisFeature(
+                    id = ent.featureId,
+                    layerId = layerId,
+                    shapeType = parseShapeTypeSafe(ent.shapeType),
+                    points = pts,
+                    attributes = parseAttributes(ent.attributesJson),
+                    minLat = ent.minLat,
+                    maxLat = ent.maxLat,
+                    minLon = ent.minLon,
+                    maxLon = ent.maxLon,
+                    centroidLat = centroid.latitude,
+                    centroidLon = centroid.longitude
+                )
+            }
+            if (layerId > 0L && memFeatures.isNotEmpty()) {
+                layerFeaturesMemCache[layerId] = memFeatures
+            }
+
+            return finalEntities
 
         } catch (e: Throwable) {
 
@@ -1705,34 +1922,261 @@ class SurveyRepository(private val context: Context) {
 
 
     suspend fun getFeaturesForLayer(layer: GisLayerEntity, forceReload: Boolean = false): List<GisFeature> = withContext(Dispatchers.IO) {
-
-        var count = db.gisFeatureDao().getCountByLayer(layer.id)
-
-        if (forceReload || (count == 0 && !loadedLayerIds.contains(layer.id))) {
-
-            loadedLayerIds.add(layer.id)
-
-            cacheLayerFeatures(layer)
-
-            count = db.gisFeatureDao().getCountByLayer(layer.id)
-
+        if (!forceReload) {
+            val mem = layerFeaturesMemCache[layer.id]
+            if (mem != null && mem.isNotEmpty()) {
+                return@withContext mem
+            }
         }
 
-        if (count > 0) {
+        if (forceReload) {
+            loadedLayerIds.add(layer.id)
+            cacheLayerFeatures(layer)
+        } else {
+            // Wait if cacheLayerFeatures is currently running for this layer
+            val countInitial = layerCacheMutex.withLock {
+                val memLocked = layerFeaturesMemCache[layer.id]
+                if (memLocked != null && memLocked.isNotEmpty()) {
+                    return@withContext memLocked
+                }
+                db.gisFeatureDao().getCountByLayer(layer.id)
+            }
+            if (countInitial == 0 && !loadedLayerIds.contains(layer.id)) {
+                loadedLayerIds.add(layer.id)
+                cacheLayerFeatures(layer)
+            }
+        }
 
-            return@withContext db.gisFeatureDao().getFeaturesByLayer(layer.id).map { entity -> 
+        val memAfter = layerFeaturesMemCache[layer.id]
+        if (memAfter != null && memAfter.isNotEmpty()) {
+            return@withContext memAfter
+        }
 
-                val pts = parseTrackPoints(entity.pointsJson)
+        layerCacheMutex.withLock {
+            val memLockedAfter = layerFeaturesMemCache[layer.id]
+            if (memLockedAfter != null && memLockedAfter.isNotEmpty()) {
+                return@withContext memLockedAfter
+            }
+            val count = db.gisFeatureDao().getCountByLayer(layer.id)
+            if (count > 0) {
+                val loaded = db.gisFeatureDao().getFeaturesByLayer(layer.id).map { entity -> 
+                    val pts = parseTrackPoints(entity.pointsJson)
+                    val centroid = if (pts.isNotEmpty()) GisAreaCalculator.calculateCentroid(pts) else GpsPoint((entity.minLat + entity.maxLat) / 2.0, (entity.minLon + entity.maxLon) / 2.0)
+                    GisFeature(id = entity.featureId, layerId = entity.layerId, shapeType = parseShapeTypeSafe(entity.shapeType), points = pts, attributes = parseAttributes(entity.attributesJson), minLat = entity.minLat, maxLat = entity.maxLat, minLon = entity.minLon, maxLon = entity.maxLon, centroidLat = centroid.latitude, centroidLon = centroid.longitude) 
+                }
+                if (loaded.isNotEmpty()) {
+                    layerFeaturesMemCache[layer.id] = loaded
+                }
+                return@withContext loaded
+            }
+        }
 
-                val centroid = if (pts.isNotEmpty()) GisAreaCalculator.calculateCentroid(pts) else GpsPoint(0.0, 0.0)
+        emptyList<GisFeature>()
+    }
 
-                GisFeature(id = entity.featureId, layerId = entity.layerId, shapeType = parseShapeTypeSafe(entity.shapeType), points = pts, attributes = parseAttributes(entity.attributesJson), minLat = entity.minLat, maxLat = entity.maxLat, minLon = entity.minLon, maxLon = entity.maxLon, centroidLat = centroid.latitude, centroidLon = centroid.longitude) 
+
+
+    suspend fun getLayerAttributeTable(layerId: Long): AttributeTableData = withContext(Dispatchers.IO) {
+
+        val layer = db.gisLayerDao().getAllGisLayersList().find { it.id == layerId }
+
+        val layerName = layer?.name ?: "Lớp $layerId"
+
+        val fileType = layer?.fileType ?: ""
+
+        val crs = layer?.coordinateSystem ?: ""
+
+
+
+        val file = if (layer != null) File(layer.filePath) else File("")
+
+        val (_, _, attrFile) = getGisCacheFiles(context, file, fileType, layerId)
+
+
+
+        if (attrFile.exists()) {
+
+            try {
+
+                val jsonStr = attrFile.readText(Charsets.UTF_8)
+
+                val root = org.json.JSONObject(jsonStr)
+
+                val colsArray = root.optJSONArray("columns")
+
+                val cols = mutableListOf<String>()
+
+                if (colsArray != null) {
+
+                    for (i in 0 until colsArray.length()) {
+
+                        cols.add(colsArray.getString(i))
+
+                    }
+
+                }
+
+                val rowsArray = root.optJSONArray("rows")
+
+                val rows = mutableListOf<FeatureRowItem>()
+
+                if (rowsArray != null) {
+
+                    for (i in 0 until rowsArray.length()) {
+
+                        val rowObj = rowsArray.getJSONObject(i)
+
+                        val id = rowObj.optString("id", "")
+
+                        val lat = rowObj.optDouble("lat", 0.0)
+
+                        val lon = rowObj.optDouble("lon", 0.0)
+
+                        val attrsObj = rowObj.optJSONObject("attrs")
+
+                        val attrsMap = mutableMapOf<String, String>()
+
+                        if (attrsObj != null) {
+
+                            val keys = attrsObj.keys()
+
+                            while (keys.hasNext()) {
+
+                                val k = keys.next()
+
+                                attrsMap[k] = attrsObj.optString(k, "")
+
+                            }
+
+                        }
+
+                        rows.add(FeatureRowItem(id = id, centroidLat = lat, centroidLon = lon, attributes = attrsMap))
+
+                    }
+
+                }
+
+                if (rows.isNotEmpty()) {
+
+                    return@withContext AttributeTableData(
+
+                        layerId = layerId,
+
+                        layerName = layerName,
+
+                        fileType = fileType,
+
+                        coordinateSystem = crs,
+
+                        columns = cols,
+
+                        rows = rows
+
+                    )
+
+                }
+
+            } catch (e: Throwable) {
+
+                Log.w("SurveyRepository", "Error reading attributes_cache.json: ${e.message}")
 
             }
 
         }
 
-        emptyList<GisFeature>()
+
+
+        // Fallback: Lấy trực tiếp từ memory cache hoặc DB
+
+        val features = if (layer != null) getFeaturesForLayer(layer) else emptyList()
+
+        val cols = LinkedHashSet<String>()
+
+        val rows = features.map { feat ->
+
+            cols.addAll(feat.attributes.keys)
+
+            FeatureRowItem(
+
+                id = feat.id,
+
+                centroidLat = feat.centroidLat,
+
+                centroidLon = feat.centroidLon,
+
+                attributes = feat.attributes
+
+            )
+
+        }
+
+        val colsList = cols.toList()
+
+
+
+        // Lưu tệp tạm để lần sau mở tức thì
+
+        if (rows.isNotEmpty() && layer != null) {
+
+            try {
+
+                val root = org.json.JSONObject()
+
+                val colsArray = org.json.JSONArray()
+
+                colsList.forEach { colsArray.put(it) }
+
+                root.put("columns", colsArray)
+
+                val rowsArray = org.json.JSONArray()
+
+                rows.take(5000).forEach { r ->
+
+                    val rObj = org.json.JSONObject()
+
+                    rObj.put("id", r.id)
+
+                    rObj.put("lat", r.centroidLat)
+
+                    rObj.put("lon", r.centroidLon)
+
+                    val aObj = org.json.JSONObject()
+
+                    r.attributes.forEach { (k, v) -> aObj.put(k, v) }
+
+                    rObj.put("attrs", aObj)
+
+                    rowsArray.put(rObj)
+
+                }
+
+                root.put("rows", rowsArray)
+
+                attrFile.parentFile?.mkdirs()
+
+                attrFile.writeText(root.toString(), Charsets.UTF_8)
+
+            } catch (_: Throwable) {}
+
+        }
+
+
+
+        AttributeTableData(
+
+            layerId = layerId,
+
+            layerName = layerName,
+
+            fileType = fileType,
+
+            coordinateSystem = crs,
+
+            columns = colsList,
+
+            rows = rows
+
+        )
 
     }
 
@@ -2025,7 +2469,7 @@ class SurveyRepository(private val context: Context) {
 
             if (file.exists()) {
 
-                val (_, proj4File) = getGisCacheFiles(context, file, layer.fileType)
+                val (_, proj4File) = getGisCacheFiles(context, file, layer.fileType, layer.id)
 
                 if (proj4File.exists()) {
 
@@ -2089,30 +2533,49 @@ class SurveyRepository(private val context: Context) {
 
     }
 
+    suspend fun getSampleAttributesForLayer(layer: GisLayerEntity): Map<String, String> = withContext(Dispatchers.IO) {
+        try {
+            val mem = layerFeaturesMemCache[layer.id]
+            if (mem != null && mem.isNotEmpty()) {
+                val sample = mutableMapOf<String, String>()
+                for (feat in mem.take(30)) {
+                    for ((k, v) in feat.attributes) {
+                        if (k.isNotBlank() && v.isNotBlank() && v != "null" && !sample.containsKey(k)) {
+                            sample[k] = v.trim()
+                        }
+                    }
+                }
+                if (sample.isNotEmpty()) return@withContext sample
+            }
+            val dbFeatures = db.gisFeatureDao().getFeaturesByLayer(layer.id)
+            val sample = mutableMapOf<String, String>()
+            for (entity in dbFeatures.take(30)) {
+                val attrs = parseAttributes(entity.attributesJson)
+                for ((k, v) in attrs) {
+                    if (k.isNotBlank() && v.isNotBlank() && v != "null" && !sample.containsKey(k)) {
+                        sample[k] = v.trim()
+                    }
+                }
+            }
+            sample
+        } catch (_: Throwable) {
+            emptyMap()
+        }
+    }
+
     suspend fun updateGisLayerCoordSys(id: Long, cm: Double, zd: Int) = withContext(Dispatchers.IO) { 
-
         val layer = db.gisLayerDao().getAllGisLayersList().find { it.id == id }
-
         if (layer != null) { 
-
             featureCache.evictAll()
-
+            layerFeaturesMemCache.remove(layer.id)
+            loadedLayerIds.remove(layer.id)
             val systemName = if (cm == 0.0) "WGS 84"
-
             else CoordinateSystemConverter.SYSTEMS.find { it.centralMeridian == cm && it.zoneDegrees == zd }?.name 
-
             ?: "VN2000 (KTT $cm°)"
-
             val updatedLayer = layer.copy(centralMeridian = cm, zoneDegrees = zd, coordinateSystem = systemName)
-
             db.gisLayerDao().update(updatedLayer)
-
             db.gisFeatureDao().deleteByLayer(id)
-
-            cacheLayerFeatures(updatedLayer) 
-
         } 
-
     }
 
     suspend fun toggleGisLayerVisibility(layer: GisLayerEntity) = withContext(Dispatchers.IO) { db.gisLayerDao().update(layer.copy(isVisible = !layer.isVisible)) }
@@ -2139,11 +2602,17 @@ class SurveyRepository(private val context: Context) {
 
                 val file = File(l.filePath)
 
-                val (cacheFile, proj4File) = getGisCacheFiles(context, file, l.fileType)
+                val (cacheFile, proj4File, attrFile) = getGisCacheFiles(context, file, l.fileType, id)
 
                 if (cacheFile.exists()) cacheFile.delete()
 
                 if (proj4File.exists()) proj4File.delete()
+
+                if (attrFile.exists()) attrFile.delete()
+
+                val layerDir = File(context.filesDir, "gis_cache/layer_$id")
+
+                if (layerDir.exists()) layerDir.deleteRecursively()
 
             } catch (_: Throwable) {}
 
@@ -2152,6 +2621,8 @@ class SurveyRepository(private val context: Context) {
         db.gisLayerDao().deleteById(id)
 
         db.gisFeatureDao().deleteByLayer(id)
+
+        layerFeaturesMemCache.remove(id)
 
         featureCache.evictAll()
 
@@ -2167,16 +2638,17 @@ class SurveyRepository(private val context: Context) {
 
         if (l != null) {
 
+            featureCache.evictAll()
+            layerFeaturesMemCache.remove(l.id)
+            loadedLayerIds.remove(l.id)
+
             db.gisLayerDao().update(l.copy(labelColumn = column))
 
             // Đồng bộ trường nhãn vào file tạm _proj4.json để lưu giữ cấu hình nhãn trên lớp tạm
 
             try {
-
                 val file = File(l.filePath)
-
-                val (_, proj4File) = getGisCacheFiles(context, file, l.fileType)
-
+                val (_, proj4File) = getGisCacheFiles(context, file, l.fileType, l.id)
                 if (proj4File.exists()) {
 
                     val json = org.json.JSONObject(proj4File.readText())
@@ -2485,6 +2957,8 @@ class SurveyRepository(private val context: Context) {
 
                 unitName = user.unit,
 
+                departmentName = user.department,
+
                 email = user.email,
 
                 phone = user.phoneNumber,
@@ -2615,11 +3089,23 @@ class SurveyRepository(private val context: Context) {
 
 
 
-    suspend fun deletePatrolLog(id: Long) = withContext(Dispatchers.IO) { db.patrolLogDao().deleteById(id) }
+    suspend fun deletePatrolLog(id: Long) = withContext(Dispatchers.IO) {
+        val log = db.patrolLogDao().getById(id)
+        deleteLocalFilesOnDevice(log?.photoPath, id, listOf("bienban_suvu_", "baocao_ngay_suvu_"))
+        db.patrolLogDao().deleteById(id)
+    }
 
-    suspend fun deleteFloraFaunaLog(id: Long) = withContext(Dispatchers.IO) { db.floraFaunaLogDao().deleteById(id) }
+    suspend fun deleteFloraFaunaLog(id: Long) = withContext(Dispatchers.IO) {
+        val log = db.floraFaunaLogDao().getById(id)
+        deleteLocalFilesOnDevice(log?.photoPath, id, listOf("phieughinhan_dongthucvat_"))
+        db.floraFaunaLogDao().deleteById(id)
+    }
 
-    suspend fun deleteNaturalImpactLog(id: Long) = withContext(Dispatchers.IO) { db.naturalImpactLogDao().deleteById(id) }
+    suspend fun deleteNaturalImpactLog(id: Long) = withContext(Dispatchers.IO) {
+        val log = db.naturalImpactLogDao().getById(id)
+        deleteLocalFilesOnDevice(log?.photoPath, id, listOf("phieughinhan_tacdongtn_"))
+        db.naturalImpactLogDao().deleteById(id)
+    }
 
     suspend fun updateWaypointColor(id: Long, color: String) = withContext(Dispatchers.IO) { val list = db.waypointDao().getAllWaypointsList(); val item = list.find { it.id == id }; if (item != null) db.waypointDao().update(item.copy(displayColorHex = color, isSynced = false)) }
 
@@ -2640,6 +3126,71 @@ class SurveyRepository(private val context: Context) {
     suspend fun updatePolygonColor(id: Long, color: String) = withContext(Dispatchers.IO) { val item = db.polygonDao().getById(id); if (item != null) db.polygonDao().update(item.copy(displayColorHex = color, isSynced = false)) }
 
     suspend fun updatePolygonTitle(id: Long, title: String) = withContext(Dispatchers.IO) { val item = db.polygonDao().getById(id); if (item != null) db.polygonDao().update(item.copy(title = title, isSynced = false)) }
+
+    suspend fun updatePolygonPoints(id: Long, points: List<GpsPoint>) = withContext(Dispatchers.IO) {
+        val validPoints = points.filter { !it.latitude.isNaN() && !it.longitude.isNaN() && !it.latitude.isInfinite() && !it.longitude.isInfinite() }
+        if (validPoints.size < 3) return@withContext
+        val item = db.polygonDao().getById(id) ?: return@withContext
+        val rawCLat = validPoints.map { it.latitude }.average()
+        val rawCLon = validPoints.map { it.longitude }.average()
+        val cLat = if (rawCLat.isNaN() || rawCLat.isInfinite()) 0.0 else rawCLat
+        val cLon = if (rawCLon.isNaN() || rawCLon.isInfinite()) 0.0 else rawCLon
+        val currentSys = CoordinateSystemConverter.getActiveSystem(prefs)
+        val (rawVx, rawVy) = CoordinateSystemConverter.fromWgs84(cLat, cLon, currentSys)
+        val vx = if (rawVx.isNaN() || rawVx.isInfinite()) 0.0 else rawVx
+        val vy = if (rawVy.isNaN() || rawVy.isInfinite()) 0.0 else rawVy
+        val rawAreaSqM = GisAreaCalculator.calculatePolygonArea(validPoints)
+        val areaSqM = if (rawAreaSqM.isNaN() || rawAreaSqM.isInfinite()) 0.0 else rawAreaSqM
+        val areaHectares = areaSqM / 10000.0
+        val rawPerim = GisAreaCalculator.calculatePolygonPerimeter(validPoints)
+        val perimMeters = if (rawPerim.isNaN() || rawPerim.isInfinite()) 0.0 else rawPerim
+        val newDesc = if (item.description.contains("[ĐÃ SỬA]")) item.description else (item.description + " [ĐÃ SỬA]").trim()
+        val updated = item.copy(
+            pointsJson = formatTrackPointsToJson(validPoints),
+            description = newDesc,
+            areaSquareMeters = areaSqM,
+            areaHa = areaHectares,
+            perimeterMeters = perimMeters,
+            centroidLat = cLat,
+            centroidLon = cLon,
+            centroidVn2000X = vx,
+            centroidVn2000Y = vy,
+            isSynced = false
+        )
+        db.polygonDao().update(updated)
+    }
+
+    suspend fun updateTrackPoints(id: Long, points: List<GpsPoint>) = withContext(Dispatchers.IO) {
+        val validPoints = points.filter { !it.latitude.isNaN() && !it.longitude.isNaN() }
+        if (validPoints.size < 2) return@withContext
+        val item = db.trackLogDao().getById(id) ?: return@withContext
+        val rawDist = GisAreaCalculator.calculatePathLength(validPoints)
+        val ptsJson = formatTrackPointsToJson(validPoints, true)
+        val newTitle = if (item.title.contains("[ĐÃ SỬA]")) item.title else (item.title + " [ĐÃ SỬA]").trim()
+        val updated = item.copy(
+            title = newTitle,
+            pointsJson = ptsJson,
+            sampledPointsJson = ptsJson,
+            category = "EDITED_LINE",
+            totalDistanceMeters = rawDist,
+            isSynced = false
+        )
+        db.trackLogDao().update(updated)
+    }
+
+    suspend fun updateWaypointLocation(id: Long, lat: Double, lon: Double) = withContext(Dispatchers.IO) {
+        val item = db.waypointDao().getById(id) ?: return@withContext
+        val currentSys = CoordinateSystemConverter.getActiveSystem(prefs)
+        val (vx, vy) = CoordinateSystemConverter.fromWgs84(lat, lon, currentSys)
+        val updated = item.copy(
+            latitude = lat,
+            longitude = lon,
+            vn2000X = vx,
+            vn2000Y = vy,
+            isSynced = false
+        )
+        db.waypointDao().update(updated)
+    }
 
     suspend fun updateDailyJournalColor(id: Long, color: String) = withContext(Dispatchers.IO) { db.dailyJournalDao().updateColor(id, color) }
 
@@ -2769,7 +3320,10 @@ class SurveyRepository(private val context: Context) {
 
     }
 
-    suspend fun deletePolygon(id: Long) = withContext(Dispatchers.IO) { db.polygonDao().deleteById(id) }
+    suspend fun deletePolygon(id: Long) = withContext(Dispatchers.IO) {
+        deleteLocalFilesOnDevice(null, id, listOf("vungkiemtra_", "Vung_"))
+        db.polygonDao().deleteById(id)
+    }
 
     suspend fun saveDailyJournal(date: String, content: String, notes: String, weather: String = "", team: String = "", compartment: String = "", color: String = "#FF1976D2"): Long = withContext(Dispatchers.IO) { val user = getUserSession(); val existing = db.dailyJournalDao().getByDate(date); val entity = DailyJournalEntity(id = existing?.id ?: 0L, dateStr = date, content = content, notes = notes, userEmail = user.email.ifEmpty { "nguyenbahung.ctdt@gmail.com" }, linkedDataJson = getLinkedDataSummaryForDate(date), weather = weather, patrolTeam = team, patrolCompartment = compartment, displayColorHex = color); if (existing != null) { db.dailyJournalDao().update(entity); existing.id } else db.dailyJournalDao().insert(entity) }
 
@@ -2817,298 +3371,315 @@ class SurveyRepository(private val context: Context) {
 
     }
 
-    suspend fun exportFilteredDailyReportPackage(waypoints: List<WaypointEntity>, tracks: List<TrackLogEntity>, patrols: List<PatrolLogEntity>, polygons: List<PolygonEntity>, date: String): FullReportPackage = withContext(Dispatchers.IO) {
-
-        val ts = System.currentTimeMillis()
-
+    suspend fun exportFilteredDailyReportPackage(
+        waypoints: List<WaypointEntity>,
+        tracks: List<TrackLogEntity>,
+        patrols: List<PatrolLogEntity>,
+        polygons: List<PolygonEntity>,
+        date: String,
+        floraFauna: List<FloraFaunaLogEntity>? = null,
+        impacts: List<NaturalImpactLogEntity>? = null,
+        journal: DailyJournalEntity? = null
+    ): FullReportPackage = withContext(Dispatchers.IO) {
         val dir = getExportDirectory()
-
         val user = getUserSession()
-
-        val report = File(dir, "BaoCao_${date.replace("/", "_")}_$ts".toNonAccent() + ".docx")
-
-        
+        val report = File(dir, ReportNamingHelper.dailyReportWord(user.displayName, date))
 
         val activeSystemId = prefs.activeCoordinateSystem
-
         val systemName = CoordinateSystemConverter.SYSTEMS.find { it.id == activeSystemId }?.name ?: activeSystemId
 
-        
+        val sdfYmd = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val sdfDmy = java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault())
+        fun matchesDate(timestamp: Long): Boolean {
+            val d = java.util.Date(timestamp)
+            val strYmd = sdfYmd.format(d)
+            val strDmy = sdfDmy.format(d)
+            val normInput = date.replace("/", "-")
+            return strYmd == normInput || strDmy == date || strYmd == date || strDmy.replace("/", "-") == normInput
+        }
+
+        val ffLogs = floraFauna ?: try { db.floraFaunaLogDao().getAllLogsList().filter { matchesDate(it.timestampUtc) } } catch (e: Throwable) { emptyList() }
+        val niLogs = impacts ?: try { db.naturalImpactLogDao().getAllLogsList().filter { matchesDate(it.timestampUtc) } } catch (e: Throwable) { emptyList() }
+        val dayJournal = journal ?: try { db.dailyJournalDao().getAllDailyJournalsList().find { it.dateStr == date || matchesDate(it.timestampUtc) } } catch (e: Throwable) { null }
 
         val gpxs = tracks.mapNotNull { 
-
             try {
-
-                val f = File(dir, "track_${it.id}".toNonAccent() + ".gpx")
-
+                val f = File(dir, ReportNamingHelper.trackGpx(user.displayName, date, it.id))
                 GpxExporter.exportTrackLogToGpx(it, parseTrackPoints(it.pointsJson), f)
-
                 f
-
             } catch (e: Throwable) { null }
+        }.toMutableList()
 
+        val wayGpx = File(dir, ReportNamingHelper.waypointsBatchGpx(user.displayName, date))
+        if (waypoints.isNotEmpty()) {
+            try { GpxExporter.exportWaypointsToGpx(waypoints, wayGpx) } catch (e: Throwable) { e.printStackTrace() }
         }
 
         val words = mutableListOf<File>()
-
         patrols.forEach { 
-
             try {
-
-                val f = File(dir, "patrol_${it.id}".toNonAccent() + ".docx")
-
-                WordExportHelper.exportPatrolLogToWord(context, it, systemName, user.unit, user.email, user.phoneNumber, f)?.let { words.add(it) }
-
+                val f = File(dir, ReportNamingHelper.patrolWord(user.displayName, date, it.id))
+                WordExportHelper.exportPatrolLogToWord(context, it, systemName, user.unit, departmentName = user.department, email = user.email, phone = user.phoneNumber, outputFile = f)?.let { words.add(it) }
             } catch (e: Throwable) { e.printStackTrace() }
-
         }
-
-        
-
-        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
-
-        val formattedDate = date.replace("/", "-")
-
-        val ffLogs = try { db.floraFaunaLogDao().getAllLogsList().filter { sdf.format(java.util.Date(it.timestampUtc)) == formattedDate } } catch (e: Throwable) { emptyList() }
 
         ffLogs.forEach { 
-
             try {
-
-                val f = File(dir, "ff_${it.id}".toNonAccent() + ".docx")
-
-                WordExportHelper.exportFloraFaunaLogToWord(context, it, systemName, user.unit, user.email, user.phoneNumber, f)?.let { words.add(it) }
-
+                val f = File(dir, ReportNamingHelper.floraFaunaWord(user.displayName, date, it.id))
+                WordExportHelper.exportFloraFaunaLogToWord(context, it, systemName, user.unit, departmentName = user.department, email = user.email, phone = user.phoneNumber, outputFile = f)?.let { words.add(it) }
             } catch (e: Throwable) { e.printStackTrace() }
-
         }
-
-        
-
-        val niLogs = try { db.naturalImpactLogDao().getAllLogsList().filter { sdf.format(java.util.Date(it.timestampUtc)) == formattedDate } } catch (e: Throwable) { emptyList() }
 
         niLogs.forEach { 
-
             try {
-
-                val f = File(dir, "ni_${it.id}".toNonAccent() + ".docx")
-
-                WordExportHelper.exportNaturalImpactLogToWord(context, it, systemName, user.unit, user.email, user.phoneNumber, f)?.let { words.add(it) }
-
+                val f = File(dir, ReportNamingHelper.naturalImpactWord(user.displayName, date, it.id))
+                WordExportHelper.exportNaturalImpactLogToWord(context, it, systemName, user.unit, departmentName = user.department, email = user.email, phone = user.phoneNumber, outputFile = f)?.let { words.add(it) }
             } catch (e: Throwable) { e.printStackTrace() }
-
         }
 
-
+        if (dayJournal != null) {
+            try {
+                val f = File(dir, ReportNamingHelper.dailyJournalWord(user.displayName, date))
+                WordExportHelper.exportDailyJournalToWord(context, dayJournal, systemName, user.displayName, user.unit, departmentName = user.department, email = user.email, phone = user.phoneNumber, outputFile = f)?.let { words.add(it) }
+            } catch (e: Throwable) { e.printStackTrace() }
+        }
 
         val pGpxs = polygons.mapNotNull { 
-
             try {
-
-                val f = File(dir, "vung_${it.id}".toNonAccent() + ".gpx")
-
+                val f = File(dir, ReportNamingHelper.polygonGpx(user.displayName, date, it.id))
                 GpxExporter.exportPolygonToGpx(it, f)
-
                 f
-
             } catch (e: Throwable) { null }
-
         }
 
-        
-
-        val photoFilesMapFilter = mutableMapOf<String, File>()
-
-        waypoints.forEach { wp -> wp.photoPath?.let { p -> val f = File(p); if (f.exists() && f.isFile) photoFilesMapFilter[f.name.lowercase()] = f } }
-
-        patrols.forEach { p -> p.photoPath?.split("|")?.forEach { path -> if (path.isNotBlank()) { val f = File(path); if (f.exists() && f.isFile) photoFilesMapFilter[f.name.lowercase()] = f } } }
-
-        ffLogs.forEach { l -> l.photoPath?.split("|")?.forEach { path -> if (path.isNotBlank()) { val f = File(path); if (f.exists() && f.isFile) photoFilesMapFilter[f.name.lowercase()] = f } } }
-
-        niLogs.forEach { l -> l.photoPath?.split("|")?.forEach { path -> if (path.isNotBlank()) { val f = File(path); if (f.exists() && f.isFile) photoFilesMapFilter[f.name.lowercase()] = f } } }
-
-        val photoFiles = photoFilesMapFilter.values.toList()
-
-
+        val photoFiles = PhotoAttachmentScanner.scanRelatedPhotosForDate(
+            context = context,
+            dateStr = date,
+            waypoints = waypoints,
+            patrols = patrols,
+            floraFauna = ffLogs,
+            impacts = niLogs
+        )
 
         try {
-
-            WordExportHelper.exportSummaryToWord(context, "BÁO CÁO THỰC ĐỊA", "Báo cáo ngày $date\nCán bộ: ${user.displayName}\nĐơn vị: ${user.unit}", report)
-
+            WordExportHelper.exportComprehensiveDailyReportToWord(
+                context = context,
+                dateStr = date,
+                officerName = user.displayName,
+                unitName = user.unit,
+                departmentName = user.department,
+                email = user.email,
+                phone = user.phoneNumber,
+                systemName = systemName,
+                waypoints = waypoints,
+                tracks = tracks,
+                polygons = polygons,
+                patrols = patrols,
+                ffLogs = ffLogs,
+                niLogs = niLogs,
+                journal = dayJournal,
+                outputFile = report
+            )
         } catch (e: Throwable) { e.printStackTrace() }
 
-        
-
         val all = mutableListOf<File>()
-
         if (report.exists()) all.add(report)
-
+        if (wayGpx.exists()) all.add(wayGpx)
         all.addAll(gpxs); all.addAll(words); all.addAll(pGpxs); all.addAll(photoFiles)
 
-        FullReportPackage(report, gpxs, photoFiles, all)
-
-    }
-
-
-
-    suspend fun exportFullDailyReportPackage(): FullReportPackage = withContext(Dispatchers.IO) {
-
-        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-
-        val start = getStartOfDayTimestamp()
-
-        val waypoints = try { db.waypointDao().getAllWaypointsList().filter { it.timestampUtc >= start } } catch (e: Throwable) { emptyList() }
-
-        val tracks = try { db.trackLogDao().getAllTrackLogsList().filter { it.startTimeUtc >= start } } catch (e: Throwable) { emptyList() }
-
-        val patrols = try { db.patrolLogDao().getAllPatrolLogsList().filter { it.discoveryTimeUtc >= start } } catch (e: Throwable) { emptyList() }
-
-        val ffLogs = try { db.floraFaunaLogDao().getAllLogsList().filter { it.timestampUtc >= start } } catch (e: Throwable) { emptyList() }
-
-        val niLogs = try { db.naturalImpactLogDao().getAllLogsList().filter { it.timestampUtc >= start } } catch (e: Throwable) { emptyList() }
-
-        val polygons = try { db.polygonDao().getAllPolygonsList().filter { it.timestampUtc >= start } } catch (e: Throwable) { emptyList() }
-
-        
-
-        val user = getUserSession()
-
-        val ts = System.currentTimeMillis()
-
-        val dir = getExportDirectory()
-
-        val reportFile = File(dir, "BaoCao_TongHop_$ts".toNonAccent() + ".docx")
-
-        
-
-        val gpxs = mutableListOf<File>()
-
-        tracks.forEach { 
-
+        patrols.forEach { p ->
             try {
-
-                val pts = parseTrackPoints(it.pointsJson)
-
-                val f = File(dir, "track_${it.id}".toNonAccent() + ".gpx")
-
-                GpxExporter.exportTrackLogToGpx(it, pts, f)
-
-                gpxs.add(f)
-
+                val f = File(dir, ReportNamingHelper.patrolGpx(user.displayName, date, p.id))
+                GpxExporter.exportPatrolLogToGpx(p, f)
+                if (f.exists() && !all.contains(f)) all.add(f)
             } catch (e: Throwable) { e.printStackTrace() }
-
         }
-
-        
-
-        val wayGpx = File(dir, "diem_$ts".toNonAccent() + ".gpx")
-
-        if (waypoints.isNotEmpty()) {
-
-            try { GpxExporter.exportWaypointsToGpx(waypoints, wayGpx) } catch (e: Throwable) { e.printStackTrace() }
-
-        }
-
-        
-
-        val activeSystemId = prefs.activeCoordinateSystem
-
-        val systemName = CoordinateSystemConverter.SYSTEMS.find { it.id == activeSystemId }?.name ?: activeSystemId
-
-
-
-        val words = mutableListOf<File>()
-
-        patrols.forEach { 
-
+        ffLogs.forEach { f ->
             try {
-
-                val f = File(dir, "patrol_${it.id}".toNonAccent() + ".docx")
-
-                WordExportHelper.exportPatrolLogToWord(context = context, log = it, systemName = systemName, unitName = user.unit, email = user.email, phone = user.phoneNumber, outputFile = f)?.let { words.add(it) }
-
+                val g = File(dir, ReportNamingHelper.floraFaunaGpx(user.displayName, date, f.id))
+                GpxExporter.exportFloraFaunaToGpx(f, g)
+                if (g.exists() && !all.contains(g)) all.add(g)
             } catch (e: Throwable) { e.printStackTrace() }
-
         }
-
-        ffLogs.forEach { 
-
+        niLogs.forEach { n ->
             try {
-
-                val f = File(dir, "ff_${it.id}".toNonAccent() + ".docx")
-
-                WordExportHelper.exportFloraFaunaLogToWord(context = context, log = it, systemName = systemName, unitName = user.unit, email = user.email, phone = user.phoneNumber, outputFile = f)?.let { words.add(it) }
-
+                val g = File(dir, ReportNamingHelper.naturalImpactGpx(user.displayName, date, n.id))
+                GpxExporter.exportNaturalImpactToGpx(n, g)
+                if (g.exists() && !all.contains(g)) all.add(g)
             } catch (e: Throwable) { e.printStackTrace() }
-
         }
-
-        niLogs.forEach { 
-
-            try {
-
-                val f = File(dir, "ni_${it.id}".toNonAccent() + ".docx")
-
-                WordExportHelper.exportNaturalImpactLogToWord(context = context, log = it, systemName = systemName, unitName = user.unit, email = user.email, phone = user.phoneNumber, outputFile = f)?.let { words.add(it) }
-
-            } catch (e: Throwable) { e.printStackTrace() }
-
-        }
-
-
-
-        val polyGpxs = mutableListOf<File>()
-
-        polygons.forEach { 
-
-            try {
-
-                val f = File(dir, "vung_${it.id}".toNonAccent() + ".gpx")
-
-                GpxExporter.exportPolygonToGpx(it, f)
-
-                polyGpxs.add(f)
-
-            } catch (e: Throwable) { e.printStackTrace() }
-
-        }
-
-        
-
-        val photoFilesMapFull = mutableMapOf<String, File>()
-
-        waypoints.forEach { wp -> wp.photoPath?.let { p -> val f = File(p); if (f.exists() && f.isFile) photoFilesMapFull[f.name.lowercase()] = f } }
-
-        patrols.forEach { p -> p.photoPath?.split("|")?.forEach { path -> if (path.isNotBlank()) { val f = File(path); if (f.exists() && f.isFile) photoFilesMapFull[f.name.lowercase()] = f } } }
-
-        ffLogs.forEach { l -> l.photoPath?.split("|")?.forEach { path -> if (path.isNotBlank()) { val f = File(path); if (f.exists() && f.isFile) photoFilesMapFull[f.name.lowercase()] = f } } }
-
-        niLogs.forEach { l -> l.photoPath?.split("|")?.forEach { path -> if (path.isNotBlank()) { val f = File(path); if (f.exists() && f.isFile) photoFilesMapFull[f.name.lowercase()] = f } } }
-
-        val photoFiles = photoFilesMapFull.values.toList()
-
-
 
         try {
-
-            WordExportHelper.exportSummaryToWord(context, "BÁO CÁO TỔNG HỢP", "Báo cáo tổng hợp ngày $today\nCán bộ: ${user.displayName}\nĐơn vị: ${user.unit}", reportFile)
-
+            val jsonContent = exportDateDataToJsonString(date, waypoints, tracks, polygons, patrols, ffLogs, niLogs, dayJournal)
+            val jsonFile = File(dir, ReportNamingHelper.backupJson(user.displayName, date))
+            jsonFile.writeText(jsonContent, Charsets.UTF_8)
+            if (jsonFile.exists() && !all.contains(jsonFile)) all.add(jsonFile)
         } catch (e: Throwable) { e.printStackTrace() }
 
-        
+        // Bổ sung các tệp Sơ đồ trích lục bản đồ (PDF) vào gói báo cáo
+        try {
+            val extractFiles = dir.listFiles { f -> f.name.startsWith("So_Do_Trich_Luc_") && f.extension.equals("pdf", ignoreCase = true) }
+            extractFiles?.forEach { ef ->
+                if (ef.exists() && !all.contains(ef)) all.add(ef)
+            }
+        } catch (_: Throwable) {}
+
+        val totalBytes = all.sumOf { it.length() }
+        val zipFile = if (totalBytes > 10 * 1024 * 1024) {
+            try {
+                ZipExporter.createZipFile(all, File(dir, ReportNamingHelper.dailyReportZip(user.displayName, date)).absolutePath)
+            } catch (e: Throwable) { null }
+        } else null
+
+        FullReportPackage(report, gpxs, photoFiles, all, zipFile)
+    }
+
+    suspend fun exportFullDailyReportPackage(): FullReportPackage = withContext(Dispatchers.IO) {
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+        val start = getStartOfDayTimestamp()
+        val waypoints = try { db.waypointDao().getAllWaypointsList().filter { it.timestampUtc >= start } } catch (e: Throwable) { emptyList() }
+        val tracks = try { db.trackLogDao().getAllTrackLogsList().filter { it.startTimeUtc >= start } } catch (e: Throwable) { emptyList() }
+        val patrols = try { db.patrolLogDao().getAllPatrolLogsList().filter { it.discoveryTimeUtc >= start } } catch (e: Throwable) { emptyList() }
+        val ffLogs = try { db.floraFaunaLogDao().getAllLogsList().filter { it.timestampUtc >= start } } catch (e: Throwable) { emptyList() }
+        val niLogs = try { db.naturalImpactLogDao().getAllLogsList().filter { it.timestampUtc >= start } } catch (e: Throwable) { emptyList() }
+        val polygons = try { db.polygonDao().getAllPolygonsList().filter { it.timestampUtc >= start } } catch (e: Throwable) { emptyList() }
+        val dayJournal = try { db.dailyJournalDao().getAllDailyJournalsList().find { it.timestampUtc >= start } } catch (e: Throwable) { null }
+
+        val user = getUserSession()
+        val dir = getExportDirectory()
+        val reportFile = File(dir, ReportNamingHelper.dailyReportWord(user.displayName, today))
+
+        val gpxs = mutableListOf<File>()
+        tracks.forEach { 
+            try {
+                val pts = parseTrackPoints(it.pointsJson)
+                val f = File(dir, ReportNamingHelper.trackGpx(user.displayName, today, it.id))
+                GpxExporter.exportTrackLogToGpx(it, pts, f)
+                gpxs.add(f)
+            } catch (e: Throwable) { e.printStackTrace() }
+        }
+
+        val wayGpx = File(dir, ReportNamingHelper.waypointsBatchGpx(user.displayName, today))
+        if (waypoints.isNotEmpty()) {
+            try { GpxExporter.exportWaypointsToGpx(waypoints, wayGpx) } catch (e: Throwable) { e.printStackTrace() }
+        }
+
+        val activeSystemId = prefs.activeCoordinateSystem
+        val systemName = CoordinateSystemConverter.SYSTEMS.find { it.id == activeSystemId }?.name ?: activeSystemId
+
+        val words = mutableListOf<File>()
+        patrols.forEach { 
+            try {
+                val f = File(dir, ReportNamingHelper.patrolWord(user.displayName, today, it.id))
+                WordExportHelper.exportPatrolLogToWord(context = context, log = it, systemName = systemName, unitName = user.unit, departmentName = user.department, email = user.email, phone = user.phoneNumber, outputFile = f)?.let { words.add(it) }
+            } catch (e: Throwable) { e.printStackTrace() }
+        }
+        ffLogs.forEach { 
+            try {
+                val f = File(dir, ReportNamingHelper.floraFaunaWord(user.displayName, today, it.id))
+                WordExportHelper.exportFloraFaunaLogToWord(context = context, log = it, systemName = systemName, unitName = user.unit, departmentName = user.department, email = user.email, phone = user.phoneNumber, outputFile = f)?.let { words.add(it) }
+            } catch (e: Throwable) { e.printStackTrace() }
+        }
+        niLogs.forEach { 
+            try {
+                val f = File(dir, ReportNamingHelper.naturalImpactWord(user.displayName, today, it.id))
+                WordExportHelper.exportNaturalImpactLogToWord(context = context, log = it, systemName = systemName, unitName = user.unit, departmentName = user.department, email = user.email, phone = user.phoneNumber, outputFile = f)?.let { words.add(it) }
+            } catch (e: Throwable) { e.printStackTrace() }
+        }
+        if (dayJournal != null) {
+            try {
+                val f = File(dir, ReportNamingHelper.dailyJournalWord(user.displayName, today))
+                WordExportHelper.exportDailyJournalToWord(context, dayJournal, systemName, user.displayName, user.unit, departmentName = user.department, email = user.email, phone = user.phoneNumber, outputFile = f)?.let { words.add(it) }
+            } catch (e: Throwable) { e.printStackTrace() }
+        }
+
+        val polyGpxs = mutableListOf<File>()
+        polygons.forEach { 
+            try {
+                val f = File(dir, ReportNamingHelper.polygonGpx(user.displayName, today, it.id))
+                GpxExporter.exportPolygonToGpx(it, f)
+                polyGpxs.add(f)
+            } catch (e: Throwable) { e.printStackTrace() }
+        }
+
+        val photoFiles = PhotoAttachmentScanner.scanRelatedPhotosForDate(
+            context = context,
+            dateStr = today,
+            waypoints = waypoints,
+            patrols = patrols,
+            floraFauna = ffLogs,
+            impacts = niLogs
+        )
+
+        try {
+            WordExportHelper.exportComprehensiveDailyReportToWord(
+                context = context,
+                dateStr = today,
+                officerName = user.displayName,
+                unitName = user.unit,
+                departmentName = user.department,
+                email = user.email,
+                phone = user.phoneNumber,
+                systemName = systemName,
+                waypoints = waypoints,
+                tracks = tracks,
+                polygons = polygons,
+                patrols = patrols,
+                ffLogs = ffLogs,
+                niLogs = niLogs,
+                journal = dayJournal,
+                outputFile = reportFile
+            )
+        } catch (e: Throwable) { e.printStackTrace() }
 
         val all = mutableListOf<File>()
-
         if (reportFile.exists()) all.add(reportFile)
-
         if (wayGpx.exists()) all.add(wayGpx)
-
         all.addAll(gpxs); all.addAll(words); all.addAll(polyGpxs); all.addAll(photoFiles)
 
-        val zipFile = try { ZipExporter.createZipFile(all, File(dir, "BaoCao_$today".toNonAccent() + ".zip").absolutePath) } catch (e: Throwable) { null }
+        patrols.forEach { p ->
+            try {
+                val f = File(dir, ReportNamingHelper.patrolGpx(user.displayName, today, p.id))
+                GpxExporter.exportPatrolLogToGpx(p, f)
+                if (f.exists() && !all.contains(f)) all.add(f)
+            } catch (e: Throwable) { e.printStackTrace() }
+        }
+        ffLogs.forEach { f ->
+            try {
+                val g = File(dir, ReportNamingHelper.floraFaunaGpx(user.displayName, today, f.id))
+                GpxExporter.exportFloraFaunaToGpx(f, g)
+                if (g.exists() && !all.contains(g)) all.add(g)
+            } catch (e: Throwable) { e.printStackTrace() }
+        }
+        niLogs.forEach { n ->
+            try {
+                val g = File(dir, ReportNamingHelper.naturalImpactGpx(user.displayName, today, n.id))
+                GpxExporter.exportNaturalImpactToGpx(n, g)
+                if (g.exists() && !all.contains(g)) all.add(g)
+            } catch (e: Throwable) { e.printStackTrace() }
+        }
+
+        try {
+            val jsonContent = exportDateDataToJsonString(today, waypoints, tracks, polygons, patrols, ffLogs, niLogs, dayJournal)
+            val jsonFile = File(dir, ReportNamingHelper.backupJson(user.displayName, today))
+            jsonFile.writeText(jsonContent, Charsets.UTF_8)
+            if (jsonFile.exists() && !all.contains(jsonFile)) all.add(jsonFile)
+        } catch (e: Throwable) { e.printStackTrace() }
+
+        // Bổ sung các tệp Sơ đồ trích lục bản đồ (PDF) vào gói báo cáo
+        try {
+            val extractFiles = dir.listFiles { f -> f.name.startsWith("So_Do_Trich_Luc_") && f.extension.equals("pdf", ignoreCase = true) }
+            extractFiles?.forEach { ef ->
+                if (ef.exists() && !all.contains(ef)) all.add(ef)
+            }
+        } catch (_: Throwable) {}
+
+        val totalBytes = all.sumOf { it.length() }
+        val zipFile = if (totalBytes > 10 * 1024 * 1024) {
+            try { ZipExporter.createZipFile(all, File(dir, ReportNamingHelper.dailyReportZip(user.displayName, today)).absolutePath) } catch (e: Throwable) { null }
+        } else null
 
         FullReportPackage(reportFile, gpxs, photoFiles, all, zipFile)
-
     }
 
 
@@ -4175,7 +4746,7 @@ class SurveyRepository(private val context: Context) {
 
             val officerName = user.displayName.ifEmpty { "CanBo" }
 
-            val cleanOfficer = officerName.toNonAccent().replace("[^a-zA-Z0-9]".toRegex(), "")
+            val cleanOfficer = ReportNamingHelper.cleanOfficerName(user.displayName)
 
             val activeSystemId = prefs.activeCoordinateSystem
 
@@ -4373,13 +4944,13 @@ class SurveyRepository(private val context: Context) {
 
 
 
-                // 5.1. Điểm khảo sát theo ngày (Diem_<CanBo>_<Date>.gpx)
+                // 5.1. Điểm khảo sát theo ngày (DiemMoc_<CanBo>_<Date>.gpx)
 
                 val dayWaypoints = waypoints.filter { sdf.format(java.util.Date(it.timestampUtc)) == dateStr }
 
                 if (dayWaypoints.isNotEmpty()) {
 
-                    val fileName = "Diem_${cleanOfficer}_$dateStr.gpx"
+                    val fileName = ReportNamingHelper.waypointsBatchGpx(cleanOfficer, dateStr)
 
                     if (!syncedFileNames.contains(fileName.lowercase())) {
 
@@ -4403,15 +4974,13 @@ class SurveyRepository(private val context: Context) {
 
 
 
-                // 5.2. Đường / vệt / Tracklog theo ngày (Track_<CanBo>_<id>_<Title>.gpx)
+                // 5.2. Đường / vệt / Tracklog theo ngày (Tracklog_<CanBo>_<Date>_id<id>.gpx)
 
                 val dayTracks = tracks.filter { sdf.format(java.util.Date(it.startTimeUtc)) == dateStr }
 
                 for (t in dayTracks) {
 
-                    val cleanTitle = t.title.ifEmpty { "Track_${t.id}" }.toNonAccent().replace("[^a-zA-Z0-9_-]".toRegex(), "_")
-
-                    val fileName = "Track_${cleanOfficer}_${t.id}_$cleanTitle.gpx"
+                    val fileName = ReportNamingHelper.trackGpx(cleanOfficer, dateStr, t.id)
 
                     if (!syncedFileNames.contains(fileName.lowercase())) {
 
@@ -4437,15 +5006,13 @@ class SurveyRepository(private val context: Context) {
 
 
 
-                // 5.3. Vùng khảo sát theo ngày (Vung_<CanBo>_<id>_<Title>.gpx)
+                // 5.3. Vùng khảo sát theo ngày (VungKiemTra_<CanBo>_<Date>_id<id>.gpx)
 
                 val dayPolygons = polygons.filter { sdf.format(java.util.Date(it.timestampUtc)) == dateStr }
 
                 for (p in dayPolygons) {
 
-                    val cleanTitle = p.title.ifEmpty { "Vung_${p.id}" }.toNonAccent().replace("[^a-zA-Z0-9_-]".toRegex(), "_")
-
-                    val fileName = "Vung_${cleanOfficer}_${p.id}_$cleanTitle.gpx"
+                    val fileName = ReportNamingHelper.polygonGpx(cleanOfficer, dateStr, p.id)
 
                     if (!syncedFileNames.contains(fileName.lowercase())) {
 
@@ -4469,21 +5036,19 @@ class SurveyRepository(private val context: Context) {
 
 
 
-                // 5.4. Nhật ký sự vụ vi phạm theo ngày (SuVu_<CanBo>_<id>_<LoaiSuVu>.docx)
+                // 5.4. Nhật ký sự vụ vi phạm theo ngày (BienBan_SuVu_<CanBo>_<Date>_id<id>.docx + gpx)
 
                 val dayPatrols = patrols.filter { sdf.format(java.util.Date(it.discoveryTimeUtc)) == dateStr }
 
                 for (p in dayPatrols) {
 
-                    val cleanType = p.incidentType.ifEmpty { "SuVu_${p.id}" }.toNonAccent().replace("[^a-zA-Z0-9_-]".toRegex(), "_")
-
-                    val fileName = "SuVu_${cleanOfficer}_${p.id}_$cleanType.docx"
+                    val fileName = ReportNamingHelper.patrolWord(cleanOfficer, dateStr, p.id)
 
                     if (!syncedFileNames.contains(fileName.lowercase())) {
 
                         val tempDoc = File(exportDir, fileName)
 
-                        WordExportHelper.exportPatrolLogToWord(context, p, systemName, user.unit, user.email, user.phoneNumber, tempDoc)
+                        WordExportHelper.exportPatrolLogToWord(context, p, systemName, user.unit, departmentName = user.department, email = user.email, phone = user.phoneNumber, outputFile = tempDoc)
 
                         if (tempDoc.exists()) {
 
@@ -4497,25 +5062,45 @@ class SurveyRepository(private val context: Context) {
 
                     }
 
+
+
+                    val gpxName = ReportNamingHelper.patrolGpx(cleanOfficer, dateStr, p.id)
+
+                    if (!syncedFileNames.contains(gpxName.lowercase())) {
+
+                        val tempGpx = File(exportDir, gpxName)
+
+                        GpxExporter.exportPatrolLogToGpx(p, tempGpx)
+
+                        if (tempGpx.exists()) {
+
+                            uploadFileToDateFolder(tempGpx, "application/gpx+xml", gpxName)
+
+                        }
+
+                    } else {
+
+                        skippedCount++
+
+                    }
+
                 }
 
 
 
-                // 5.5. Động thực vật theo ngày (DTV_<CanBo>_<id>_<TenLoai>.docx)
+                // 5.5. Động thực vật theo ngày (PhieuGhiNhan_DTV_<CanBo>_<Date>_id<id>.docx + gpx)
 
                 val dayFf = ffLogs.filter { sdf.format(java.util.Date(it.timestampUtc)) == dateStr }
 
                 for (f in dayFf) {
 
-                    val cleanName = f.vietnameseName.ifEmpty { f.scientificName.ifEmpty { "DTV_${f.id}" } }.toNonAccent().replace("[^a-zA-Z0-9_-]".toRegex(), "_")
-
-                    val fileName = "DTV_${cleanOfficer}_${f.id}_$cleanName.docx"
+                    val fileName = ReportNamingHelper.floraFaunaWord(cleanOfficer, dateStr, f.id)
 
                     if (!syncedFileNames.contains(fileName.lowercase())) {
 
                         val tempDoc = File(exportDir, fileName)
 
-                        WordExportHelper.exportFloraFaunaLogToWord(context, f, systemName, user.unit, user.email, user.phoneNumber, tempDoc)
+                        WordExportHelper.exportFloraFaunaLogToWord(context, f, systemName, user.unit, departmentName = user.department, email = user.email, phone = user.phoneNumber, outputFile = tempDoc)
 
                         if (tempDoc.exists()) {
 
@@ -4529,25 +5114,45 @@ class SurveyRepository(private val context: Context) {
 
                     }
 
+
+
+                    val gpxName = ReportNamingHelper.floraFaunaGpx(cleanOfficer, dateStr, f.id)
+
+                    if (!syncedFileNames.contains(gpxName.lowercase())) {
+
+                        val tempGpx = File(exportDir, gpxName)
+
+                        GpxExporter.exportFloraFaunaToGpx(f, tempGpx)
+
+                        if (tempGpx.exists()) {
+
+                            uploadFileToDateFolder(tempGpx, "application/gpx+xml", gpxName)
+
+                        }
+
+                    } else {
+
+                        skippedCount++
+
+                    }
+
                 }
 
 
 
-                // 5.6. Tác động tự nhiên theo ngày (TDTN_<CanBo>_<id>_<LoaiTacDong>.docx)
+                // 5.6. Tác động tự nhiên theo ngày (PhieuGhiNhan_TacDongTN_<CanBo>_<Date>_id<id>.docx + gpx)
 
                 val dayNi = niLogs.filter { sdf.format(java.util.Date(it.timestampUtc)) == dateStr }
 
                 for (n in dayNi) {
 
-                    val cleanCause = n.impactType.ifEmpty { n.cause.ifEmpty { "TDTN_${n.id}" } }.toNonAccent().replace("[^a-zA-Z0-9_-]".toRegex(), "_")
-
-                    val fileName = "TDTN_${cleanOfficer}_${n.id}_$cleanCause.docx"
+                    val fileName = ReportNamingHelper.naturalImpactWord(cleanOfficer, dateStr, n.id)
 
                     if (!syncedFileNames.contains(fileName.lowercase())) {
 
                         val tempDoc = File(exportDir, fileName)
 
-                        WordExportHelper.exportNaturalImpactLogToWord(context, n, systemName, user.unit, user.email, user.phoneNumber, tempDoc)
+                        WordExportHelper.exportNaturalImpactLogToWord(context, n, systemName, user.unit, departmentName = user.department, email = user.email, phone = user.phoneNumber, outputFile = tempDoc)
 
                         if (tempDoc.exists()) {
 
@@ -4561,23 +5166,45 @@ class SurveyRepository(private val context: Context) {
 
                     }
 
+
+
+                    val gpxName = ReportNamingHelper.naturalImpactGpx(cleanOfficer, dateStr, n.id)
+
+                    if (!syncedFileNames.contains(gpxName.lowercase())) {
+
+                        val tempGpx = File(exportDir, gpxName)
+
+                        GpxExporter.exportNaturalImpactToGpx(n, tempGpx)
+
+                        if (tempGpx.exists()) {
+
+                            uploadFileToDateFolder(tempGpx, "application/gpx+xml", gpxName)
+
+                        }
+
+                    } else {
+
+                        skippedCount++
+
+                    }
+
                 }
 
 
 
-                // 5.7. Nhật ký công tác theo ngày (NhatKy_<CanBo>_<Date>.docx)
+                // 5.7. Nhật ký công tác theo ngày (NhatKy_HangNgay_<CanBo>_<Date>.docx)
 
                 val dayJournal = journals.find { it.dateStr == dateStr || it.dateStr.replace("/", "-") == dateStr || sdf.format(java.util.Date(it.timestampUtc)) == dateStr }
 
                 if (dayJournal != null) {
 
-                    val fileName = "NhatKy_${cleanOfficer}_$dateStr.docx"
+                    val fileName = ReportNamingHelper.dailyJournalWord(cleanOfficer, dateStr)
 
                     if (!syncedFileNames.contains(fileName.lowercase())) {
 
                         val tempDoc = File(exportDir, fileName)
 
-                        WordExportHelper.exportDailyJournalToWord(context, dayJournal, systemName, officerName, user.unit, user.email, user.phoneNumber, tempDoc)
+                        WordExportHelper.exportDailyJournalToWord(context, dayJournal, systemName, officerName, user.unit, departmentName = user.department, email = user.email, phone = user.phoneNumber, outputFile = tempDoc)
 
                         if (tempDoc.exists()) {
 
@@ -4595,13 +5222,75 @@ class SurveyRepository(private val context: Context) {
 
 
 
-                // 5.8. Sao lưu JSON chi tiết của ngày (DuLieu_<CanBo>_<Date>.json)
+                // 5.8. Báo cáo thực địa tổng hợp theo ngày (BaoCao_ThucDia_<CanBo>_<Date>.docx)
 
                 val hasAnyDayData = dayWaypoints.isNotEmpty() || dayTracks.isNotEmpty() || dayPolygons.isNotEmpty() || dayPatrols.isNotEmpty() || dayFf.isNotEmpty() || dayNi.isNotEmpty() || dayJournal != null
 
                 if (hasAnyDayData) {
 
-                    val fileNameJson = "DuLieu_${cleanOfficer}_$dateStr.json"
+                    val dailyReportDoc = ReportNamingHelper.dailyReportWord(cleanOfficer, dateStr)
+
+                    if (!syncedFileNames.contains(dailyReportDoc.lowercase())) {
+
+                        val tempDoc = File(exportDir, dailyReportDoc)
+
+                        WordExportHelper.exportComprehensiveDailyReportToWord(
+
+                            context = context,
+
+                            dateStr = dateStr,
+
+                            waypoints = dayWaypoints,
+
+                            tracks = dayTracks,
+
+                            polygons = dayPolygons,
+
+                            patrols = dayPatrols,
+
+                            ffLogs = dayFf,
+
+                            niLogs = dayNi,
+
+                            journal = dayJournal,
+
+                            systemName = systemName,
+
+                            officerName = officerName,
+
+                            unitName = user.unit,
+
+                            departmentName = user.department,
+
+                            email = user.email,
+
+                            phone = user.phoneNumber,
+
+                            outputFile = tempDoc
+
+                        )
+
+                        if (tempDoc.exists()) {
+
+                            uploadFileToDateFolder(tempDoc, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", dailyReportDoc)
+
+                        }
+
+                    } else {
+
+                        skippedCount++
+
+                    }
+
+                }
+
+
+
+                // 5.9. Sao lưu JSON chi tiết của ngày (DuLieu_<CanBo>_<Date>.json)
+
+                if (hasAnyDayData) {
+
+                    val fileNameJson = ReportNamingHelper.backupJson(cleanOfficer, dateStr)
 
                     if (!syncedFileNames.contains(fileNameJson.lowercase())) {
 

@@ -25,6 +25,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.baoverung.app.data.model.GpsPoint
 import com.baoverung.app.ui.MainViewModel
 import com.baoverung.app.util.WatermarkHelper.WatermarkSettings
@@ -50,6 +54,16 @@ import android.content.Intent
 import android.content.IntentFilter
 
 class MainActivity : ComponentActivity() {
+
+    companion object {
+        init {
+            try {
+                System.loadLibrary("carto_mobile_sdk")
+            } catch (t: Throwable) {
+                android.util.Log.e("MainActivity", "Failed to load carto_mobile_sdk", t)
+            }
+        }
+    }
 
     private val viewModel: MainViewModel by viewModels()
 
@@ -82,7 +96,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        viewModel.setSensorsActive(true)
         viewModel.startLocationUpdates()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        viewModel.setSensorsActive(false)
     }
 
     override fun onLowMemory() {
@@ -132,24 +152,13 @@ class MainActivity : ComponentActivity() {
             MyApplicationTheme {
                 val navController = rememberNavController()
 
+                var showVideoSplash by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
                 var showPermissionDisclosure by remember { mutableStateOf(false) }
 
                 LaunchedEffect(Unit) {
                     if (hasMissingPermissions()) {
                         showPermissionDisclosure = true
                     }
-                }
-
-                if (showPermissionDisclosure) {
-                    com.baoverung.app.ui.components.PermissionDisclosureDialog(
-                        onConfirm = {
-                            showPermissionDisclosure = false
-                            requestRequiredPermissions()
-                        },
-                        onDismiss = {
-                            showPermissionDisclosure = false
-                        }
-                    )
                 }
 
                 val userSession by viewModel.userSession.collectAsStateWithLifecycle()
@@ -177,6 +186,7 @@ class MainActivity : ComponentActivity() {
                 val emailQueue by viewModel.emailQueue.collectAsStateWithLifecycle()
                 val gisLayers by viewModel.gisLayers.collectAsStateWithLifecycle()
                 val gisFeaturesMap by viewModel.gisFeaturesMap.collectAsStateWithLifecycle()
+                val gisStreamingProgress by viewModel.gisStreamingProgress.collectAsStateWithLifecycle()
                 val mbtilesReaders by viewModel.mbtilesReaders.collectAsStateWithLifecycle()
                 val selectedMapSource by viewModel.selectedMapSource.collectAsStateWithLifecycle()
                 val focusRequest by viewModel.mapFocusRequest.collectAsState(initial = null)
@@ -200,11 +210,25 @@ class MainActivity : ComponentActivity() {
                     com.baoverung.app.gis.CoordinateSystemConverter.getActiveSystem(activeCoordSystem, vn2000CM, vn2000Zone, vn2000Prov).name
                 }
                 val syncStatus by viewModel.syncStatus.collectAsStateWithLifecycle()
+                val uiSettings by viewModel.uiSettings.collectAsStateWithLifecycle()
+                val keepScreenOn by viewModel.keepScreenOn.collectAsStateWithLifecycle()
+
+                LaunchedEffect(keepScreenOn) {
+                    if (keepScreenOn) {
+                        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                }
 
                 var showAddWaypointDialog by remember { mutableStateOf(false) }
 
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route ?: "login"
+
+                LaunchedEffect(currentRoute) {
+                    viewModel.setSensorsActive(currentRoute == "map" || currentRoute == "camera_capture")
+                }
 
                 LaunchedEffect(userSession.isLoggedIn, userSession.autoGpx) {
                     if (userSession.isLoggedIn && !userSession.isOfflineMode && userSession.autoGpx) {
@@ -235,56 +259,98 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
+                var showKeyPromptDialog by remember { mutableStateOf(false) }
+                var keyPromptHint by remember { mutableStateOf<String?>(null) }
+                var hasShownStartupKeyPrompt by remember { mutableStateOf(false) }
+
+                LaunchedEffect(showVideoSplash, userSession.registrationKey, userSession.isOfflineMode) {
+                    if (!showVideoSplash && !hasShownStartupKeyPrompt && !userSession.isActivated()) {
+                        hasShownStartupKeyPrompt = true
+                        keyPromptHint = "Nhập mã Key để mở khóa đầy đủ, hoặc bấm Hủy để dùng Chế độ cơ bản."
+                        showKeyPromptDialog = true
+                    }
+                }
+
+                fun requireActivation(hint: String, onUnlocked: () -> Unit) {
+                    if (userSession.isActivated()) {
+                        onUnlocked()
+                    } else {
+                        keyPromptHint = hint
+                        showKeyPromptDialog = true
+                    }
+                }
+
+                if (showVideoSplash) {
+                    com.baoverung.app.ui.splash.VideoSplashScreen(
+                        onFinished = { showVideoSplash = false }
+                    )
+                } else {
+                    Scaffold(
+                        modifier = Modifier.fillMaxSize(),
                     bottomBar = {
-                        if (currentRoute != "patrol_form" && currentRoute != "login" && currentRoute != "camera_capture") {
+                        if (currentRoute != "patrol_form" && (currentRoute != "login" || userSession.isLoggedIn) && currentRoute != "camera_capture") {
                             NavigationBar(
                                 modifier = Modifier.testTag("bottom_nav_bar"),
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                tonalElevation = 8.dp
+                                containerColor = Color(0xFF0F172A),
+                                contentColor = Color.White,
+                                tonalElevation = 0.dp
                             ) {
                                 NavigationBarItem(
                                     selected = currentRoute == "map",
                                     onClick = { 
                                         navController.navigate("map") { 
-                                            popUpTo("map") { inclusive = true }
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                saveState = true
+                                            }
                                             launchSingleTop = true
+                                            restoreState = true
                                         } 
                                     },
                                     icon = { Icon(Icons.Default.Map, contentDescription = "Bản đồ") },
-                                    label = { Text("BẢN ĐỒ", fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                                    label = { Text("BẢN ĐỒ", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                        selectedIconColor = Color(0xFF34D399),
+                                        selectedTextColor = Color(0xFF34D399),
+                                        unselectedIconColor = Color(0xFF94A3B8),
+                                        unselectedTextColor = Color(0xFF94A3B8),
+                                        indicatorColor = Color(0x2E10B981)
                                     )
                                 )
                                 NavigationBarItem(
                                     selected = currentRoute == "gis_layers",
                                     onClick = { 
                                         navController.navigate("gis_layers") {
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                saveState = true
+                                            }
                                             launchSingleTop = true
+                                            restoreState = true
                                         } 
                                     },
                                     icon = { Icon(Icons.Default.Layers, contentDescription = "Lớp GIS") },
-                                    label = { Text("LỚP GIS", fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                                    label = { Text("LỚP GIS", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                        selectedIconColor = Color(0xFF34D399),
+                                        selectedTextColor = Color(0xFF34D399),
+                                        unselectedIconColor = Color(0xFF94A3B8),
+                                        unselectedTextColor = Color(0xFF94A3B8),
+                                        indicatorColor = Color(0x2E10B981)
                                     )
                                 )
-                                if (userSession.permissions != "VIEW_ONLY" && !userSession.isOfflineMode && userSession.displayName != "Khách") {
+                                if (true) {
                                     NavigationBarItem(
                                         selected = currentRoute == "waypoints_data",
                                         onClick = { 
                                             navController.navigate("waypoints_data") {
+                                                popUpTo(navController.graph.findStartDestination().id) {
+                                                    saveState = true
+                                                }
                                                 launchSingleTop = true
+                                                restoreState = true
                                             } 
                                         },
                                         icon = { Icon(Icons.Default.FolderSpecial, contentDescription = "Dữ liệu") },
-                                        label = { Text("DỮ LIỆU", fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                                        label = { Text("DỮ LIỆU", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) },
                                         colors = NavigationBarItemDefaults.colors(
                                             selectedIconColor = MaterialTheme.colorScheme.primary,
                                             selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -293,48 +359,49 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                                 NavigationBarItem(
-                                    selected = currentRoute == "settings",
-                                    onClick = { 
-                                        navController.navigate("settings") {
-                                            launchSingleTop = true
-                                        } 
-                                    },
-                                    icon = { Icon(Icons.Default.Settings, contentDescription = "Cấu hình") },
-                                    label = { Text("CÀI ĐẶT", fontSize = 10.sp, fontWeight = FontWeight.Bold) },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                                    )
-                                )
-                                NavigationBarItem(
                                     selected = currentRoute == "login",
                                     onClick = { 
                                         navController.navigate("login") {
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                saveState = true
+                                            }
                                             launchSingleTop = true
+                                            restoreState = true
                                         } 
                                     },
                                     icon = { Icon(Icons.Default.AccountCircle, contentDescription = "Hồ sơ") },
-                                    label = { Text("HỒ SƠ", fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                                    label = { Text("HỒ SƠ", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                        selectedIconColor = Color(0xFF34D399),
+                                        selectedTextColor = Color(0xFF34D399),
+                                        unselectedIconColor = Color(0xFF94A3B8),
+                                        unselectedTextColor = Color(0xFF94A3B8),
+                                        indicatorColor = Color(0x2E10B981)
                                     )
                                 )
                             }
                         }
                     }
                 ) { innerPadding ->
-                    NavHost(
-                        navController = navController,
-                        startDestination = if (userSession.isLoggedIn) "map" else "login",
+                    val isMapRoute = currentRoute == "map"
+                    Box(
                         modifier = Modifier
+                            .fillMaxSize()
                             .padding(innerPadding)
                             .consumeWindowInsets(innerPadding)
                     ) {
-                        composable("map") {
+                        if (userSession.isLoggedIn) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .zIndex(if (isMapRoute) 1f else 0f)
+                                    .graphicsLayer {
+                                        alpha = if (isMapRoute) 1f else 0f
+                                        translationX = if (isMapRoute) 0f else 99999f
+                                    }
+                            ) {
                             MapScreen(
+                                isMapVisible = isMapRoute,
                                 centerLat = centerLat,
                                 centerLon = centerLon,
                                 zoomLevel = zoomLevel,
@@ -359,6 +426,8 @@ class MainActivity : ComponentActivity() {
                                 targetNavPoint = targetNavPoint,
                                 gisLayers = gisLayers,
                                 gisFeaturesMap = gisFeaturesMap,
+                                gisStreamingProgress = gisStreamingProgress,
+                                onUpdateGisStreamingProgress = { viewModel.updateGisStreamingProgress(it) },
                                 mbtilesReaders = mbtilesReaders,
                                 waypoints = waypoints,
                                 trackLogs = trackLogsUi,
@@ -407,35 +476,53 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                 onOpenPatrolForm = { 
-                                    if (userSession.permissions == "VIEW_ONLY") {
-                                        android.widget.Toast.makeText(this@MainActivity, "Bạn không có quyền tạo nhật ký (Chỉ xem).", android.widget.Toast.LENGTH_LONG).show()
-                                    } else {
-                                        navController.navigate("patrol_form") 
+                                    requireActivation("Chức năng Nhật ký sự vụ yêu cầu kích hoạt mã Key.") {
+                                        if (userSession.permissions == "VIEW_ONLY") {
+                                            android.widget.Toast.makeText(this@MainActivity, "Bạn không có quyền tạo nhật ký (Chỉ xem).", android.widget.Toast.LENGTH_LONG).show()
+                                        } else {
+                                            navController.navigate("patrol_form") 
+                                        }
                                     }
                                 },
                                 onOpenFloraFaunaForm = {
-                                    if (userSession.permissions == "VIEW_ONLY") {
-                                        android.widget.Toast.makeText(this@MainActivity, "Bạn không có quyền tạo nhật ký (Chỉ xem).", android.widget.Toast.LENGTH_LONG).show()
-                                    } else {
-                                        navController.navigate("flora_fauna_form")
+                                    requireActivation("Chức năng Nhật ký Động thực vật yêu cầu kích hoạt mã Key.") {
+                                        if (userSession.permissions == "VIEW_ONLY") {
+                                            android.widget.Toast.makeText(this@MainActivity, "Bạn không có quyền tạo nhật ký (Chỉ xem).", android.widget.Toast.LENGTH_LONG).show()
+                                        } else {
+                                            navController.navigate("flora_fauna_form")
+                                        }
                                     }
                                 },
                                 onOpenNaturalImpactForm = {
-                                    if (userSession.permissions == "VIEW_ONLY") {
-                                        android.widget.Toast.makeText(this@MainActivity, "Bạn không có quyền tạo nhật ký (Chỉ xem).", android.widget.Toast.LENGTH_LONG).show()
-                                    } else {
-                                        navController.navigate("natural_impact_form")
+                                    requireActivation("Chức năng Nhật ký Tác động tự nhiên yêu cầu kích hoạt mã Key.") {
+                                        if (userSession.permissions == "VIEW_ONLY") {
+                                            android.widget.Toast.makeText(this@MainActivity, "Bạn không có quyền tạo nhật ký (Chỉ xem).", android.widget.Toast.LENGTH_LONG).show()
+                                        } else {
+                                            navController.navigate("natural_impact_form")
+                                        }
                                     }
                                 },
                                 onOpenDailyJournalForm = { 
-                                    if (userSession.permissions == "VIEW_ONLY") {
-                                        android.widget.Toast.makeText(this@MainActivity, "Bạn không có quyền tạo nhật ký (Chỉ xem).", android.widget.Toast.LENGTH_LONG).show()
-                                    } else {
-                                        navController.navigate("daily_journal") 
+                                    requireActivation("Chức năng Nhật ký ngày yêu cầu kích hoạt mã Key.") {
+                                        if (userSession.permissions == "VIEW_ONLY") {
+                                            android.widget.Toast.makeText(this@MainActivity, "Bạn không có quyền tạo nhật ký (Chỉ xem).", android.widget.Toast.LENGTH_LONG).show()
+                                        } else {
+                                            navController.navigate("daily_journal") 
+                                        }
                                     }
                                 },
                                 onOpenGisLayers = { navController.navigate("gis_layers") },
+                                onUpdatePolygonPoints = { id, pts -> viewModel.updatePolygonPoints(id, pts) },
+                                onUpdateTrackPoints = { id, pts -> viewModel.updateTrackPoints(id, pts) },
+                                onSaveManualPolygonFromGis = { title, desc, pts -> viewModel.saveManualPolygonFromGis(title, desc, pts) },
+                                onSaveManualTrackFromGis = { title, pts -> viewModel.saveManualTrackFromGis(title, pts) },
+                                onUpdatePolygonTitle = { id, t -> viewModel.updatePolygonTitle(id, t) },
+                                onUpdateTrackTitle = { id, t -> viewModel.updateTrackLogTitle(id, t) },
+                                onUpdateWaypointLocation = { id, lat, lon -> viewModel.updateWaypointLocation(id, lat, lon) },
+                                onMapExtractPdfGenerated = { file, data -> viewModel.onMapExtractPdfGenerated(file, data, this@MainActivity) },
+                                exportDirectory = viewModel.getExportDirectory(),
                                 onOpenCoordConverter = { navController.navigate("coord_converter") },
+                                onOpenMapSettings = { navController.navigate("settings?mode=MAP") },
                                 onCapturePhoto = {
                                     if (userSession.permissions == "VIEW_ONLY") {
                                         android.widget.Toast.makeText(this@MainActivity, "Bạn không có quyền chụp ảnh (Chỉ xem).", android.widget.Toast.LENGTH_LONG).show()
@@ -450,6 +537,7 @@ class MainActivity : ComponentActivity() {
                                 onSetAllTrackLogsVisible = { viewModel.setAllTrackLogsVisible(it) },
                                 onSetAllPolygonsVisible = { viewModel.setAllPolygonsVisible(it) },
                                 onSetAllGisLayersVisible = { viewModel.setAllGisLayersVisible(it) },
+                                onToggleGisLayer = { viewModel.toggleGisLayer(it) },
                                 onDownloadArea = { pts, minZ, maxZ, src ->
                                     viewModel.downloadMapArea(pts, minZ, maxZ, src)
                                     navController.navigate("gis_layers")
@@ -457,86 +545,18 @@ class MainActivity : ComponentActivity() {
                                 onCancelDownload = { viewModel.cancelDownloadMap() },
                                 importState = viewModel.importState.collectAsStateWithLifecycle().value,
                                 userSession = userSession,
+                                isActivated = userSession.isActivated(),
+                                onRequireActivation = { hint ->
+                                    keyPromptHint = hint
+                                    showKeyPromptDialog = true
+                                },
                                 provinceName = vn2000Prov,
                                 centralMeridian = vn2000CM,
                                 zoneDegrees = vn2000Zone,
                                 activeCoordinateSystem = activeCoordSystem,
                                 focusRequest = focusRequest,
                                 syncStatus = syncStatus,
-                                uiSettings = MapUiSettings(
-                                    showZoomControls = viewModel.showZoomControls.collectAsStateWithLifecycle().value,
-                                    showRotationControls = viewModel.showRotationControls.collectAsStateWithLifecycle().value,
-                                    showCompass = viewModel.showCompass.collectAsStateWithLifecycle().value,
-                                    showSatelliteInfo = viewModel.showSatelliteInfo.collectAsStateWithLifecycle().value,
-                                    showZoomLevel = viewModel.showZoomLevel.collectAsStateWithLifecycle().value,
-                                    showMapCenter = viewModel.showMapCenter.collectAsStateWithLifecycle().value,
-                                    showViewAngle = viewModel.showViewAngle.collectAsStateWithLifecycle().value,
-                                    showViewLine = viewModel.showViewLine.collectAsStateWithLifecycle().value,
-                                    showMoveDirection = viewModel.showMoveDirection.collectAsStateWithLifecycle().value,
-                                    showMoveLine = viewModel.showMoveLine.collectAsStateWithLifecycle().value,
-                                    showDataLabelsGlobal = viewModel.showDataLabelsGlobal.collectAsStateWithLifecycle().value,
-                                    showGisLabelsGlobal = viewModel.showGisLabelsGlobal.collectAsStateWithLifecycle().value,
-                                    showLabelsGlobal = viewModel.showLabelsGlobal.collectAsStateWithLifecycle().value,
-                                    showImagesGlobal = viewModel.showImagesGlobal.collectAsStateWithLifecycle().value,
-                                    showPointsGlobal = viewModel.showPointsGlobal.collectAsStateWithLifecycle().value,
-                                    showTracklogsGlobal = viewModel.showTracklogsGlobal.collectAsStateWithLifecycle().value,
-                                    showLinesGlobal = viewModel.showLinesGlobal.collectAsStateWithLifecycle().value,
-                                    showPolygonsGlobal = viewModel.showPolygonsGlobal.collectAsStateWithLifecycle().value,
-                                    showIncidentsGlobal = viewModel.showIncidentsGlobal.collectAsStateWithLifecycle().value,
-                                    showFloraFaunaGlobal = viewModel.showFloraFaunaGlobal.collectAsStateWithLifecycle().value,
-                                    showNaturalImpactGlobal = viewModel.showNaturalImpactGlobal.collectAsStateWithLifecycle().value,
-                                    imageIconType = viewModel.imageIconType.collectAsStateWithLifecycle().value,
-                                    imageIconSize = viewModel.imageIconSize.collectAsStateWithLifecycle().value,
-                                    imageColor = viewModel.imageColor.collectAsStateWithLifecycle().value,
-                                    showImageLabels = viewModel.showImageLabels.collectAsStateWithLifecycle().value,
-                                    imageFontSize = viewModel.imageLabelSize.collectAsStateWithLifecycle().value,
-                                    pointIconType = viewModel.pointIconType.collectAsStateWithLifecycle().value,
-                                    pointIconSize = viewModel.pointIconSize.collectAsStateWithLifecycle().value,
-                                    pointColor = viewModel.pointColor.collectAsStateWithLifecycle().value,
-                                    showPointLabels = viewModel.showPointLabels.collectAsStateWithLifecycle().value,
-                                    pointFontSize = viewModel.pointLabelSize.collectAsStateWithLifecycle().value,
-                                    tracklogColor = viewModel.tracklogColor.collectAsStateWithLifecycle().value,
-                                    tracklogWidth = viewModel.tracklogWidth.collectAsStateWithLifecycle().value,
-                                    tracklogStyle = viewModel.tracklogStyle.collectAsStateWithLifecycle().value,
-                                    showTracklogLabels = viewModel.showTracklogLabels.collectAsStateWithLifecycle().value,
-                                    showTracklogValue = viewModel.showTracklogValue.collectAsStateWithLifecycle().value,
-                                    tracklogFontSize = viewModel.tracklogFontSize.collectAsStateWithLifecycle().value,
-                                    lineColor = viewModel.lineColor.collectAsStateWithLifecycle().value,
-                                    lineWidth = viewModel.lineWidth.collectAsStateWithLifecycle().value,
-                                    lineStyle = viewModel.lineStyle.collectAsStateWithLifecycle().value,
-                                    showLineLabels = viewModel.showLineLabels.collectAsStateWithLifecycle().value,
-                                    showLineValue = viewModel.showLineValue.collectAsStateWithLifecycle().value,
-                                    lineFontSize = viewModel.lineFontSize.collectAsStateWithLifecycle().value,
-                                    polygonBoundaryColor = viewModel.polygonBoundaryColor.collectAsStateWithLifecycle().value,
-                                    polygonFillColor = viewModel.polygonFillColor.collectAsStateWithLifecycle().value,
-                                    polygonWidth = viewModel.polygonWidth.collectAsStateWithLifecycle().value,
-                                    polygonStyle = viewModel.polygonStyle.collectAsStateWithLifecycle().value,
-                                    showPolygonLabels = viewModel.showPolygonLabels.collectAsStateWithLifecycle().value,
-                                    showPolygonValue = viewModel.showPolygonValue.collectAsStateWithLifecycle().value,
-                                    polygonFontSize = viewModel.polygonFontSize.collectAsStateWithLifecycle().value,
-                                    incidentColor = viewModel.incidentColor.collectAsStateWithLifecycle().value,
-                                    incidentIconType = viewModel.incidentIconType.collectAsStateWithLifecycle().value,
-                                    incidentIconSize = viewModel.incidentIconSize.collectAsStateWithLifecycle().value,
-                                    showIncidentLabels = viewModel.showIncidentLabels.collectAsStateWithLifecycle().value,
-                                    incidentFontSize = viewModel.incidentFontSize.collectAsStateWithLifecycle().value,
-                                    floraFaunaColor = viewModel.floraFaunaColor.collectAsStateWithLifecycle().value,
-                                    floraFaunaIconType = viewModel.floraFaunaIconType.collectAsStateWithLifecycle().value,
-                                    floraFaunaIconSize = viewModel.floraFaunaIconSize.collectAsStateWithLifecycle().value,
-                                    showFloraFaunaLabels = viewModel.showFloraFaunaLabels.collectAsStateWithLifecycle().value,
-                                    floraFaunaFontSize = viewModel.floraFaunaFontSize.collectAsStateWithLifecycle().value,
-                                    naturalImpactColor = viewModel.naturalImpactColor.collectAsStateWithLifecycle().value,
-                                    naturalImpactIconType = viewModel.naturalImpactIconType.collectAsStateWithLifecycle().value,
-                                    naturalImpactIconSize = viewModel.naturalImpactIconSize.collectAsStateWithLifecycle().value,
-                                    showNaturalImpactLabels = viewModel.showNaturalImpactLabels.collectAsStateWithLifecycle().value,
-                                    naturalImpactFontSize = viewModel.naturalImpactFontSize.collectAsStateWithLifecycle().value,
-                                    landmarkColor = viewModel.landmarkColor.collectAsStateWithLifecycle().value,
-                                    landmarkIconType = viewModel.landmarkIconType.collectAsStateWithLifecycle().value,
-                                    landmarkIconSize = viewModel.landmarkIconSize.collectAsStateWithLifecycle().value,
-                                    showLandmarkLabels = viewModel.showLandmarkLabels.collectAsStateWithLifecycle().value,
-                                    landmarkLabelSize = viewModel.landmarkLabelSize.collectAsStateWithLifecycle().value,
-                                    distanceUnit = viewModel.distanceUnit.collectAsStateWithLifecycle().value,
-                                    areaUnit = viewModel.areaUnit.collectAsStateWithLifecycle().value
-                                ),
+                                uiSettings = uiSettings,
                                 modifier = Modifier.fillMaxSize()
                             )
 
@@ -559,15 +579,51 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        composable("login") {
+                            }
+                        }
+                        NavHost(
+                            navController = navController,
+                            startDestination = "map",
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .zIndex(if (isMapRoute) 0f else 1f)
+                        ) {
+                            composable("map") {
+                                // MapScreen is held permanently in parent Box to prevent destruction on tab switches
+                                Spacer(modifier = Modifier.fillMaxSize())
+                            }
+
+                            composable("login") {
                             LoginScreen(
                                 currentSession = userSession,
+                                emailQueueSize = emailQueue.size,
+                                onSendPendingEmails = {
+                                    requireActivation("Gửi báo cáo Gmail yêu cầu kích hoạt mã Key.") {
+                                        viewModel.sendPendingEmails(this@MainActivity)
+                                    }
+                                },
+                                onActivateKey = { key, onDone ->
+                                    viewModel.activateWithKey(key) { res ->
+                                        onDone(res.isValid, res.message)
+                                    }
+                                },
+                                onUpdateProfile = { name, email, phone, unit, dept, onDone ->
+                                    viewModel.updateUserProfile(name, email, phone, unit, dept, onDone)
+                                },
                                 onLogin = { email, name, phone, unit, dept, key, expiry, perms, autoGpx, canSync ->
                                     viewModel.login(email, name, phone, unit, dept, key, expiry, perms, autoGpx, canSync)
                                     navController.navigate("map") { popUpTo("login") { inclusive = true } }
                                 },
-                                onForceSync = { viewModel.forceSyncNow(this@MainActivity) },
-                                onResetSync = { viewModel.forceResetSyncStatus(this@MainActivity) },
+                                onForceSync = {
+                                    requireActivation("Đồng bộ Google Drive / Cloud yêu cầu kích hoạt mã Key.") {
+                                        viewModel.forceSyncNow(this@MainActivity)
+                                    }
+                                },
+                                onResetSync = {
+                                    requireActivation("Đặt lại đồng bộ yêu cầu kích hoạt mã Key.") {
+                                        viewModel.forceResetSyncStatus(this@MainActivity)
+                                    }
+                                },
                                 onContinueOffline = {
                                     viewModel.continueAsOfflineGuest()
                                     navController.navigate("map") { popUpTo("login") { inclusive = true } }
@@ -662,9 +718,9 @@ class MainActivity : ComponentActivity() {
                             CameraCaptureScreen(
                                 currentLocation = currentLocation,
                                 compassAzimuth = compassAzimuth,
-                                userName = userSession.displayName,
-                                department = userSession.department,
-                                unitName = userSession.unit,
+                                userName = userSession.effectiveName(),
+                                department = userSession.effectiveDepartment(),
+                                unitName = userSession.effectiveUnit(),
                                 centralMeridian = vn2000CM,
                                 zoneDegrees = vn2000Zone,
                                 activeCoordSystemId = activeCoordSysId,
@@ -700,6 +756,11 @@ class MainActivity : ComponentActivity() {
                             
                             GisLayersScreen(
                                 gisLayers = gisLayers,
+                                isActivated = userSession.isActivated(),
+                                onRequireActivation = { hint ->
+                                    keyPromptHint = hint
+                                    showKeyPromptDialog = true
+                                },
                                 onToggleVisibility = { layer -> viewModel.toggleGisLayer(layer) },
                                 onUpdateOpacity = { layer, opacity -> viewModel.updateGisLayerOpacity(layer, opacity) },
                                 onMoveLayerUp = { layer -> viewModel.moveGisLayerUp(layer) },
@@ -713,15 +774,17 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                 onFitToAll = {
-                                    viewModel.fitToAllLayers()
-                                    navController.navigate("map") {
-                                        popUpTo("map") { inclusive = false }
-                                        launchSingleTop = true
+                                    viewModel.fitToAllLayers {
+                                        navController.navigate("map") {
+                                            popUpTo("map") { inclusive = false }
+                                            launchSingleTop = true
+                                        }
                                     }
                                 },
                                 onUpdateName = { id, name -> viewModel.updateGisLayerName(id, name) },
                                 onUpdateLabelColumn = { id, column -> viewModel.updateGisLayerLabelColumn(id, column) },
                                 getLayerFieldNames = { layer -> viewModel.getLayerFieldNames(layer) },
+                                getSampleAttributes = { layer -> viewModel.getSampleAttributesForLayer(layer) },
                                 onAddGisLayer = { name, type, path, cm, zd, label -> viewModel.addGisLayer(name, type, path, cm, zd, this@MainActivity, label) },
                                 onDeleteGisLayer = { id -> viewModel.deleteGisLayer(id) },
                                 onImportGisLayer = { source -> viewModel.importGisLayerUnified(this@MainActivity, source) },
@@ -734,8 +797,19 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onSearchAttributes = { query -> viewModel.searchGisFeatures(query) },
                                 onSelectFeatureFromSearch = { feat ->
-                                    viewModel.updateMapState(feat.centroidLat, feat.centroidLon, 16f)
-                                    navController.navigate("map")
+                                    viewModel.updateMapState(feat.centroidLat, feat.centroidLon, 16.5f)
+                                    navController.navigate("map") {
+                                        popUpTo("map") { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onGetLayerAttributeTable = { layerId -> viewModel.getLayerAttributeTable(layerId) },
+                                onNavigateToFeature = { lat, lon, title ->
+                                    viewModel.startNavigationToTarget(lat, lon, title)
+                                    navController.navigate("map") {
+                                        popUpTo("map") { inclusive = false }
+                                        launchSingleTop = true
+                                    }
                                 },
                                 importState = importState,
                                 onClearNewlyImportedLayer = { viewModel.clearNewlyImportedLayer() },
@@ -767,7 +841,8 @@ class MainActivity : ComponentActivity() {
                                             journal = journal,
                                             systemName = activeSystemName,
                                             officerName = userSession.displayName,
-                                            unitName = userSession.unit
+                                            unitName = userSession.unit,
+                                            departmentName = userSession.department
                                         )
                                         if (file != null) {
                                             android.widget.Toast.makeText(this@MainActivity, "Đã lưu nhật ký vào thư mục Tài liệu/BaoVeRung", android.widget.Toast.LENGTH_LONG).show()
@@ -808,6 +883,7 @@ class MainActivity : ComponentActivity() {
                                 showDailyJournalsGlobal = viewModel.showDailyJournalsGlobal.collectAsStateWithLifecycle().value,
                                 showFloraFaunaGlobal = viewModel.showFloraFaunaGlobal.collectAsStateWithLifecycle().value,
                                 showNaturalImpactGlobal = viewModel.showNaturalImpactGlobal.collectAsStateWithLifecycle().value,
+                                showEditedDataGlobal = viewModel.showEditedDataGlobal.collectAsStateWithLifecycle().value,
                                 onToggleWaypointVisibility = { id -> viewModel.toggleWaypointVisibility(id) },
                                 onToggleTrackLogVisibility = { id -> viewModel.toggleTrackLogVisibility(id) },
                                 onTogglePatrolLogVisibility = { id -> viewModel.togglePatrolLogVisibility(id) },
@@ -837,17 +913,17 @@ class MainActivity : ComponentActivity() {
                                 onDeleteNaturalImpactLog = { id -> viewModel.deleteNaturalImpactLog(id) },
                                 onDeletePolygon = { id -> viewModel.deletePolygon(id) },
                                 onDeleteDailyJournal = { id -> viewModel.deleteDailyJournal(id) },
-                                onEditDailyJournal = { id -> navController.navigate("daily_journal?journalId=$id") },
-                                onSendDailyJournalReport = { journal -> viewModel.sendDailyJournalViaGmail(this@MainActivity, journal) },
-                                onEditPatrolLog = { id -> navController.navigate("patrol_form?logId=$id") },
-                                onEditFloraFaunaLog = { id -> navController.navigate("flora_fauna_form?logId=$id") },
-                                onEditNaturalImpactLog = { id -> navController.navigate("natural_impact_form?logId=$id") },
-                                onSendWaypointReport = { wp -> viewModel.sendWaypointReport(this@MainActivity, wp) },
-                                onSendTrackLogReport = { trk -> viewModel.sendTrackLogReport(this@MainActivity, trk) },
-                                onSendPolygonReport = { poly -> viewModel.sendPolygonReport(this@MainActivity, poly) },
-                                onSendFloraFaunaReport = { log -> viewModel.sendFloraFaunaReport(this@MainActivity, log) },
-                                onSendNaturalImpactReport = { log -> viewModel.sendNaturalImpactReport(this@MainActivity, log) },
-                                onSendDailyReportByDate = { date -> viewModel.sendDailyReportByDate(this@MainActivity, date) },
+                                onEditDailyJournal = { id -> requireActivation("Chức năng Nhật ký yêu cầu kích hoạt mã Key.") { navController.navigate("daily_journal?journalId=$id") } },
+                                onSendDailyJournalReport = { journal -> requireActivation("Gửi báo cáo Gmail yêu cầu kích hoạt mã Key.") { viewModel.sendDailyJournalViaGmail(this@MainActivity, journal) } },
+                                onEditPatrolLog = { id -> requireActivation("Chức năng Nhật ký yêu cầu kích hoạt mã Key.") { navController.navigate("patrol_form?logId=$id") } },
+                                onEditFloraFaunaLog = { id -> requireActivation("Chức năng Nhật ký yêu cầu kích hoạt mã Key.") { navController.navigate("flora_fauna_form?logId=$id") } },
+                                onEditNaturalImpactLog = { id -> requireActivation("Chức năng Nhật ký yêu cầu kích hoạt mã Key.") { navController.navigate("natural_impact_form?logId=$id") } },
+                                onSendWaypointReport = { wp -> requireActivation("Gửi báo cáo Gmail yêu cầu kích hoạt mã Key.") { viewModel.sendWaypointReport(this@MainActivity, wp) } },
+                                onSendTrackLogReport = { trk -> requireActivation("Gửi báo cáo Gmail yêu cầu kích hoạt mã Key.") { viewModel.sendTrackLogReport(this@MainActivity, trk) } },
+                                onSendPolygonReport = { poly -> requireActivation("Gửi báo cáo Gmail yêu cầu kích hoạt mã Key.") { viewModel.sendPolygonReport(this@MainActivity, poly) } },
+                                onSendFloraFaunaReport = { log -> requireActivation("Gửi báo cáo Gmail yêu cầu kích hoạt mã Key.") { viewModel.sendFloraFaunaReport(this@MainActivity, log) } },
+                                onSendNaturalImpactReport = { log -> requireActivation("Gửi báo cáo Gmail yêu cầu kích hoạt mã Key.") { viewModel.sendNaturalImpactReport(this@MainActivity, log) } },
+                                onSendDailyReportByDate = { date -> requireActivation("Gửi báo cáo Gmail yêu cầu kích hoạt mã Key.") { viewModel.sendDailyReportByDate(this@MainActivity, date) } },
                                 onNavigateToPoint = { pt ->
                                     viewModel.setTargetNavPoint(pt)
                                     navController.navigate("map") {
@@ -861,11 +937,22 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                 onSendEmailPatrolLog = { pt ->
-                                    viewModel.sendPatrolLogEmail(this@MainActivity, pt)
+                                    requireActivation("Gửi báo cáo Gmail yêu cầu kích hoạt mã Key.") {
+                                        viewModel.sendPatrolLogEmail(this@MainActivity, pt)
+                                    }
                                 },
                                 onExportDailyJournalWord = { journal ->
                                     try {
-                                        val file = WordExportHelper.exportDailyJournalToWord(this@MainActivity, journal, activeSystemName, userSession.displayName, userSession.unit, userSession.email, userSession.phoneNumber)
+                                        val file = WordExportHelper.exportDailyJournalToWord(
+                                            this@MainActivity,
+                                            journal,
+                                            activeSystemName,
+                                            userSession.effectiveName(),
+                                            userSession.effectiveUnit(),
+                                            departmentName = userSession.effectiveDepartment(),
+                                            email = userSession.email,
+                                            phone = userSession.phoneNumber
+                                        )
                                         if (file != null) {
                                             android.widget.Toast.makeText(this@MainActivity, "Đã lưu nhật ký vào thư mục Tài liệu/BaoVeRung", android.widget.Toast.LENGTH_LONG).show()
                                         }
@@ -875,7 +962,15 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onExportPatrolLogWord = { log ->
                                     try {
-                                        val file = WordExportHelper.exportPatrolLogToWord(this@MainActivity, log, activeSystemName, userSession.unit, userSession.email, userSession.phoneNumber)
+                                        val file = WordExportHelper.exportPatrolLogToWord(
+                                            this@MainActivity,
+                                            log,
+                                            activeSystemName,
+                                            userSession.effectiveUnit(),
+                                            departmentName = userSession.effectiveDepartment(),
+                                            email = userSession.email,
+                                            phone = userSession.phoneNumber
+                                        )
                                         if (file != null) {
                                             android.widget.Toast.makeText(this@MainActivity, "Đã lưu báo cáo sự vụ vào thư mục Tài liệu/BaoVeRung", android.widget.Toast.LENGTH_LONG).show()
                                         }
@@ -885,7 +980,15 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onExportFloraFaunaWord = { log ->
                                     try {
-                                        val file = WordExportHelper.exportFloraFaunaLogToWord(this@MainActivity, log, activeSystemName, userSession.unit, userSession.email, userSession.phoneNumber)
+                                        val file = WordExportHelper.exportFloraFaunaLogToWord(
+                                            this@MainActivity,
+                                            log,
+                                            activeSystemName,
+                                            userSession.effectiveUnit(),
+                                            departmentName = userSession.effectiveDepartment(),
+                                            email = userSession.email,
+                                            phone = userSession.phoneNumber
+                                        )
                                         if (file != null) {
                                             android.widget.Toast.makeText(this@MainActivity, "Đã lưu báo cáo động thực vật vào thư mục Tài liệu/BaoVeRung", android.widget.Toast.LENGTH_LONG).show()
                                         }
@@ -895,7 +998,15 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onExportNaturalImpactWord = { log ->
                                     try {
-                                        val file = WordExportHelper.exportNaturalImpactLogToWord(this@MainActivity, log, activeSystemName, userSession.unit, userSession.email, userSession.phoneNumber)
+                                        val file = WordExportHelper.exportNaturalImpactLogToWord(
+                                            this@MainActivity,
+                                            log,
+                                            activeSystemName,
+                                            userSession.effectiveUnit(),
+                                            departmentName = userSession.effectiveDepartment(),
+                                            email = userSession.email,
+                                            phone = userSession.phoneNumber
+                                        )
                                         if (file != null) {
                                             android.widget.Toast.makeText(this@MainActivity, "Đã lưu báo cáo tác động TN vào thư mục Tài liệu/BaoVeRung", android.widget.Toast.LENGTH_LONG).show()
                                         }
@@ -915,17 +1026,25 @@ class MainActivity : ComponentActivity() {
                                         android.widget.Toast.makeText(this@MainActivity, "Lỗi xuất dữ liệu không gian: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
                                     }
                                 },
+                                onOpenSurveySettings = { navController.navigate("settings?mode=SURVEY") },
                                 onBack = { navController.popBackStack() },
                                 activeCoordSystemId = activeCoordSystem,
                                 vn2000CentralMeridian = vn2000CM,
-                                vn2000ZoneDegrees = vn2000Zone
+                                vn2000ZoneDegrees = vn2000Zone,
+                                exportDirectory = viewModel.getExportDirectory()
                             )
                         }
 
-                        composable("settings") {
+                        composable("settings?mode={mode}") { backStackEntry ->
+                            val mode = backStackEntry.arguments?.getString("mode") ?: "MAP"
                             SettingsScreen(
                                 prefs = viewModel.repository.prefs,
                                 emailQueueSize = emailQueue.size,
+                                isActivated = userSession.isActivated(),
+                                onRequireActivation = { hint ->
+                                    keyPromptHint = hint
+                                    showKeyPromptDialog = true
+                                },
                                 activeCoordSystemId = activeCoordSystem,
                                 showDataLabelsGlobal = viewModel.showDataLabelsGlobal.collectAsStateWithLifecycle().value,
                                 showGisLabelsGlobal = viewModel.showGisLabelsGlobal.collectAsStateWithLifecycle().value,
@@ -939,6 +1058,7 @@ class MainActivity : ComponentActivity() {
                                 showDailyJournalsGlobal = viewModel.showDailyJournalsGlobal.collectAsStateWithLifecycle().value,
                                 showFloraFaunaGlobal = viewModel.showFloraFaunaGlobal.collectAsStateWithLifecycle().value,
                                 showNaturalImpactGlobal = viewModel.showNaturalImpactGlobal.collectAsStateWithLifecycle().value,
+                                showEditedDataGlobal = viewModel.showEditedDataGlobal.collectAsStateWithLifecycle().value,
                                 imageColor = viewModel.imageColor.collectAsStateWithLifecycle().value,
                                 imageIconType = viewModel.imageIconType.collectAsStateWithLifecycle().value,
                                 imageIconSize = viewModel.imageIconSize.collectAsStateWithLifecycle().value,
@@ -1012,6 +1132,7 @@ class MainActivity : ComponentActivity() {
                                 onUpdateShowDailyJournalsGlobal = { viewModel.updateShowDailyJournalsGlobal(it) },
                                 onUpdateShowFloraFaunaGlobal = { viewModel.updateShowFloraFaunaGlobal(it) },
                                 onUpdateShowNaturalImpactGlobal = { viewModel.updateShowNaturalImpactGlobal(it) },
+                                onUpdateShowEditedDataGlobal = { viewModel.updateShowEditedDataGlobal(it) },
                                 onUpdateImageColor = { viewModel.updateImageColor(it) },
                                 onUpdateImageIconType = { viewModel.updateImageIconType(it) },
                                 onUpdateImageIconSize = { viewModel.updateImageIconSize(it) },
@@ -1091,14 +1212,58 @@ class MainActivity : ComponentActivity() {
                                 onUpdateShowRotationControls = { viewModel.updateShowRotationControls(it) },
                                 onUpdateShowZoomLevel = { viewModel.updateShowZoomLevel(it) },
                                 onUpdateShowMapCenter = { viewModel.updateShowMapCenter(it) },
+                                settingsMode = mode,
                                 onBack = { navController.popBackStack() }
                             )
                         }
                     }
                 }
             }
+
+            if (showKeyPromptDialog) {
+                com.baoverung.app.ui.auth.ActivationKeyDialog(
+                    featureHint = keyPromptHint,
+                    onDismiss = { showKeyPromptDialog = false },
+                    onSubmitKey = { key, onDone ->
+                        viewModel.activateWithKey(key) { res ->
+                            onDone(res.isValid, res.message)
+                            if (res.isValid) {
+                                showKeyPromptDialog = false
+                                android.widget.Toast.makeText(
+                                    this@MainActivity,
+                                    "Kích hoạt Key thành công!",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                                val needProfile = res.registeredName.isBlank() || res.registeredEmail.isBlank() || res.registeredPhone.isBlank() || res.registeredUnit.isBlank() || res.registeredDept.isBlank()
+                                if (needProfile) {
+                                    navController.navigate("login") {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                )
+            }
+
+            if (showPermissionDisclosure) {
+                com.baoverung.app.ui.components.PermissionDisclosureDialog(
+                    onConfirm = {
+                        showPermissionDisclosure = false
+                        requestRequiredPermissions()
+                    },
+                    onDismiss = {
+                        showPermissionDisclosure = false
+                    }
+                )
+            }
         }
     }
+}
 
     override fun onDestroy() {
         if (viewModel.isTrackingGpx.value) {

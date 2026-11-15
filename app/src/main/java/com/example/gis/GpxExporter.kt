@@ -1,5 +1,7 @@
 package com.baoverung.app.gis
 
+import com.baoverung.app.data.local.entity.FloraFaunaLogEntity
+import com.baoverung.app.data.local.entity.NaturalImpactLogEntity
 import com.baoverung.app.data.local.entity.PatrolLogEntity
 import com.baoverung.app.data.local.entity.PolygonEntity
 import com.baoverung.app.data.local.entity.TrackLogEntity
@@ -263,6 +265,94 @@ object GpxExporter {
 
         outputFile.writeText(text)
         return outputFile
+    }
+
+    fun exportSinglePointToGpx(
+        latitude: Double,
+        longitude: Double,
+        altitude: Double,
+        name: String,
+        description: String,
+        category: String = "Điểm khảo sát",
+        timestampUtc: Long = System.currentTimeMillis(),
+        outputFile: File
+    ): File {
+        val sb = StringBuilder()
+        sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+        sb.append("<gpx version=\"1.1\" creator=\"Ứng dụng Bảo vệ rừng\"\n")
+        sb.append("  xmlns=\"http://www.topografix.com/GPX/1/1\"\n")
+        sb.append("  xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n")
+        sb.append("  <metadata>\n")
+        sb.append("    <name>${escapeXml(name)}</name>\n")
+        sb.append("    <time>${iso8601Format.format(Date(timestampUtc))}</time>\n")
+        sb.append("  </metadata>\n")
+        sb.append("  <wpt lat=\"$latitude\" lon=\"$longitude\">\n")
+        sb.append("    <ele>$altitude</ele>\n")
+        sb.append("    <time>${iso8601Format.format(Date(timestampUtc))}</time>\n")
+        sb.append("    <name>${escapeXml(name)}</name>\n")
+        sb.append("    <desc>${escapeXml(description)}</desc>\n")
+        sb.append("    <category>${escapeXml(category)}</category>\n")
+        sb.append("  </wpt>\n")
+        sb.append("</gpx>")
+        outputFile.writeText(sb.toString(), Charsets.UTF_8)
+        return outputFile
+    }
+
+    fun exportPatrolLogToGpx(log: PatrolLogEntity, outputFile: File): File {
+        val desc = "Sự vụ: ${log.incidentType} (${log.violationField}) | Vị trí: ${log.violationLocation} | TK: ${log.compartment}, Kh: ${log.subCompartment}, Lô: ${log.plot} | ĐT: ${log.violatorName} | XL: ${log.onSiteAction}"
+        return exportSinglePointToGpx(
+            latitude = log.latitude,
+            longitude = log.longitude,
+            altitude = log.altitude,
+            name = "[Sự vụ] ${log.incidentType}",
+            description = desc,
+            category = "Nhật ký sự vụ",
+            timestampUtc = log.discoveryTimeUtc,
+            outputFile = outputFile
+        )
+    }
+
+    fun exportFloraFaunaToGpx(log: FloraFaunaLogEntity, outputFile: File): File {
+        val name = log.vietnameseName.ifEmpty { log.appearanceDescription }
+        val desc = "Động thực vật: $name (${log.scientificName}) | Nhóm: ${log.protectionGroup} | SL: ${log.count} | Sinh cảnh: ${log.habitatType} | TK: ${log.compartment}, Kh: ${log.subCompartment}, Lô: ${log.plot}"
+        return exportSinglePointToGpx(
+            latitude = log.latitude,
+            longitude = log.longitude,
+            altitude = log.altitude,
+            name = "[ĐTV] $name",
+            description = desc,
+            category = "Động thực vật",
+            timestampUtc = log.timestampUtc,
+            outputFile = outputFile
+        )
+    }
+
+    fun exportNaturalImpactToGpx(log: NaturalImpactLogEntity, outputFile: File): File {
+        val cause = if (log.cause == "Khác") log.otherCause else log.cause
+        val desc = "Tác động TN: ${log.impactType} ($cause) | Mức độ: ${log.fireSeverity} | Diện tích: ${log.affectedAreaHa} ha | TK: ${log.compartment}, Kh: ${log.subCompartment}, Lô: ${log.plot} | Thiệt hại: ${log.resourceDamage}"
+        return exportSinglePointToGpx(
+            latitude = log.latitude,
+            longitude = log.longitude,
+            altitude = log.altitude,
+            name = "[Tác động TN] $cause",
+            description = desc,
+            category = "Tác động tự nhiên",
+            timestampUtc = log.timestampUtc,
+            outputFile = outputFile
+        )
+    }
+
+    fun exportWaypointToGpx(wp: WaypointEntity, outputFile: File): File {
+        return exportSinglePointToGpx(
+            latitude = wp.latitude,
+            longitude = wp.longitude,
+            altitude = wp.altitude,
+            name = wp.title,
+            description = wp.description,
+            category = wp.category,
+            timestampUtc = wp.timestampUtc,
+            outputFile = outputFile
+        )
     }
 
 

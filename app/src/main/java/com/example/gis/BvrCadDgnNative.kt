@@ -48,6 +48,12 @@ object BvrCadDgnNative {
             System.loadLibrary("c++_shared")
         } catch (_: Throwable) {}
         try {
+            System.loadLibrary("bvr_cad")
+        } catch (_: Throwable) {}
+        try {
+            System.loadLibrary("bvr_dgn")
+        } catch (_: Throwable) {}
+        try {
             System.loadLibrary("gdal")
         } catch (_: Throwable) {}
         try {

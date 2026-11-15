@@ -3,15 +3,21 @@ package com.baoverung.app.ui.camera
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.location.Geocoder
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -25,29 +31,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
-import coil.compose.rememberAsyncImagePainter
 import coil.compose.AsyncImage
-import android.graphics.Matrix
-import android.media.ExifInterface
+import coil.compose.rememberAsyncImagePainter
 import com.baoverung.app.data.model.GpsPoint
 import com.baoverung.app.gis.CoordinateSystemConverter
+import com.baoverung.app.util.WatermarkHelper
+import com.baoverung.app.util.WatermarkHelper.WatermarkSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
-
-import com.baoverung.app.util.WatermarkHelper.WatermarkSettings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,13 +80,14 @@ fun CameraCaptureScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    
+
     val previewView = remember { PreviewView(context) }
-    val imageCapture = remember { ImageCapture.Builder()
-        .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
-        .build() 
+    val imageCapture = remember {
+        ImageCapture.Builder()
+            .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+            .build()
     }
-    
+
     val departmentUnit = remember(department, unitName) {
         listOf(department.trim(), unitName.trim()).filter { it.isNotBlank() }.joinToString(" - ")
     }
@@ -83,10 +96,9 @@ fun CameraCaptureScreen(
     var showGrid by remember { mutableStateOf(false) }
     var showCompassOverlay by remember { mutableStateOf(true) }
     var showSettingsDialog by remember { mutableStateOf(false) }
-    
+
     // Watermark settings
     var watermarkSettings by remember { mutableStateOf(initialWatermarkSettings) }
-    
     var capturedUri by remember { mutableStateOf<String?>(null) }
 
     // Camera instance & Pinch-to-zoom state
@@ -117,7 +129,7 @@ fun CameraCaptureScreen(
             }
         })
     }
-    
+
     // Cleanup temp photo when leaving screen
     DisposableEffect(Unit) {
         onDispose {
@@ -127,20 +139,66 @@ fun CameraCaptureScreen(
                     if (file.exists() && file.absolutePath.contains("cache")) {
                         file.delete()
                     }
-                } catch (e: Exception) {}
+                } catch (_: Exception) {}
             }
         }
     }
-    
+
     val currLoc = currentLocation ?: GpsPoint(11.9404, 108.4378)
-    
-    val currentSystem = CoordinateSystemConverter.SYSTEMS.find { it.id == activeCoordSystemId } 
-        ?: CoordinateSystemConverter.SYSTEMS[2] // Default to VN2000_3
-    
-    // Calculate current coordinates based on active system
+    val currentSystem = CoordinateSystemConverter.SYSTEMS.find { it.id == activeCoordSystemId }
+        ?: CoordinateSystemConverter.SYSTEMS.firstOrNull { it.projection == "VN2000" }
+        ?: CoordinateSystemConverter.SYSTEMS[0]
+
     val (cX, cY) = CoordinateSystemConverter.fromWgs84(currLoc.latitude, currLoc.longitude, currentSystem)
-    
     val timeStr = SimpleDateFormat("HH:mm · dd/MM/yyyy · EEEE", Locale.getDefault()).format(Date())
+
+    // Live reverse geocoding for camera preview address
+    var liveAddress by remember { mutableStateOf("Đang xác định địa điểm...") }
+    LaunchedEffect(currLoc.latitude, currLoc.longitude, watermarkSettings.showAddress) {
+        if (watermarkSettings.showAddress && currLoc.latitude != 0.0 && currLoc.longitude != 0.0) {
+            liveAddress = withContext(Dispatchers.IO) {
+                try {
+                    @Suppress("DEPRECATION")
+                    val addresses = Geocoder(context, Locale.getDefault()).getFromLocation(currLoc.latitude, currLoc.longitude, 1)
+                    if (!addresses.isNullOrEmpty()) {
+                        val a = addresses[0]
+                        listOfNotNull(a.subLocality, a.locality, a.subAdminArea, a.adminArea)
+                            .filter { it.isNotBlank() }
+                            .joinToString(", ")
+                            .ifBlank { a.getAddressLine(0) ?: "Vị trí thực địa" }
+                    } else "Vị trí khảo sát thực địa"
+                } catch (_: Exception) {
+                    "Ngoại tuyến · Tọa độ GPS thực địa"
+                }
+            }
+        }
+    }
+
+    // Image picker for custom watermark logo
+    val customLogoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                val input = context.contentResolver.openInputStream(uri)
+                val decoded = input?.use { BitmapFactory.decodeStream(it) }
+                if (decoded != null) {
+                    val scaled = Bitmap.createScaledBitmap(decoded, 160, 160, true)
+                    val logoFile = File(context.filesDir, "custom_watermark_logo_${System.currentTimeMillis()}.png")
+                    FileOutputStream(logoFile).use { out ->
+                        scaled.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    }
+                    val updated = watermarkSettings.copy(
+                        showLogo = true,
+                        logoType = "CUSTOM",
+                        customLogoPath = logoFile.absolutePath
+                    )
+                    watermarkSettings = updated
+                    onSettingsChanged(updated)
+                }
+            } catch (e: Exception) {
+                Log.e("CameraCapture", "Failed to load custom logo", e)
+            }
+        }
+    }
 
     LaunchedEffect(lensFacing) {
         val cameraProvider = context.getCameraProvider()
@@ -169,7 +227,7 @@ fun CameraCaptureScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        // Camera Preview with Pinch-to-Zoom touch listener
+        // 1. Camera Preview
         AndroidView(
             factory = {
                 previewView.apply {
@@ -185,290 +243,486 @@ fun CameraCaptureScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Grid Overlay
+        // 2. Professional Rule-of-Thirds Grid + Center Reticle
         if (showGrid) {
             androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
-                drawLine(Color.White.copy(alpha = 0.5f), androidx.compose.ui.geometry.Offset(w / 3, 0f), androidx.compose.ui.geometry.Offset(w / 3, h), strokeWidth = 1.dp.toPx())
-                drawLine(Color.White.copy(alpha = 0.5f), androidx.compose.ui.geometry.Offset(2 * w / 3, 0f), androidx.compose.ui.geometry.Offset(2 * w / 3, h), strokeWidth = 1.dp.toPx())
-                drawLine(Color.White.copy(alpha = 0.5f), androidx.compose.ui.geometry.Offset(0f, h / 3), androidx.compose.ui.geometry.Offset(w, h / 3), strokeWidth = 1.dp.toPx())
-                drawLine(Color.White.copy(alpha = 0.5f), androidx.compose.ui.geometry.Offset(0f, 2 * h / 3), androidx.compose.ui.geometry.Offset(w, 2 * h / 3), strokeWidth = 1.dp.toPx())
+                val gridColor = Color.White.copy(alpha = 0.38f)
+                drawLine(gridColor, androidx.compose.ui.geometry.Offset(w / 3, 0f), androidx.compose.ui.geometry.Offset(w / 3, h), strokeWidth = 1.dp.toPx())
+                drawLine(gridColor, androidx.compose.ui.geometry.Offset(2 * w / 3, 0f), androidx.compose.ui.geometry.Offset(2 * w / 3, h), strokeWidth = 1.dp.toPx())
+                drawLine(gridColor, androidx.compose.ui.geometry.Offset(0f, h / 3), androidx.compose.ui.geometry.Offset(w, h / 3), strokeWidth = 1.dp.toPx())
+                drawLine(gridColor, androidx.compose.ui.geometry.Offset(0f, 2 * h / 3), androidx.compose.ui.geometry.Offset(w, 2 * h / 3), strokeWidth = 1.dp.toPx())
+                // Center crosshair
+                val cx = w / 2f
+                val cy = h / 2f
+                val crossLen = 14.dp.toPx()
+                drawLine(Color(0xFF4ADE80).copy(alpha = 0.8f), androidx.compose.ui.geometry.Offset(cx - crossLen, cy), androidx.compose.ui.geometry.Offset(cx + crossLen, cy), strokeWidth = 1.5.dp.toPx())
+                drawLine(Color(0xFF4ADE80).copy(alpha = 0.8f), androidx.compose.ui.geometry.Offset(cx, cy - crossLen), androidx.compose.ui.geometry.Offset(cx, cy + crossLen), strokeWidth = 1.5.dp.toPx())
             }
         }
 
-        // Top Tools Bar
-        Row(
+        // 3. Top Floating Control Bar + Integrated GPS Status Pill
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
-                .align(Alignment.TopCenter),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .align(Alignment.TopCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent)
+                    )
+                )
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.background(Color.Black.copy(alpha = 0.3f), CircleShape)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Close, contentDescription = "Đóng", tint = Color.White)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CameraTopIconButton(
+                        icon = Icons.Default.Close,
+                        contentDescription = "Đóng",
+                        onClick = onBack
+                    )
+
+                    // Compact GPS Accuracy Pill
+                    val gpsGood = (currentLocation?.accuracy ?: 100f) < 20f
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xCC0F172A),
+                        border = BorderStroke(1.dp, if (gpsGood) Color(0xFF22C55E).copy(alpha = 0.7f) else Color(0xFFEF4444).copy(alpha = 0.7f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(if (gpsGood) Color(0xFF22C55E) else Color(0xFFEF4444))
+                            )
+                            Text(
+                                text = if (currentLocation != null) "GPS ±${String.format(Locale.US, "%.1f", currentLocation.accuracy)}m" else "CHỜ GPS...",
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                // Right Quick Camera Controls
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xB30F172A),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = {
+                                flashMode = when (flashMode) {
+                                    ImageCapture.FLASH_MODE_OFF -> ImageCapture.FLASH_MODE_ON
+                                    ImageCapture.FLASH_MODE_ON -> ImageCapture.FLASH_MODE_AUTO
+                                    else -> ImageCapture.FLASH_MODE_OFF
+                                }
+                                imageCapture.flashMode = flashMode
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = when (flashMode) {
+                                    ImageCapture.FLASH_MODE_ON -> Icons.Default.FlashOn
+                                    ImageCapture.FLASH_MODE_AUTO -> Icons.Default.FlashAuto
+                                    else -> Icons.Default.FlashOff
+                                },
+                                contentDescription = "Flash",
+                                tint = if (flashMode != ImageCapture.FLASH_MODE_OFF) Color(0xFFFACC15) else Color.White,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { showGrid = !showGrid },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.GridOn,
+                                contentDescription = "Lưới",
+                                tint = if (showGrid) Color(0xFF4ADE80) else Color.White,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { showCompassOverlay = !showCompassOverlay },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Explore,
+                                contentDescription = "La bàn",
+                                tint = if (showCompassOverlay) Color(0xFF38BDF8) else Color.White,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+                                lensFacing = if (lensFacing == CameraSelector.LENS_FACING_BACK) {
+                                    CameraSelector.LENS_FACING_FRONT
+                                } else {
+                                    CameraSelector.LENS_FACING_BACK
+                                }
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.FlipCameraAndroid,
+                                contentDescription = "Đổi Camera",
+                                tint = Color.White,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { showSettingsDialog = true },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Tune,
+                                contentDescription = "Cài đặt đóng dấu",
+                                tint = Color(0xFF38BDF8),
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
+                }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Flash Toggle
-                IconButton(
-                    onClick = {
-                        flashMode = when (flashMode) {
-                            ImageCapture.FLASH_MODE_OFF -> ImageCapture.FLASH_MODE_ON
-                            ImageCapture.FLASH_MODE_ON -> ImageCapture.FLASH_MODE_AUTO
-                            else -> ImageCapture.FLASH_MODE_OFF
+            // Live Compass & Telemetry HUD Pill
+            if (showCompassOverlay && capturedUri == null) {
+                Surface(
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    shape = CircleShape,
+                    color = Color(0xB30F172A),
+                    border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.4f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Default.Explore, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(14.dp))
+                            Text(
+                                text = WatermarkHelper.formatCompassDirection(compassAzimuth),
+                                color = Color(0xFFFACC15),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
                         }
-                        imageCapture.flashMode = flashMode
-                    },
-                    modifier = Modifier.background(Color.Black.copy(alpha = 0.3f), CircleShape)
-                ) {
-                    Icon(
-                        imageVector = when (flashMode) {
-                            ImageCapture.FLASH_MODE_ON -> Icons.Default.FlashOn
-                            ImageCapture.FLASH_MODE_AUTO -> Icons.Default.FlashAuto
-                            else -> Icons.Default.FlashOff
-                        },
-                        contentDescription = "Flash",
-                        tint = if (flashMode != ImageCapture.FLASH_MODE_OFF) Color.Yellow else Color.White
-                    )
-                }
-
-                // Grid Toggle
-                IconButton(
-                    onClick = { showGrid = !showGrid },
-                    modifier = Modifier.background(Color.Black.copy(alpha = 0.3f), CircleShape)
-                ) {
-                    Icon(Icons.Default.Grid4x4, contentDescription = "Lưới", tint = if (showGrid) Color.Yellow else Color.White)
-                }
-
-                // Compass Overlay Toggle
-                IconButton(
-                    onClick = { showCompassOverlay = !showCompassOverlay },
-                    modifier = Modifier.background(Color.Black.copy(alpha = 0.3f), CircleShape)
-                ) {
-                    Icon(Icons.Default.Explore, contentDescription = "Hướng", tint = if (showCompassOverlay) Color.Yellow else Color.White)
-                }
-
-                // Camera Settings
-                // Switch Front/Back Camera
-                IconButton(
-                    onClick = {
-                        lensFacing = if (lensFacing == CameraSelector.LENS_FACING_BACK) {
-                            CameraSelector.LENS_FACING_FRONT
-                        } else {
-                            CameraSelector.LENS_FACING_BACK
+                        Text("·", color = Color.White.copy(alpha = 0.5f), fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Default.Terrain, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size(14.dp))
+                            Text(
+                                text = "${String.format(Locale.US, "%.0f", currLoc.altitude)} m",
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
-                    },
-                    modifier = Modifier.background(Color.Black.copy(alpha = 0.3f), CircleShape)
-                ) {
-                    Icon(Icons.Default.FlipCameraAndroid, contentDescription = "Đổi Camera", tint = Color.White)
-                }
-
-                IconButton(
-                    onClick = { showSettingsDialog = true },
-                    modifier = Modifier.background(Color.Black.copy(alpha = 0.3f), CircleShape)
-                ) {
-                    Icon(Icons.Default.Settings, contentDescription = "Cài đặt", tint = Color.White)
+                        Text("·", color = Color.White.copy(alpha = 0.5f), fontWeight = FontWeight.Bold)
+                        Text(
+                            text = watermarkSettings.aspectRatio,
+                            color = Color(0xFF94A3B8),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
 
-        // Separate Top Google Map Stamp Overlay (Square)
+        // 4. Separate Top Google Map Stamp Overlay (Mini-Map)
         if (watermarkSettings.showSeparateStamp) {
             val zoom = 16
             val n = 1 shl zoom
             val tileX = ((currLoc.longitude + 180.0) / 360.0 * n).toInt()
             val latRad = Math.toRadians(currLoc.latitude)
             val tileY = ((1.0 - Math.log(Math.tan(latRad) + 1.0 / Math.cos(latRad)) / Math.PI) / 2.0 * n).toInt()
-            val googleMapTileUrl = "https://mt1.google.com/vt/lyrs=m&x=" + tileX + "&y=" + tileY + "&z=" + zoom
+            val googleMapTileUrl = "https://mt1.google.com/vt/lyrs=m&x=$tileX&y=$tileY&z=$zoom"
 
             Surface(
                 modifier = Modifier
                     .align(if (watermarkSettings.separateStampPosition.endsWith("RIGHT")) Alignment.TopEnd else Alignment.TopStart)
-                    .padding(top = 80.dp, start = 16.dp, end = 16.dp)
-                    .size(115.dp),
-                color = Color(0xCC1E293B),
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(2.dp, Color(0xFF4ADE80))
+                    .padding(top = 92.dp, start = 14.dp, end = 14.dp)
+                    .size(112.dp),
+                color = Color(0xD90F172A),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.85f)),
+                shadowElevation = 6.dp
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     AsyncImage(
                         model = googleMapTileUrl,
                         contentDescription = "Bản đồ Google Maps",
-                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)),
+                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(11.dp)),
                         contentScale = ContentScale.Crop
                     )
                     Icon(
                         Icons.Default.Place,
                         contentDescription = null,
-                        tint = Color.Red,
+                        tint = Color(0xFFEF4444),
                         modifier = Modifier.align(Alignment.Center).size(26.dp)
                     )
                     Surface(
-                        color = Color.Black.copy(alpha = 0.7f),
+                        color = Color(0xCC0F172A),
                         modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 2.dp)) {
-                            Text("Google Maps", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 3.dp)) {
+                            Text("Google Maps", color = Color(0xFF38BDF8), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold)
                             Text(
                                 String.format(Locale.US, "%.4f, %.4f", currLoc.latitude, currLoc.longitude),
-                                color = Color(0xFFE0E0E0),
-                                fontSize = 8.sp
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Watermark Overlay on Screen
-        if (watermarkSettings.showInfo) {
-            Surface(
-                modifier = Modifier
-                    .align(when(watermarkSettings.position) {
-                        "TOP_LEFT" -> Alignment.TopStart
-                        "TOP_RIGHT" -> Alignment.TopEnd
-                        "BOTTOM_RIGHT" -> Alignment.BottomEnd
-                        else -> Alignment.BottomStart
-                    })
-                    .padding(if (watermarkSettings.position.startsWith("TOP")) 80.dp else 16.dp),
-                color = Color.Black.copy(alpha = 0.6f),
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (watermarkSettings.showOfficer) {
-                        Text(userName.uppercase(), fontWeight = FontWeight.Bold, fontSize = watermarkSettings.labelSize.sp, color = Color(0xFF4ADE80))
-                    }
-                    if (watermarkSettings.showDepartmentUnit && departmentUnit.isNotBlank()) {
-                        Text(departmentUnit, fontWeight = FontWeight.Normal, fontSize = (watermarkSettings.labelSize - 1f).coerceAtLeast(9f).sp, color = Color(0xFFE0E0E0))
-                    }
-                    
-                    if (watermarkSettings.showTime) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Default.Schedule, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
-                            Text(timeStr, color = Color.White, fontSize = watermarkSettings.labelSize.sp)
-                        }
-                    }
-                    
-                    if (watermarkSettings.showTime && (watermarkSettings.showAddress || watermarkSettings.showWgs84 || watermarkSettings.showVn2000)) {
-                        HorizontalDivider(
-                            color = Color(0xFF4ADE80).copy(alpha = 0.5f),
-                            thickness = 1.dp,
-                            modifier = Modifier.fillMaxWidth(0.9f).align(Alignment.CenterHorizontally).padding(vertical = 2.dp)
-                        )
-                    }
-
-                    if (watermarkSettings.showAddress) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color(0xFF3B82F6), modifier = Modifier.size(12.dp))
-                            Text(text = "Địa điểm đang tải...", color = Color.White, fontSize = (watermarkSettings.labelSize + 1).sp)
-                        }
-                    }
-
-                    if (watermarkSettings.showWgs84) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Default.Public, contentDescription = null, tint = Color(0xFF3B82F6), modifier = Modifier.size(12.dp))
-                            Text(
-                                text = "${String.format(Locale.US, "%.6f, %.6f", currLoc.latitude, currLoc.longitude)}",
                                 color = Color.White,
-                                fontSize = (watermarkSettings.labelSize + 1).sp
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Medium
                             )
                         }
-                    }
-
-                    if (watermarkSettings.showVn2000) {
-                        val coordDisplay = CoordinateSystemConverter.formatCoordinateDisplay(cX, cY, currentSystem, provinceName)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Default.Tag, contentDescription = null, tint = Color(0xFFFFD700), modifier = Modifier.size(12.dp))
-                            Text(
-                                text = coordDisplay,
-                                color = Color(0xFFFFD700),
-                                fontSize = (watermarkSettings.labelSize + 1).sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                    }
-                    
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (watermarkSettings.showAccuracy) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Icon(Icons.Default.MyLocation, contentDescription = null, tint = Color(0xFFFFD700), modifier = Modifier.size(12.dp))
-                                Text("±${String.format(Locale.US, "%.1f m", currLoc.accuracy)}", color = Color(0xFFFFD700), fontSize = watermarkSettings.labelSize.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        if (watermarkSettings.showAltitude) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Icon(Icons.Default.Terrain, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size(12.dp))
-                                Text("${String.format(Locale.US, "%.1f m", currLoc.altitude)}", color = Color(0xFFFFD700), fontSize = watermarkSettings.labelSize.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        if (watermarkSettings.showDirection) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Icon(Icons.Default.Explore, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(12.dp))
-                                Text(com.baoverung.app.util.WatermarkHelper.formatCompassDirection(compassAzimuth), color = Color(0xFFFFD700), fontSize = watermarkSettings.labelSize.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-
-                    
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                        Image(
-                            painter = painterResource(id = com.baoverung.app.R.drawable.app_icon_forestry),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp).clip(RoundedCornerShape(3.dp))
-                        )
-                        Text("Ứng dụng Bảo vệ rừng", color = Color.White, fontSize = (watermarkSettings.labelSize - 1).sp)
                     }
                 }
             }
         }
 
-        if (capturedUri == null) {
-            // GPS Status Indicator
+        // 5. Professional Live Watermark Geo-Stamp Card on Screen
+        if (watermarkSettings.showInfo) {
+            val accentColor = Color(watermarkSettings.labelColor)
+            val hasLogoIcon = watermarkSettings.showLogo && watermarkSettings.logoType != "NONE"
+            val brandText = watermarkSettings.customLogoText.trim()
+            val showBrandRow = watermarkSettings.showLogo && (hasLogoIcon || brandText.isNotBlank())
+
             Surface(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 80.dp, end = 16.dp),
-                shape = RoundedCornerShape(20.dp),
-                color = if ((currentLocation?.accuracy ?: 100f) < 20f) Color(0xFF2E7D32).copy(alpha = 0.7f) else Color(0xFFC62828).copy(alpha = 0.7f)
+                    .align(
+                        when (watermarkSettings.position) {
+                            "TOP_LEFT" -> Alignment.TopStart
+                            "TOP_RIGHT" -> Alignment.TopEnd
+                            "BOTTOM_RIGHT" -> Alignment.BottomEnd
+                            else -> Alignment.BottomStart
+                        }
+                    )
+                    .padding(
+                        top = if (watermarkSettings.position.startsWith("TOP")) 92.dp else 16.dp,
+                        bottom = if (watermarkSettings.position.startsWith("BOTTOM")) 148.dp else 16.dp,
+                        start = 14.dp,
+                        end = 14.dp
+                    )
+                    .widthIn(min = 210.dp, max = 330.dp),
+                color = Color(0xD90F172A),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.4f)),
+                shadowElevation = 8.dp
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(
-                        if ((currentLocation?.accuracy ?: 100f) < 20f) Icons.Default.GpsFixed else Icons.Default.GpsOff,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
+                    // Vertical Accent Bar
+                    Box(
+                        modifier = Modifier
+                            .width(4.dp)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0xFF4ADE80), accentColor, Color(0xFF38BDF8))
+                                )
+                            )
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (currentLocation != null) "±${String.format("%.1f", currentLocation.accuracy)}m" else "CHỜ GPS...",
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        if (watermarkSettings.showOfficer) {
+                            Text(
+                                text = userName.ifBlank { "CÁN BỘ LÂM NGHIỆP" }.uppercase(),
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = (watermarkSettings.labelSize + 1f).sp,
+                                color = Color(0xFF4ADE80),
+                                letterSpacing = 0.4.sp
+                            )
+                        }
+                        if (watermarkSettings.showDepartmentUnit && departmentUnit.isNotBlank()) {
+                            Text(
+                                text = departmentUnit,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = (watermarkSettings.labelSize - 0.5f).coerceAtLeast(9f).sp,
+                                color = Color(0xFFCBD5E1)
+                            )
+                        }
+
+                        if (watermarkSettings.showTime) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Icon(Icons.Default.Schedule, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(12.dp))
+                                Text(timeStr, color = Color(0xFFF8FAFC), fontSize = watermarkSettings.labelSize.sp)
+                            }
+                        }
+
+                        val hasHeader = watermarkSettings.showOfficer || (watermarkSettings.showDepartmentUnit && departmentUnit.isNotBlank()) || watermarkSettings.showTime
+                        val hasBody = watermarkSettings.showAddress || watermarkSettings.showWgs84 || watermarkSettings.showVn2000 || watermarkSettings.showAccuracy || watermarkSettings.showAltitude || watermarkSettings.showDirection
+                        if (hasHeader && hasBody) {
+                            HorizontalDivider(
+                                color = Color(0xFF4ADE80).copy(alpha = 0.35f),
+                                thickness = 1.dp,
+                                modifier = Modifier.padding(vertical = 2.dp)
+                            )
+                        }
+
+                        if (watermarkSettings.showAddress) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(13.dp))
+                                Text(
+                                    text = liveAddress,
+                                    color = Color.White,
+                                    fontSize = watermarkSettings.labelSize.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        if (watermarkSettings.showWgs84) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Icon(Icons.Default.Public, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(13.dp))
+                                Text(
+                                    text = String.format(Locale.US, "%.6f°, %.6f°", currLoc.latitude, currLoc.longitude),
+                                    color = Color(0xFFE2E8F0),
+                                    fontSize = watermarkSettings.labelSize.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+
+                        if (watermarkSettings.showVn2000) {
+                            val coordDisplay = CoordinateSystemConverter.formatCoordinateDisplay(cX, cY, currentSystem, provinceName)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Icon(Icons.Default.Grid4x4, contentDescription = null, tint = accentColor, modifier = Modifier.size(13.dp))
+                                Text(
+                                    text = coordDisplay,
+                                    color = accentColor,
+                                    fontSize = (watermarkSettings.labelSize + 0.5f).sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+
+                        if (watermarkSettings.showAccuracy || watermarkSettings.showAltitude || watermarkSettings.showDirection) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.padding(top = 1.dp)
+                            ) {
+                                if (watermarkSettings.showAccuracy) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Icon(Icons.Default.MyLocation, contentDescription = null, tint = accentColor, modifier = Modifier.size(12.dp))
+                                        Text(
+                                            "±${String.format(Locale.US, "%.1f m", currLoc.accuracy)}",
+                                            color = accentColor,
+                                            fontSize = watermarkSettings.labelSize.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                                if (watermarkSettings.showAltitude) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Icon(Icons.Default.Terrain, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size(12.dp))
+                                        Text(
+                                            "${String.format(Locale.US, "%.0f m", currLoc.altitude)}",
+                                            color = accentColor,
+                                            fontSize = watermarkSettings.labelSize.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                                if (watermarkSettings.showDirection) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Icon(Icons.Default.Explore, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(12.dp))
+                                        Text(
+                                            WatermarkHelper.formatCompassDirection(compassAzimuth),
+                                            color = accentColor,
+                                            fontSize = watermarkSettings.labelSize.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (showBrandRow) {
+                            HorizontalDivider(
+                                color = Color.White.copy(alpha = 0.15f),
+                                thickness = 0.8.dp,
+                                modifier = Modifier.padding(top = 3.dp, bottom = 1.dp)
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                if (hasLogoIcon) {
+                                    WatermarkLogoBadge(
+                                        logoType = watermarkSettings.logoType,
+                                        customLogoPath = watermarkSettings.customLogoPath,
+                                        sizeDp = 18
+                                    )
+                                }
+                                if (brandText.isNotBlank()) {
+                                    Text(
+                                        text = brandText,
+                                        color = Color(0xFFE2E8F0),
+                                        fontSize = (watermarkSettings.labelSize - 0.5f).coerceAtLeast(9f).sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
+        }
 
-            // Capture Button Area
+        // 6. Bottom Camera Shutter Deck OR Captured Photo Review Deck
+        if (capturedUri == null) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))
+                        )
+                    )
+                    .padding(top = 12.dp, bottom = 24.dp, start = 20.dp, end = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Zoom Control Pill: Quick Zoom (1x, 2x, 5x) & ratio badge
+                // Quick Zoom Pill
                 Surface(
-                    color = Color.Black.copy(alpha = 0.55f),
+                    color = Color(0xCC0F172A),
                     shape = CircleShape,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
-                    modifier = Modifier.padding(bottom = 14.dp)
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -480,11 +734,9 @@ fun CameraCaptureScreen(
                             val isSelected = kotlin.math.abs(zoomRatio - targetRatio) < 0.25f
                             Box(
                                 modifier = Modifier
-                                    .size(32.dp)
+                                    .size(30.dp)
                                     .clip(CircleShape)
-                                    .background(
-                                        if (isSelected) Color(0xFF22C55E) else Color.White.copy(alpha = 0.15f)
-                                    )
+                                    .background(if (isSelected) Color(0xFF22C55E) else Color.White.copy(alpha = 0.12f))
                                     .clickable {
                                         boundCamera?.cameraControl?.setZoomRatio(targetRatio)
                                         zoomRatio = targetRatio
@@ -495,7 +747,7 @@ fun CameraCaptureScreen(
                                 Text(
                                     text = "${targetRatio.toInt()}x",
                                     color = if (isSelected) Color.Black else Color.White,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.ExtraBold,
                                     fontSize = 11.sp
                                 )
                             }
@@ -513,259 +765,839 @@ fun CameraCaptureScreen(
                     }
                 }
 
-                LargeFloatingActionButton(
-                    onClick = {
-                        val tempFile = File(context.cacheDir, "TEMP_IMG_${System.currentTimeMillis()}.jpg")
-                        val outputOptions = ImageCapture.OutputFileOptions.Builder(tempFile).build()
-
-                        imageCapture.takePicture(
-                            outputOptions,
-                            ContextCompat.getMainExecutor(context),
-                            object : ImageCapture.OnImageSavedCallback {
-                                override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                                    try {
-                                        val exif = ExifInterface(tempFile.absolutePath)
-                                        val orientation = exif.getAttributeInt(
-                                            ExifInterface.TAG_ORIENTATION,
-                                            ExifInterface.ORIENTATION_NORMAL
-                                        )
-                                        val rotationDegrees = when (orientation) {
-                                            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                                            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                                            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                                            else -> 0f
-                                        }
-                                        val tempBitmap = BitmapFactory.decodeFile(tempFile.absolutePath)
-                                        if (tempBitmap != null) {
-                                            val upright = if (rotationDegrees != 0f) {
-                                                val matrix = Matrix().apply { postRotate(rotationDegrees) }
-                                                Bitmap.createBitmap(tempBitmap, 0, 0, tempBitmap.width, tempBitmap.height, matrix, true)
-                                            } else {
-                                                tempBitmap
-                                            }
-                                            val cropped = com.baoverung.app.util.WatermarkHelper.cropToAspectRatio(upright, watermarkSettings.aspectRatio)
-                                            val outStream = java.io.FileOutputStream(tempFile)
-                                            cropped.compress(Bitmap.CompressFormat.JPEG, watermarkSettings.imageQuality.coerceIn(10, 100), outStream)
-                                            outStream.flush()
-                                            outStream.close()
-                                            try {
-                                                val newExif = ExifInterface(tempFile.absolutePath)
-                                                newExif.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
-                                                newExif.saveAttributes()
-                                            } catch (_: Exception) {}
-                                        }
-                                    } catch (e: Exception) {
-                                        Log.e("CameraCapture", "Crop or compress error", e)
-                                    }
-                                    capturedUri = Uri.fromFile(tempFile).toString()
-                                }
-
-                                override fun onError(exception: ImageCaptureException) {
-                                    Log.e("CameraCapture", "Capture failed", exception)
-                                }
-                            }
-                        )
-                    },
-                    shape = CircleShape,
-                    containerColor = Color.White,
-                    contentColor = Color.Black
+                // Shutter Row: [Quick Watermark Toggle] — [Shutter Button] — [Settings Dialog]
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Camera, contentDescription = "Chụp", modifier = Modifier.size(36.dp))
+                    // Left: Quick Toggle Watermark Stamp
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clickable {
+                            val updated = watermarkSettings.copy(showInfo = !watermarkSettings.showInfo)
+                            watermarkSettings = updated
+                            onSettingsChanged(updated)
+                        }
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = if (watermarkSettings.showInfo) Color(0xFF22C55E).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, if (watermarkSettings.showInfo) Color(0xFF4ADE80) else Color.White.copy(alpha = 0.3f)),
+                            modifier = Modifier.size(46.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (watermarkSettings.showInfo) Icons.Default.Verified else Icons.Default.CommentsDisabled,
+                                    contentDescription = "Bật/Tắt Đóng dấu",
+                                    tint = if (watermarkSettings.showInfo) Color(0xFF4ADE80) else Color.White,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (watermarkSettings.showInfo) "Đóng dấu: BẬT" else "Đóng dấu: TẮT",
+                            color = if (watermarkSettings.showInfo) Color(0xFF4ADE80) else Color(0xFF94A3B8),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    // Center: Professional Double-Ring Shutter Button
+                    Box(
+                        modifier = Modifier
+                            .size(78.dp)
+                            .clip(CircleShape)
+                            .border(4.dp, Color.White, CircleShape)
+                            .padding(6.dp)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .clickable {
+                                val tempFile = File(context.cacheDir, "TEMP_IMG_${System.currentTimeMillis()}.jpg")
+                                val outputOptions = ImageCapture.OutputFileOptions.Builder(tempFile).build()
+
+                                imageCapture.takePicture(
+                                    outputOptions,
+                                    ContextCompat.getMainExecutor(context),
+                                    object : ImageCapture.OnImageSavedCallback {
+                                        override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                                            try {
+                                                val exif = ExifInterface(tempFile.absolutePath)
+                                                val orientation = exif.getAttributeInt(
+                                                    ExifInterface.TAG_ORIENTATION,
+                                                    ExifInterface.ORIENTATION_NORMAL
+                                                )
+                                                val rotationDegrees = when (orientation) {
+                                                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                                                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                                                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                                                    else -> 0f
+                                                }
+                                                val tempBitmap = BitmapFactory.decodeFile(tempFile.absolutePath)
+                                                if (tempBitmap != null) {
+                                                    val upright = if (rotationDegrees != 0f) {
+                                                        val matrix = Matrix().apply { postRotate(rotationDegrees) }
+                                                        Bitmap.createBitmap(tempBitmap, 0, 0, tempBitmap.width, tempBitmap.height, matrix, true)
+                                                    } else {
+                                                        tempBitmap
+                                                    }
+                                                    val cropped = WatermarkHelper.cropToAspectRatio(upright, watermarkSettings.aspectRatio)
+                                                    val outStream = FileOutputStream(tempFile)
+                                                    cropped.compress(Bitmap.CompressFormat.JPEG, watermarkSettings.imageQuality.coerceIn(10, 100), outStream)
+                                                    outStream.flush()
+                                                    outStream.close()
+                                                    try {
+                                                        val newExif = ExifInterface(tempFile.absolutePath)
+                                                        newExif.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
+                                                        newExif.saveAttributes()
+                                                    } catch (_: Exception) {}
+                                                }
+                                            } catch (e: Exception) {
+                                                Log.e("CameraCapture", "Crop or compress error", e)
+                                            }
+                                            capturedUri = Uri.fromFile(tempFile).toString()
+                                        }
+
+                                        override fun onError(exception: ImageCaptureException) {
+                                            Log.e("CameraCapture", "Capture failed", exception)
+                                        }
+                                    }
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.CameraAlt,
+                            contentDescription = "Chụp ảnh",
+                            tint = Color(0xFF0F172A),
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+
+                    // Right: Open Clean Settings Dialog
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clickable { showSettingsDialog = true }
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFF38BDF8).copy(alpha = 0.2f),
+                            border = BorderStroke(1.dp, Color(0xFF38BDF8)),
+                            modifier = Modifier.size(46.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = "Tùy chỉnh",
+                                    tint = Color(0xFF38BDF8),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Cấu hình",
+                            color = Color(0xFF38BDF8),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         } else {
-            // Preview Image
+            // Captured Image Review Screen
             Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
                 Image(
                     painter = rememberAsyncImagePainter(capturedUri),
-                    contentDescription = "Preview",
+                    contentDescription = "Xem trước ảnh chụp",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit
                 )
             }
 
-            // Action Buttons
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(16.dp)
                     .fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = Color.Black.copy(alpha = 0.7f)
+                shape = RoundedCornerShape(22.dp),
+                color = Color(0xE60F172A),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f))
             ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
-                        onClick = { 
-                            try { File(Uri.parse(capturedUri!!).path!!).delete() } catch(e: Exception) {}
-                            capturedUri = null 
+                    OutlinedButton(
+                        onClick = {
+                            try { File(Uri.parse(capturedUri!!).path!!).delete() } catch (_: Exception) {}
+                            capturedUri = null
                         },
-                        modifier = Modifier.background(Color.White.copy(alpha = 0.2f), CircleShape)
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Chụp lại", tint = Color.White)
+                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("CHỤP LẠI", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
-                    
+
                     Button(
                         onClick = { onPhotoCaptured(capturedUri!!, false, watermarkSettings) },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF0F172A)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("LƯU", fontWeight = FontWeight.Bold)
+                        Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("LƯU ẢNH", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                     }
-                    
+
                     Button(
                         onClick = { onPhotoCaptured(capturedUri!!, true, watermarkSettings) },
-                        modifier = Modifier.weight(1.2f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4ADE80), contentColor = Color.Black),
+                        modifier = Modifier.weight(1.15f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E), contentColor = Color.Black),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("BÁO CÁO", fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(5.dp))
+                        Text("BÁO CÁO", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                     }
                 }
             }
         }
 
+        // 7. Redesigned Clean, Tabbed Camera & Watermark Settings Dialog
         if (showSettingsDialog) {
-            AlertDialog(
-                onDismissRequest = { showSettingsDialog = false },
-                title = { Text("CÀI ĐẶT MÁY ẢNH & ĐÓNG DẤU") },
-                text = {
-                    Column(
-                        modifier = Modifier.verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("Vị trí đóng dấu:", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            listOf("TOP_LEFT", "TOP_RIGHT", "BOTTOM_LEFT", "BOTTOM_RIGHT").forEach { pos ->
-                                FilterChip(
-                                    selected = watermarkSettings.position == pos,
-                                    onClick = { watermarkSettings = watermarkSettings.copy(position = pos) },
-                                    label = { Text(pos.replace("_", " "), fontSize = 10.sp) }
-                                )
-                            }
-                        }
-                        
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                        
-                        Text("Nội dung đóng dấu:", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        
-                        WatermarkToggleRow("Hiện thông tin đóng dấu", watermarkSettings.showInfo) { watermarkSettings = watermarkSettings.copy(showInfo = it) }
-                        WatermarkToggleRow("Tên cán bộ thực hiện", watermarkSettings.showOfficer) { watermarkSettings = watermarkSettings.copy(showOfficer = it) }
-                        WatermarkToggleRow("Bộ phận - Đơn vị", watermarkSettings.showDepartmentUnit) { watermarkSettings = watermarkSettings.copy(showDepartmentUnit = it) }
-                        WatermarkToggleRow("Thời gian chụp ảnh", watermarkSettings.showTime) { watermarkSettings = watermarkSettings.copy(showTime = it) }
-                        WatermarkToggleRow("Địa chỉ địa lý (GPS)", watermarkSettings.showAddress) { watermarkSettings = watermarkSettings.copy(showAddress = it) }
-                        WatermarkToggleRow("Tọa độ WGS84", watermarkSettings.showWgs84) { watermarkSettings = watermarkSettings.copy(showWgs84 = it) }
-                        WatermarkToggleRow("Tọa độ phẳng (${currentSystem.name})", watermarkSettings.showVn2000) { watermarkSettings = watermarkSettings.copy(showVn2000 = it) }
-                        WatermarkToggleRow("Độ cao (m)", watermarkSettings.showAltitude) { watermarkSettings = watermarkSettings.copy(showAltitude = it) }
-                        WatermarkToggleRow("Hướng chụp (la bàn)", watermarkSettings.showDirection) { watermarkSettings = watermarkSettings.copy(showDirection = it) }
-                        WatermarkToggleRow("Sai số vị trí", watermarkSettings.showAccuracy) { watermarkSettings = watermarkSettings.copy(showAccuracy = it) }
-
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                        
-                        Text("Khung bản đồ vị trí riêng biệt (hình vuông trên ảnh):", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        WatermarkToggleRow("Hiện bản đồ vị trí Google Maps riêng biệt", watermarkSettings.showSeparateStamp) {
-                            watermarkSettings = watermarkSettings.copy(showSeparateStamp = it)
-                        }
-                        if (watermarkSettings.showSeparateStamp) {
-                            Text("Vị trí gắn khung bản đồ riêng biệt:", fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf("TOP_LEFT" to "Góc trên bên trái", "TOP_RIGHT" to "Góc trên bên phải").forEach { (pos, label) ->
-                                    FilterChip(
-                                        selected = watermarkSettings.separateStampPosition == pos,
-                                        onClick = { watermarkSettings = watermarkSettings.copy(separateStampPosition = pos) },
-                                        label = { Text(label, fontSize = 11.sp, fontWeight = if (watermarkSettings.separateStampPosition == pos) FontWeight.Bold else FontWeight.Normal) }
-                                    )
-                                }
-                            }
-                        }
-                        
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                        
-                        Text("Cấu hình ảnh lưu & đóng dấu:", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
-                        
-                        Text("Tỷ lệ khung hình ảnh:", fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("9:16", "3:4", "1:1", "Full").forEach { ratio ->
-                                FilterChip(
-                                    selected = watermarkSettings.aspectRatio == ratio,
-                                    onClick = { watermarkSettings = watermarkSettings.copy(aspectRatio = ratio) },
-                                    label = { Text(ratio, fontSize = 11.sp, fontWeight = if (watermarkSettings.aspectRatio == ratio) FontWeight.Bold else FontWeight.Normal) }
-                                )
-                            }
-                        }
-
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                            Text("Chất lượng nén ảnh (JPEG): ", modifier = Modifier.weight(1f), fontSize = 12.sp)
-                            Text("${watermarkSettings.imageQuality}%", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-                        }
-                        Slider(
-                            value = watermarkSettings.imageQuality.toFloat(),
-                            onValueChange = { watermarkSettings = watermarkSettings.copy(imageQuality = it.toInt()) },
-                            valueRange = 10f..100f,
-                            steps = 17
-                        )
-
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                            Text("Kích thước tối đa (pixel): ", modifier = Modifier.weight(1f), fontSize = 12.sp)
-                            Text("${watermarkSettings.maxDimension}px", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-                        }
-                        Slider(
-                            value = watermarkSettings.maxDimension.toFloat(),
-                            onValueChange = { watermarkSettings = watermarkSettings.copy(maxDimension = it.toInt()) },
-                            valueRange = 800f..4000f,
-                            steps = 15
-                        )
-
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-                        Text("Màu sắc & Kích thước:", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Màu nhãn:", modifier = Modifier.weight(1f))
-                            listOf("#FFD700", "#4ADE80", "#3B82F6", "#FFFFFF").forEach { colorHex ->
-                                val colorInt = android.graphics.Color.parseColor(colorHex)
-                                Box(
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .background(Color(colorInt), CircleShape)
-                                        .clickable { watermarkSettings = watermarkSettings.copy(labelColor = colorInt) }
-                                        .then(if (watermarkSettings.labelColor == colorInt) Modifier.background(Color.White, CircleShape).padding(2.dp).background(Color(colorInt), CircleShape) else Modifier)
-                                )
-                            }
-                        }
-
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                            Text("Kích thước nhãn: ", modifier = Modifier.weight(1f))
-                            Text("${watermarkSettings.labelSize.toInt()} dp", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                        }
-                        Slider(
-                            value = watermarkSettings.labelSize,
-                            onValueChange = { watermarkSettings = watermarkSettings.copy(labelSize = it) },
-                            valueRange = 8f..20f,
-                            steps = 12
-                        )
-                    }
+            CameraWatermarkSettingsDialog(
+                settings = watermarkSettings,
+                systemName = currentSystem.name,
+                onUpdate = { updated ->
+                    watermarkSettings = updated
+                    onSettingsChanged(updated)
                 },
-                confirmButton = { Button(onClick = { 
+                onPickCustomLogo = {
+                    customLogoPicker.launch("image/*")
+                },
+                onDismiss = {
                     onSettingsChanged(watermarkSettings)
-                    showSettingsDialog = false 
-                }) { Text("XÁC NHẬN") } }
+                    showSettingsDialog = false
+                }
             )
         }
     }
 }
 
 @Composable
+private fun CameraTopIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = Color(0xB30F172A),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+        modifier = Modifier.size(38.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = contentDescription, tint = Color.White, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+fun WatermarkLogoBadge(
+    logoType: String,
+    customLogoPath: String,
+    sizeDp: Int = 20
+) {
+    when (logoType) {
+        "CUSTOM" -> {
+            val file = remember(customLogoPath) { File(customLogoPath) }
+            if (customLogoPath.isNotBlank() && file.exists()) {
+                AsyncImage(
+                    model = file,
+                    contentDescription = "Logo tùy chọn",
+                    modifier = Modifier.size(sizeDp.dp).clip(RoundedCornerShape(4.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Image(
+                    painter = painterResource(id = com.baoverung.app.R.drawable.app_icon_forestry),
+                    contentDescription = null,
+                    modifier = Modifier.size(sizeDp.dp).clip(RoundedCornerShape(4.dp))
+                )
+            }
+        }
+        "SHIELD" -> {
+            Surface(
+                modifier = Modifier.size(sizeDp.dp),
+                shape = RoundedCornerShape(4.dp),
+                color = Color(0xFF166534)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Shield, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size((sizeDp - 4).dp))
+                }
+            }
+        }
+        "PINE" -> {
+            Surface(
+                modifier = Modifier.size(sizeDp.dp),
+                shape = RoundedCornerShape(4.dp),
+                color = Color(0xFF14532D)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Park, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size((sizeDp - 4).dp))
+                }
+            }
+        }
+        "STAR" -> {
+            Surface(
+                modifier = Modifier.size(sizeDp.dp),
+                shape = RoundedCornerShape(4.dp),
+                color = Color(0xFF991B1B)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFACC15), modifier = Modifier.size((sizeDp - 4).dp))
+                }
+            }
+        }
+        else -> {
+            Image(
+                painter = painterResource(id = com.baoverung.app.R.drawable.app_icon_forestry),
+                contentDescription = null,
+                modifier = Modifier.size(sizeDp.dp).clip(RoundedCornerShape(4.dp))
+            )
+        }
+    }
+}
+
+@Composable
+private fun CameraWatermarkSettingsDialog(
+    settings: WatermarkSettings,
+    systemName: String,
+    onUpdate: (WatermarkSettings) -> Unit,
+    onPickCustomLogo: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedTab by remember { mutableIntStateOf(0) }
+    val tabs = listOf("Nội dung", "Logo & Tên", "Ảnh & Kiểu")
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .heightIn(max = 640.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = Color(0xFF0F172A),
+            border = BorderStroke(1.dp, Color(0xFF334155)),
+            shadowElevation = 12.dp
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Header
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF1E293B))
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFF38BDF8).copy(alpha = 0.15f),
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Tune, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(20.dp))
+                            }
+                        }
+                        Column {
+                            Text(
+                                "CÀI ĐẶT MÁY ẢNH & ĐÓNG DẤU",
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 15.sp
+                            )
+                            Text(
+                                "Tùy chỉnh thông tin, logo & chất lượng ảnh thực địa",
+                                color = Color(0xFF94A3B8),
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "Đóng", tint = Color(0xFF94A3B8))
+                    }
+                }
+
+                // Segmented Tab Bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF1E293B))
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    tabs.forEachIndexed { index, title ->
+                        val active = selectedTab == index
+                        Surface(
+                            onClick = { selectedTab = index },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (active) Color(0xFF38BDF8) else Color(0xFF0F172A),
+                            border = BorderStroke(1.dp, if (active) Color(0xFF38BDF8) else Color(0xFF334155))
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = title,
+                                    color = if (active) Color(0xFF0F172A) else Color(0xFFCBD5E1),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Tab Content
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    when (selectedTab) {
+                        0 -> {
+                            // TAB 0: CONTENT & POSITION
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFF1E293B),
+                                border = BorderStroke(1.dp, if (settings.showInfo) Color(0xFF22C55E).copy(alpha = 0.5f) else Color(0xFF334155))
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onUpdate(settings.copy(showInfo = !settings.showInfo)) }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Hiển thị khung đóng dấu lên ảnh", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text("Tự động gắn tọa độ, thời gian & cán bộ vào ảnh chụp", color = Color(0xFF94A3B8), fontSize = 11.sp)
+                                    }
+                                    Switch(
+                                        checked = settings.showInfo,
+                                        onCheckedChange = { onUpdate(settings.copy(showInfo = it)) }
+                                    )
+                                }
+                            }
+
+                            // Position selector (2x2 clean grid)
+                            Text("VỊ TRÍ KHUNG ĐÓNG DẤU", color = Color(0xFF38BDF8), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                            val positions = listOf(
+                                "TOP_LEFT" to "↖ Góc trên trái",
+                                "TOP_RIGHT" to "↗ Góc trên phải",
+                                "BOTTOM_LEFT" to "↙ Góc dưới trái",
+                                "BOTTOM_RIGHT" to "↘ Góc dưới phải"
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                positions.chunked(2).forEach { rowItems ->
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        rowItems.forEach { (posKey, posLabel) ->
+                                            val isSelected = settings.position == posKey
+                                            Surface(
+                                                onClick = { onUpdate(settings.copy(position = posKey)) },
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(10.dp),
+                                                color = if (isSelected) Color(0xFF22C55E).copy(alpha = 0.2f) else Color(0xFF1E293B),
+                                                border = BorderStroke(1.dp, if (isSelected) Color(0xFF4ADE80) else Color(0xFF334155))
+                                            ) {
+                                                Box(modifier = Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                                    Text(
+                                                        posLabel,
+                                                        color = if (isSelected) Color(0xFF4ADE80) else Color(0xFFE2E8F0),
+                                                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                                        fontSize = 12.sp
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Text("CÁC THÔNG TIN HIỂN THỊ", color = Color(0xFF38BDF8), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFF1E293B),
+                                border = BorderStroke(1.dp, Color(0xFF334155))
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                    WatermarkToggleRow("Tên cán bộ thực hiện", settings.showOfficer) { onUpdate(settings.copy(showOfficer = it)) }
+                                    HorizontalDivider(color = Color(0xFF334155).copy(alpha = 0.5f))
+                                    WatermarkToggleRow("Bộ phận - Đơn vị công tác", settings.showDepartmentUnit) { onUpdate(settings.copy(showDepartmentUnit = it)) }
+                                    HorizontalDivider(color = Color(0xFF334155).copy(alpha = 0.5f))
+                                    WatermarkToggleRow("Thời gian chụp ảnh", settings.showTime) { onUpdate(settings.copy(showTime = it)) }
+                                    HorizontalDivider(color = Color(0xFF334155).copy(alpha = 0.5f))
+                                    WatermarkToggleRow("Địa chỉ hành chính (GPS)", settings.showAddress) { onUpdate(settings.copy(showAddress = it)) }
+                                    HorizontalDivider(color = Color(0xFF334155).copy(alpha = 0.5f))
+                                    WatermarkToggleRow("Tọa độ quốc tế WGS-84", settings.showWgs84) { onUpdate(settings.copy(showWgs84 = it)) }
+                                    HorizontalDivider(color = Color(0xFF334155).copy(alpha = 0.5f))
+                                    WatermarkToggleRow("Tọa độ phẳng ($systemName)", settings.showVn2000) { onUpdate(settings.copy(showVn2000 = it)) }
+                                    HorizontalDivider(color = Color(0xFF334155).copy(alpha = 0.5f))
+                                    WatermarkToggleRow("Độ cao địa hình (m)", settings.showAltitude) { onUpdate(settings.copy(showAltitude = it)) }
+                                    HorizontalDivider(color = Color(0xFF334155).copy(alpha = 0.5f))
+                                    WatermarkToggleRow("Góc phương vị la bàn", settings.showDirection) { onUpdate(settings.copy(showDirection = it)) }
+                                    HorizontalDivider(color = Color(0xFF334155).copy(alpha = 0.5f))
+                                    WatermarkToggleRow("Sai số tín hiệu GPS (±m)", settings.showAccuracy) { onUpdate(settings.copy(showAccuracy = it)) }
+                                }
+                            }
+
+                            // Separate Google Maps Stamp
+                            Text("BẢN ĐỒ VỊ TRÍ THU NHỎ (MINI-MAP)", color = Color(0xFF38BDF8), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFF1E293B),
+                                border = BorderStroke(1.dp, Color(0xFF334155))
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    WatermarkToggleRow("Hiện ô bản đồ Google Maps trên ảnh", settings.showSeparateStamp) {
+                                        onUpdate(settings.copy(showSeparateStamp = it))
+                                    }
+                                    if (settings.showSeparateStamp) {
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            listOf("TOP_LEFT" to "↖ Góc trên trái", "TOP_RIGHT" to "↗ Góc trên phải").forEach { (pos, label) ->
+                                                val active = settings.separateStampPosition == pos
+                                                Surface(
+                                                    onClick = { onUpdate(settings.copy(separateStampPosition = pos)) },
+                                                    modifier = Modifier.weight(1f),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = if (active) Color(0xFF38BDF8).copy(alpha = 0.2f) else Color(0xFF0F172A),
+                                                    border = BorderStroke(1.dp, if (active) Color(0xFF38BDF8) else Color(0xFF334155))
+                                                ) {
+                                                    Box(modifier = Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                                                        Text(label, color = if (active) Color(0xFF38BDF8) else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        1 -> {
+                            // TAB 1: LOGO & BRAND CUSTOMIZATION
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFF1E293B),
+                                border = BorderStroke(1.dp, if (settings.showLogo) Color(0xFF22C55E).copy(alpha = 0.5f) else Color(0xFF334155))
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onUpdate(settings.copy(showLogo = !settings.showLogo)) }
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Hiển thị dòng Logo & Tên đơn vị/ứng dụng", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text("Có thể tắt hoàn toàn hoặc đổi sang logo, tên khác", color = Color(0xFF94A3B8), fontSize = 11.sp)
+                                    }
+                                    Switch(
+                                        checked = settings.showLogo,
+                                        onCheckedChange = { onUpdate(settings.copy(showLogo = it)) }
+                                    )
+                                }
+                            }
+
+                            if (settings.showLogo) {
+                                // Custom Brand / App / Unit Text
+                                Text("TÊN HIỂN THỊ CẠNH LOGO", color = Color(0xFF38BDF8), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = Color(0xFF1E293B),
+                                    border = BorderStroke(1.dp, Color(0xFF334155))
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedTextField(
+                                            value = settings.customLogoText,
+                                            onValueChange = { onUpdate(settings.copy(customLogoText = it)) },
+                                            label = { Text("Tên ứng dụng / Đơn vị kiểm lâm", fontSize = 12.sp) },
+                                            placeholder = { Text("VD: Hạt Kiểm lâm / Ứng dụng Bảo vệ rừng") },
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedTextColor = Color.White,
+                                                unfocusedTextColor = Color.White,
+                                                focusedBorderColor = Color(0xFF38BDF8),
+                                                unfocusedBorderColor = Color(0xFF475569),
+                                                focusedLabelColor = Color(0xFF38BDF8),
+                                                unfocusedLabelColor = Color(0xFF94A3B8)
+                                            ),
+                                            trailingIcon = {
+                                                if (settings.customLogoText.isNotEmpty()) {
+                                                    IconButton(onClick = { onUpdate(settings.copy(customLogoText = "")) }) {
+                                                        Icon(Icons.Default.Clear, contentDescription = "Xóa chữ", tint = Color(0xFF94A3B8))
+                                                    }
+                                                }
+                                            }
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            AssistChip(
+                                                onClick = { onUpdate(settings.copy(customLogoText = "Ứng dụng Bảo vệ rừng")) },
+                                                label = { Text("Mặc định: Bảo vệ rừng", fontSize = 11.sp, color = Color(0xFF4ADE80)) }
+                                            )
+                                            AssistChip(
+                                                onClick = { onUpdate(settings.copy(customLogoText = "Kiểm lâm thực địa")) },
+                                                label = { Text("Kiểm lâm thực địa", fontSize = 11.sp, color = Color(0xFF38BDF8)) }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Logo Icon Type Selection
+                                Text("CHỌN HÌNH BIỂU TƯỢNG (LOGO)", color = Color(0xFF38BDF8), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                                val logoOptions = listOf(
+                                    Triple("DEFAULT", "Logo Bảo vệ rừng", "Biểu tượng mặc định của ứng dụng"),
+                                    Triple("SHIELD", "Khiên Kiểm lâm", "Biểu tượng khiên bảo vệ rừng chuyên nghiệp"),
+                                    Triple("PINE", "Cây rừng Lâm nghiệp", "Biểu tượng cây thông lâm nghiệp"),
+                                    Triple("STAR", "Ngôi sao Cơ quan", "Biểu tượng ngôi sao vàng trên nền đỏ"),
+                                    Triple("CUSTOM", "Hình ảnh từ máy", "Tải ảnh logo riêng từ bộ nhớ thiết bị"),
+                                    Triple("NONE", "Ẩn hình biểu tượng", "Chỉ hiển thị dòng chữ tên đơn vị/ứng dụng")
+                                )
+
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    logoOptions.forEach { (typeKey, title, subtitle) ->
+                                        val isSelected = settings.logoType == typeKey
+                                        Surface(
+                                            onClick = {
+                                                if (typeKey == "CUSTOM" && settings.customLogoPath.isBlank()) {
+                                                    onPickCustomLogo()
+                                                } else {
+                                                    onUpdate(settings.copy(logoType = typeKey))
+                                                }
+                                            },
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = if (isSelected) Color(0xFF22C55E).copy(alpha = 0.16f) else Color(0xFF1E293B),
+                                            border = BorderStroke(1.dp, if (isSelected) Color(0xFF4ADE80) else Color(0xFF334155))
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                if (typeKey == "NONE") {
+                                                    Surface(
+                                                        modifier = Modifier.size(32.dp),
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        color = Color(0xFF334155)
+                                                    ) {
+                                                        Box(contentAlignment = Alignment.Center) {
+                                                            Icon(Icons.Default.HideImage, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(18.dp))
+                                                        }
+                                                    }
+                                                } else {
+                                                    WatermarkLogoBadge(
+                                                        logoType = typeKey,
+                                                        customLogoPath = settings.customLogoPath,
+                                                        sizeDp = 32
+                                                    )
+                                                }
+
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                                    Text(subtitle, color = Color(0xFF94A3B8), fontSize = 11.sp)
+                                                }
+
+                                                if (typeKey == "CUSTOM") {
+                                                    OutlinedButton(
+                                                        onClick = onPickCustomLogo,
+                                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        border = BorderStroke(1.dp, Color(0xFF38BDF8))
+                                                    ) {
+                                                        Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(14.dp))
+                                                        Spacer(Modifier.width(4.dp))
+                                                        Text("Chọn ảnh", color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                    }
+                                                } else {
+                                                    RadioButton(
+                                                        selected = isSelected,
+                                                        onClick = { onUpdate(settings.copy(logoType = typeKey)) }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        2 -> {
+                            // TAB 2: IMAGE QUALITY & TEXT STYLE
+                            Text("TỶ LỆ KHUNG HÌNH ẢNH CHỤP", color = Color(0xFF38BDF8), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(
+                                    "9:16" to "9:16 Dọc",
+                                    "3:4" to "3:4 Chuẩn",
+                                    "1:1" to "1:1 Vuông",
+                                    "Full" to "Toàn khung"
+                                ).forEach { (ratio, label) ->
+                                    val active = settings.aspectRatio == ratio
+                                    Surface(
+                                        onClick = { onUpdate(settings.copy(aspectRatio = ratio)) },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (active) Color(0xFF38BDF8).copy(alpha = 0.2f) else Color(0xFF1E293B),
+                                        border = BorderStroke(1.dp, if (active) Color(0xFF38BDF8) else Color(0xFF334155))
+                                    ) {
+                                        Box(modifier = Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                            Text(label, color = if (active) Color(0xFF38BDF8) else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                            }
+
+                            Text("MÀU SẮC & CỠ CHỮ ĐÓNG DẤU", color = Color(0xFF38BDF8), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFF1E293B),
+                                border = BorderStroke(1.dp, Color(0xFF334155))
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("Màu nhấn tọa độ:", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            listOf("#FFD700", "#4ADE80", "#38BDF8", "#FF7043", "#FFFFFF").forEach { colorHex ->
+                                                val colorInt = android.graphics.Color.parseColor(colorHex)
+                                                val selected = settings.labelColor == colorInt
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(28.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Color(colorInt))
+                                                        .border(
+                                                            width = if (selected) 2.5.dp else 1.dp,
+                                                            color = if (selected) Color.White else Color.Black.copy(alpha = 0.4f),
+                                                            shape = CircleShape
+                                                        )
+                                                        .clickable { onUpdate(settings.copy(labelColor = colorInt)) }
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    HorizontalDivider(color = Color(0xFF334155))
+
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Kích thước chữ đóng dấu:", color = Color.White, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                                        Text("${settings.labelSize.toInt()} pt", fontWeight = FontWeight.ExtraBold, color = Color(0xFF4ADE80), fontSize = 13.sp)
+                                    }
+                                    Slider(
+                                        value = settings.labelSize,
+                                        onValueChange = { onUpdate(settings.copy(labelSize = it)) },
+                                        valueRange = 8f..20f,
+                                        steps = 11
+                                    )
+                                }
+                            }
+
+                            Text("CHẤT LƯỢNG & ĐỘ PHÂN GIẢI ẢNH LƯU", color = Color(0xFF38BDF8), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFF1E293B),
+                                border = BorderStroke(1.dp, Color(0xFF334155))
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Chất lượng nén ảnh (JPEG):", color = Color.White, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                                        Text("${settings.imageQuality}%", fontWeight = FontWeight.ExtraBold, color = Color(0xFF38BDF8), fontSize = 13.sp)
+                                    }
+                                    Slider(
+                                        value = settings.imageQuality.toFloat(),
+                                        onValueChange = { onUpdate(settings.copy(imageQuality = it.toInt())) },
+                                        valueRange = 50f..100f,
+                                        steps = 9
+                                    )
+
+                                    HorizontalDivider(color = Color(0xFF334155))
+
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Độ phân giải cạnh lớn nhất:", color = Color.White, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                                        Text("${settings.maxDimension} px", fontWeight = FontWeight.ExtraBold, color = Color(0xFF38BDF8), fontSize = 13.sp)
+                                    }
+                                    Slider(
+                                        value = settings.maxDimension.toFloat(),
+                                        onValueChange = { onUpdate(settings.copy(maxDimension = it.toInt())) },
+                                        valueRange = 1200f..4000f,
+                                        steps = 13
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Footer Button
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF1E293B))
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Button(
+                        onClick = onDismiss,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E), contentColor = Color.Black),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("HOÀN TẤT & ÁP DỤNG", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun WatermarkToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { onCheckedChange(!checked) }.padding(vertical = 4.dp)) {
-        Text(label, modifier = Modifier.weight(1f), fontSize = 13.sp)
-        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.scale(0.8f))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 4.dp)
+    ) {
+        Text(label, color = Color(0xFFE2E8F0), modifier = Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.scale(0.82f))
     }
 }
 

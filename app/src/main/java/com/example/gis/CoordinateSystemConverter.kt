@@ -32,7 +32,7 @@ object CoordinateSystemConverter {
     
     private val DEFAULT_SHIFT = DatumShift(
         dx = -191.90441429, dy = -39.30318279, dz = -111.45032835,
-        rx = 0.00928836 * (PI / (180 * 3600)), ry = -0.01975479 * (PI / (180 * 3600)), rz = 0.00427372 * (PI / (180 * 3600)),
+        rx = -0.00928836 * (PI / (180 * 3600)), ry = 0.01975479 * (PI / (180 * 3600)), rz = -0.00427372 * (PI / (180 * 3600)),
         ds = 0.252906278 * 1e-6, is7Param = true
     )
 
@@ -75,64 +75,210 @@ object CoordinateSystemConverter {
     fun initialize(context: Context) {
         if (SYSTEMS.isNotEmpty()) return
         try {
+            val rawSystems = mutableListOf<CoordinateSystem>()
+
+            // 1. Hệ tọa độ Quốc tế WGS-84 chuẩn
+            rawSystems.add(
+                CoordinateSystem(
+                    id = "WGS84",
+                    name = "WGS-84 Quốc tế (Độ thập phân - Decimal)",
+                    projection = "WGS84",
+                    centralMeridian = 0.0,
+                    zoneDegrees = 0
+                )
+            )
+            rawSystems.add(
+                CoordinateSystem(
+                    id = "WGS84_DMS",
+                    name = "WGS-84 Quốc tế (Độ Phút Giây - DMS)",
+                    projection = "WGS84",
+                    centralMeridian = 0.0,
+                    zoneDegrees = 0
+                )
+            )
+            rawSystems.add(
+                CoordinateSystem(
+                    id = "EPSG:32648",
+                    name = "WGS-84 / UTM Zone 48N (KTT 105°E)",
+                    projection = "UTM",
+                    centralMeridian = 105.0,
+                    zoneDegrees = 6
+                )
+            )
+            rawSystems.add(
+                CoordinateSystem(
+                    id = "EPSG:32649",
+                    name = "WGS-84 / UTM Zone 49N (KTT 111°E)",
+                    projection = "UTM",
+                    centralMeridian = 111.0,
+                    zoneDegrees = 6
+                )
+            )
+
+            // 2. Hệ tọa độ VN-2000 Múi 6° Toàn quốc / Khu vực
+            rawSystems.add(
+                CoordinateSystem(
+                    id = "-1001",
+                    name = "VN-2000 / UTM Zone 48N (Tây & Bắc Bộ - KTT 105°)",
+                    projection = "VN2000",
+                    centralMeridian = 105.0,
+                    zoneDegrees = 6
+                )
+            )
+            rawSystems.add(
+                CoordinateSystem(
+                    id = "-1002",
+                    name = "VN-2000 / UTM Zone 49N (Đông & Nam Bộ - KTT 111°)",
+                    projection = "VN2000",
+                    centralMeridian = 111.0,
+                    zoneDegrees = 6
+                )
+            )
+            rawSystems.add(
+                CoordinateSystem(
+                    id = "-1003",
+                    name = "VN-2000 / UTM Zone 50N (Biển Đông - KTT 117°)",
+                    projection = "VN2000",
+                    centralMeridian = 117.0,
+                    zoneDegrees = 6
+                )
+            )
+
+            // 3. Nạp các hệ tọa độ VN-2000 từ coordinate_systems.json (Chỉ giữ VN-2000 & HN-72 của Việt Nam, loại bỏ 6500+ hệ ngoại quốc trùng lặp)
             val jsonString = context.assets.open("coordinate_systems.json").bufferedReader().use { it.readText() }
             val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
             val listType = Types.newParameterizedType(List::class.java, CoordinateSystem::class.java)
-            val systems = moshi.adapter<List<CoordinateSystem>>(listType).fromJson(jsonString)
-            if (systems != null) {
-                SYSTEMS.clear()
-                SYSTEMS.addAll(systems)
-                Log.d("CoordConv", "Successfully loaded ${SYSTEMS.size} coordinate systems from json")
-            } else {
-                Log.e("CoordConv", "Failed to parse coordinate systems: result is null")
-                SYSTEMS.add(CoordinateSystem("WGS84", "WGS 84", "WGS84"))
+            val parsedList = moshi.adapter<List<CoordinateSystem>>(listType).fromJson(jsonString)
+            if (parsedList != null) {
+                parsedList.forEach { sys ->
+                    val isVietnamSys = sys.id.startsWith("-10") ||
+                        sys.name.contains("VN-2000", ignoreCase = true) ||
+                        sys.name.contains("VN2000", ignoreCase = true)
+                    if (isVietnamSys) {
+                        rawSystems.add(sys)
+                    }
+                }
             }
 
-            // Load VN-2000 projections from bvr_vn2000_crs.json
-            loadExtraProjections(context, "bvr_vn2000_crs.json", "VN2000")
-            // Load Global EPSG projections from bvr_epsg_crs.json
-            loadExtraProjections(context, "bvr_epsg_crs.json", "UTM")
+            // 4. Nạp bổ sung từ bvr_vn2000_crs.json (nếu có tỉnh mới/KTT mới)
+            loadExtraProjectionsInto(context, "bvr_vn2000_crs.json", "VN2000", rawSystems)
 
-            // Deduplicate systems list cleanly by ID and Name/Central Meridian
-            val uniqueSystems = SYSTEMS.distinctBy { sys ->
-                if (sys.id == "WGS84" || sys.id == "EPSG:4326") "WGS84"
-                else "${sys.name.trim().uppercase()}_${sys.centralMeridian}_${sys.zoneDegrees}"
+            // 5. Chuẩn hóa tên & Khử trùng lặp tuyệt đối theo (Loại chiếu + Tên chuẩn hóa + KTT + Múi chiếu)
+            val seenKeys = mutableSetOf<String>()
+            val cleanList = mutableListOf<CoordinateSystem>()
+
+            for (sys in rawSystems) {
+                if (sys.projection == "WGS84" || sys.centralMeridian == 0.0) {
+                    val wgsKey = if (sys.id == "WGS84_DMS") "WGS84_DMS" else "WGS84_DEC"
+                    if (seenKeys.add(wgsKey)) {
+                        cleanList.add(sys)
+                    }
+                    continue
+                }
+
+                // Chuẩn hóa tên tỉnh để nhận diện trùng lặp (ví dụ "Hòa Bình" vs "Hoà Bình", "Thành phố Hà Nội (2025)" vs "Hà Nội")
+                val normalizedProv = normalizeProvinceKey(sys.name)
+                val dedupKey = "${sys.projection}_${normalizedProv}_${sys.centralMeridian}_${sys.zoneDegrees}"
+                if (seenKeys.add(dedupKey)) {
+                    val cleanDisplayName = formatCleanSystemName(sys)
+                    cleanList.add(sys.copy(name = cleanDisplayName))
+                }
             }
+
+            // 6. Sắp xếp khoa học:
+            // - VN-2000 Múi 6° chuẩn (-1001, -1002, -1003) lên đầu nhóm 6°
+            // - VN-2000 Múi 3° sắp xếp A-Z theo tên Tỉnh/TP
+            // - WGS-84 & UTM Quốc tế
+            val vn2000Zone3 = cleanList.filter { it.projection == "VN2000" && it.zoneDegrees == 3 }
+                .sortedBy { normalizeProvinceKey(it.name) }
+            val vn2000Zone6 = cleanList.filter { it.projection == "VN2000" && it.zoneDegrees == 6 }
+            val international = cleanList.filter { it.projection != "VN2000" }
+
             SYSTEMS.clear()
-            SYSTEMS.addAll(uniqueSystems)
-            Log.d("CoordConv", "Final deduplicated systems count: ${SYSTEMS.size}")
+            // Đặt -1001 ở vị trí đầu tiên để tương thích ngược với code cũ dùng SYSTEMS[0], tiếp theo là Lâm Đồng / Múi 3° và Quốc tế
+            SYSTEMS.addAll(vn2000Zone6)
+            SYSTEMS.addAll(vn2000Zone3)
+            SYSTEMS.addAll(international)
+            Log.d("CoordConv", "Final scientific deduplicated systems count: ${SYSTEMS.size}")
 
-        } catch (e: Exception) { 
+        } catch (e: Exception) {
             Log.e("CoordConv", "Error loading coordinate systems: ${e.message}", e)
             if (SYSTEMS.isEmpty()) {
-                SYSTEMS.add(CoordinateSystem("WGS84", "WGS 84", "WGS84"))
+                SYSTEMS.add(CoordinateSystem("WGS84", "WGS-84 Quốc tế (Kinh độ / Vĩ độ)", "WGS84", 0.0, 0))
             }
         }
     }
 
-    private fun loadExtraProjections(context: Context, crsAsset: String, defaultProjType: String) {
+    private fun normalizeProvinceKey(rawName: String): String {
+        val stripped = rawName
+            .replace("VN-2000 /", "", ignoreCase = true)
+            .replace("VN-2000", "", ignoreCase = true)
+            .replace("VN2000", "", ignoreCase = true)
+            .replace("Thành phố", "", ignoreCase = true)
+            .replace("Tỉnh", "", ignoreCase = true)
+            .replace(Regex("\\(2025\\)"), "")
+            .replace(Regex("\\(.*?\\)"), "")
+            .trim()
+        return stripped.toNonAccent().lowercase().replace(Regex("[^a-z0-9]"), "")
+    }
+
+    private fun formatCleanSystemName(sys: CoordinateSystem): String {
+        if (sys.projection != "VN2000") return sys.name
+        if (sys.zoneDegrees == 6 && sys.name.contains("UTM Zone", ignoreCase = true)) {
+            return sys.name
+        }
+        val cleanProv = sys.name
+            .replace("VN-2000 /", "", ignoreCase = true)
+            .replace("VN-2000", "", ignoreCase = true)
+            .replace("Thành phố ", "TP. ", ignoreCase = true)
+            .replace("Hoà ", "Hòa ")
+            .replace("Thanh Hoá", "Thanh Hóa")
+            .replace("Khánh Hoà", "Khánh Hòa")
+            .trim()
+        return "VN-2000 / $cleanProv"
+    }
+
+    private fun loadExtraProjectionsInto(
+        context: Context,
+        crsAsset: String,
+        defaultProjType: String,
+        targetList: MutableList<CoordinateSystem>
+    ) {
         try {
             val content = readAssetContent(context, crsAsset) ?: return
-            val array = org.json.JSONArray(content)
-            val existingIds = SYSTEMS.map { it.id }.toSet()
+            val trimmed = content.trim()
+            val array = if (trimmed.startsWith("{")) {
+                org.json.JSONObject(trimmed).optJSONArray("value") ?: return
+            } else {
+                org.json.JSONArray(trimmed)
+            }
             for (i in 0 until array.length()) {
                 val obj = array.getJSONObject(i)
                 val epsg = obj.optInt("epsg", 0)
                 val name = obj.optString("name", "")
                 val proj4 = obj.optString("proj4", "")
-                val sysId = if (epsg != 0) "EPSG:$epsg" else "SYS_$i"
+                val sysId = if (epsg < 0) epsg.toString() else if (epsg > 0) "EPSG:$epsg" else "SYS_$i"
 
-                if (name.isNotBlank() && !existingIds.contains(sysId)) {
+                if (name.isNotBlank()) {
                     var cm = 107.75
                     var zone = 3
                     val lon0Match = "lon_0=([0-9.]+)".toRegex().find(proj4)
                     if (lon0Match != null) {
                         cm = lon0Match.groupValues[1].toDoubleOrNull() ?: 107.75
+                    } else if (proj4.contains("zone=48")) {
+                        cm = 105.0
+                        zone = 6
+                    } else if (proj4.contains("zone=49")) {
+                        cm = 111.0
+                        zone = 6
+                    } else if (proj4.contains("zone=50")) {
+                        cm = 117.0
+                        zone = 6
                     }
                     if (proj4.contains("k=0.9996") || proj4.contains("zone=")) {
                         zone = 6
                     }
-                    SYSTEMS.add(
+                    targetList.add(
                         CoordinateSystem(
                             id = sysId,
                             name = name,
@@ -143,7 +289,6 @@ object CoordinateSystemConverter {
                     )
                 }
             }
-            Log.d("CoordConv", "Loaded additional projections from $crsAsset, total systems: ${SYSTEMS.size}")
         } catch (e: Exception) {
             Log.w("CoordConv", "Could not load $crsAsset: ${e.message}")
         }
@@ -161,7 +306,7 @@ object CoordinateSystemConverter {
         } else 4756
         
         obj.put("EPSG", epsg)
-        obj.put("PROJ4", "+proj=tmerc +lat_0=0 +lon_0=$cm +k=0.999${if(zone==3) "9" else "6"} +x_0=500000 +y_0=0 +ellps=WGS84 +towgs84=-191.90441429,-39.30318279,-111.45032835,0.00928836,-0.01975479,0.00427372,0.252906278 +units=m +no_defs")
+        obj.put("PROJ4", "+proj=tmerc +lat_0=0 +lon_0=$cm +k=0.999${if(zone==3) "9" else "6"} +x_0=500000 +y_0=0 +ellps=WGS84 +towgs84=-191.90441429,-39.30318279,-111.45032835,-0.00928836,0.01975479,-0.00427372,0.252906278 +units=m +no_defs")
         obj.put("DESC", description.ifEmpty { "VN-2000 / UTM zone ${if(zone==3) "3" else "6"} degree" })
         return obj.toString(2)
     }
@@ -171,7 +316,10 @@ object CoordinateSystemConverter {
             val upper = coordSys.uppercase().replace("\\s+".toRegex(), " ")
             if (!upper.contains("PROJECTION 8")) return null
             
-            val parts = upper.split(",").map { it.trim().removeSurrounding("\"").removeSurrounding("'") }
+            // Loại bỏ phần BOUNDS nếu có để tránh ảnh hưởng chỉ số token
+            val boundsIdx = upper.indexOf("BOUNDS")
+            val clean = if (boundsIdx != -1) upper.substring(0, boundsIdx) else upper
+            val parts = clean.split(",").map { it.trim().removeSurrounding("\"").removeSurrounding("'") }
             val p8Idx = parts.indexOfFirst { it.contains("PROJECTION 8") }
             if (p8Idx == -1) return null
 
@@ -180,47 +328,60 @@ object CoordinateSystemConverter {
             val datumCode = parts[cur++].toIntOrNull() ?: 0
             var shift: DatumShift? = null
             
-            // MapInfo Datum Codes: 999 is custom 3-param, 1000+ often 7-param
-            when {
-                datumCode == 999 -> if (cur + 3 < parts.size) { 
-                    shift = DatumShift(
-                        parts[cur + 1].toDoubleOrNull() ?: DEFAULT_SHIFT.dx, 
-                        parts[cur + 2].toDoubleOrNull() ?: DEFAULT_SHIFT.dy, 
-                        parts[cur + 3].toDoubleOrNull() ?: DEFAULT_SHIFT.dz, 
-                        is7Param = false
-                    ); cur += 4 
+            if (datumCode == 999) {
+                // MapInfo 3-tham số: 999, ellipsoid, dx, dy, dz, unit, cm, lat0, k0, x0, y0
+                cur++ // bỏ qua ellipsoid (e.g. 28)
+                val dx = parts.getOrNull(cur++)?.toDoubleOrNull()
+                val dy = parts.getOrNull(cur++)?.toDoubleOrNull()
+                val dz = parts.getOrNull(cur++)?.toDoubleOrNull()
+                cur++ // bỏ qua unit (7 hoặc "m")
+                if (dx != null && dy != null && dz != null) {
+                    if (abs(dx - DEFAULT_SHIFT.dx) < 1.0 && abs(dy - DEFAULT_SHIFT.dy) < 1.0 && abs(dz - DEFAULT_SHIFT.dz) < 1.0) {
+                        shift = DEFAULT_SHIFT
+                    } else {
+                        shift = DatumShift(dx, dy, dz, is7Param = false)
+                    }
                 }
-                datumCode >= 1000 -> if (cur + 7 < parts.size) {
-                    shift = DatumShift(
-                        parts[cur + 1].toDoubleOrNull() ?: DEFAULT_SHIFT.dx, 
-                        parts[cur + 2].toDoubleOrNull() ?: DEFAULT_SHIFT.dy, 
-                        parts[cur + 3].toDoubleOrNull() ?: DEFAULT_SHIFT.dz,
-                        (parts[cur + 4].toDoubleOrNull() ?: 0.0) * (PI / (180 * 3600)), 
-                        (parts[cur + 5].toDoubleOrNull() ?: 0.0) * (PI / (180 * 3600)), 
-                        (parts[cur + 6].toDoubleOrNull() ?: 0.0) * (PI / (180 * 3600)),
-                        (parts[cur + 7].toDoubleOrNull() ?: 0.0) * 1e-6, 
-                        is7Param = true
-                    ); cur += 8
-                }
-                // Handle standard Vietnamese datum codes if they appear
-                datumCode == 104 -> { // WGS84 variant often used for VN2000 in MapInfo
+            } else if (datumCode >= 1000) {
+                // MapInfo 7-tham số: 9999, ellipsoid, dx, dy, dz, rx, ry, rz, s, rot_center, unit, cm, lat0, k0, x0, y0
+                cur++ // bỏ qua ellipsoid (e.g. 28)
+                val dx = parts.getOrNull(cur++)?.toDoubleOrNull() ?: DEFAULT_SHIFT.dx
+                val dy = parts.getOrNull(cur++)?.toDoubleOrNull() ?: DEFAULT_SHIFT.dy
+                val dz = parts.getOrNull(cur++)?.toDoubleOrNull() ?: DEFAULT_SHIFT.dz
+                val rxSec = parts.getOrNull(cur++)?.toDoubleOrNull() ?: 0.0
+                val rySec = parts.getOrNull(cur++)?.toDoubleOrNull() ?: 0.0
+                val rzSec = parts.getOrNull(cur++)?.toDoubleOrNull() ?: 0.0
+                val sPpm = parts.getOrNull(cur++)?.toDoubleOrNull() ?: 0.0
+                cur++ // bỏ qua rot_center (thường là 0)
+                cur++ // bỏ qua unit (thường là 7 hoặc "m")
+                
+                // File TAB MapInfo VN thường để các góc xoay và tỷ lệ là 0; khi đó bắt buộc dùng DEFAULT_SHIFT chuẩn BTNMT
+                if (abs(rxSec) < 1e-6 && abs(rySec) < 1e-6 && abs(rzSec) < 1e-6 && abs(sPpm) < 1e-6) {
                     shift = DEFAULT_SHIFT
+                } else {
+                    shift = DatumShift(
+                        dx, dy, dz,
+                        rxSec * (PI / (180 * 3600)),
+                        rySec * (PI / (180 * 3600)),
+                        rzSec * (PI / (180 * 3600)),
+                        sPpm * 1e-6,
+                        is7Param = true
+                    )
                 }
+            } else {
+                cur++ // bỏ qua unit (thường là 7 hoặc "m")
+                shift = DEFAULT_SHIFT
             }
-            
-            // Skip units (usually 7 for meters)
-            cur++
             
             if (cur < parts.size) {
                 val cm = parts[cur].toDoubleOrNull() ?: 107.75
-                // Origin Latitude is at cur + 1
-                cur += 2
-                // MapInfo uses k0 at cur (Scale factor)
-                val k0 = if (cur < parts.size) parts[cur].toDoubleOrNull() ?: 0.9999 else 0.9999
-                return Vn2000Metadata(cm, if (k0 < 0.9997) 6 else 3, shift ?: DEFAULT_SHIFT)
+                val lat0 = parts.getOrNull(cur + 1)?.toDoubleOrNull() ?: 0.0
+                val k0 = parts.getOrNull(cur + 2)?.toDoubleOrNull() ?: 0.9999
+                val zd = if (k0 < 0.9997) 6 else 3
+                return Vn2000Metadata(cm, zd, shift ?: DEFAULT_SHIFT)
             }
         } catch (e: Exception) {
-            Log.e("CoordConv", "Failed to extract metadata from: $coordSys")
+            Log.e("CoordConv", "Failed to extract metadata from: $coordSys", e)
         }
         return null
     }
@@ -344,14 +505,14 @@ object CoordinateSystemConverter {
         val n = a / sqrt(1.0 - e2 * sin(phi) * sin(phi)); val t = tan(phi) * tan(phi); val c = ep2 * cos(phi) * cos(phi); val aa = (lam - lam0) * cos(phi)
         val m = a * ((1.0 - e2 / 4.0 - 3.0 * e2 * e2 / 64.0 - 5.0 * e2 * e2 * e2 / 256.0) * phi - (3.0 * e2 / 8.0 + 3.0 * e2 * e2 / 32.0 + 45.0 * e2 * e2 * e2 / 1024.0) * sin(2.0 * phi) + (15.0 * e2 * e2 / 256.0 + 45.0 * e2 * e2 * e2 / 1024.0) * sin(4.0 * phi) - (35.0 * e2 * e2 / 3072.0) * sin(6.0 * phi))
         val x = 500000.0 + k0 * n * (aa + (1.0 - t + c) * aa * aa * aa / 6.0 + (5.0 - 18.0 * t + t * t + 72.0 * c - 58.0 * ep2) * aa * aa * aa * aa * aa / 120.0)
-        val y = k0 * (m + n * tan(phi) * (aa * aa / 2.0 + (5.0 - t + 9.0 * c + 4.0 * c * c) * aa * aa * aa / 24.0 + (61.0 - 58.0 * t + t * t + 600.0 * c - 330.0 * ep2) * aa * aa * aa * aa * aa * aa / 720.0))
+        val y = k0 * (m + n * tan(phi) * (aa * aa / 2.0 + (5.0 - t + 9.0 * c + 4.0 * c * c) * aa * aa * aa * aa / 24.0 + (61.0 - 58.0 * t + t * t + 600.0 * c - 330.0 * ep2) * aa * aa * aa * aa * aa * aa / 720.0))
         return Pair(x, y)
     }
 
     private fun inverseTransverseMercator(x: Double, y: Double, cm: Double, k0: Double, a: Double, f: Double): Pair<Double, Double> {
         val e2 = 2 * f - f * f; val ep2 = e2 / (1 - e2); val lam0 = Math.toRadians(cm); val xx = x - 500000.0; val m = y / k0
         val mu = m / (a * (1.0 - e2 / 4.0 - 3.0 * e2 * e2 / 64.0 - 5.0 * e2 * e2 * e2 / 256.0)); val e1 = (1.0 - sqrt(1.0 - e2)) / (1.0 + sqrt(1.0 - e2))
-        val p1 = mu + (3.0 * e1 / 2.0 - 27.0 * e1 * e1 * e1 / 32.0) * sin(2.0 * mu) + (21.0 * e1 * e1 / 16.0 - 55.0 * e1 * e1 * e1 * e1 / 32.0) * sin(4.0 * mu) + (151.0 * e1 * e1 * e1 / 96.0) * sin(6.0 * mu)
+        val p1 = mu + (3.0 * e1 / 2.0 - 27.0 * e1 * e1 * e1 / 32.0) * sin(2.0 * mu) + (21.0 * e1 * e1 / 16.0 - 55.0 * e1 * e1 * e1 * e1 / 32.0) * sin(4.0 * mu) + (151.0 * e1 * e1 * e1 / 96.0) * sin(6.0 * mu) + (1097.0 * e1 * e1 * e1 * e1 / 512.0) * sin(8.0 * mu)
         val n1 = a / sqrt(1.0 - e2 * sin(p1) * sin(p1)); val t1 = tan(p1) * tan(p1); val c1 = ep2 * cos(p1) * cos(p1); val r1 = a * (1.0 - e2) / (1.0 - e2 * sin(p1) * sin(p1)).pow(1.5); val d = xx / (n1 * k0)
         val lat = p1 - (n1 * tan(p1) / r1) * (d * d / 2.0 - (5.0 + 3.0 * t1 + 10.0 * c1 - 4.0 * c1 * c1 - 9.0 * ep2) * d * d * d * d / 24.0 + (61.0 + 90.0 * t1 + 298.0 * c1 + 45.0 * t1 * t1 - 252.0 * ep2 - 3.0 * c1 * c1) * d * d * d * d * d * d / 720.0)
         val lon = lam0 + (d - (1.0 + 2.0 * t1 + c1) * d * d * d / 6.0 + (5.0 - 2.0 * c1 + 28.0 * t1 - 3.0 * c1 * c1 + 8.0 * ep2 + 24.0 * t1 * t1) * d * d * d * d * d / 120.0) / cos(p1)

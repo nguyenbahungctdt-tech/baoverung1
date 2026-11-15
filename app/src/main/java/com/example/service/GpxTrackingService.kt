@@ -227,25 +227,66 @@ class GpxTrackingService : Service(), LocationListener {
         }
     }
 
+    private var isAppInForeground = true
+
+    fun setAppForegroundState(inForeground: Boolean) {
+        if (isAppInForeground == inForeground) return
+        isAppInForeground = inForeground
+        if (_isTracking.value) {
+            // Đang ghi Tracklog: luôn duy trì lấy vị trí liên tục
+            return
+        }
+        if (inForeground) {
+            startLocationListening()
+        } else {
+            pauseLocationListeningWhenIdle()
+        }
+    }
+
+    private fun pauseLocationListeningWhenIdle() {
+        if (_isTracking.value) return
+        try {
+            locationCallback?.let { fusedLocationClient.removeLocationUpdates(it) }
+            locationManager?.removeUpdates(this)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && gnssStatusCallback != null) {
+                locationManager?.unregisterGnssStatusCallback(gnssStatusCallback!!)
+            }
+        } catch (_: Exception) {}
+    }
+
     fun startLocationListening() {
         if (!hasLocationPermission()) return
+        if (!isAppInForeground && !_isTracking.value) return
         registerGnssStatusCallback()
         
         try {
-            val interval = prefs.trackingIntervalSeconds * 1000L
-            // Tối ưu hóa để bắt vị trí nhanh nhất và chính xác nhất cho lâm nghiệp
+            locationCallback?.let {
+                try { fusedLocationClient.removeLocationUpdates(it) } catch (_: Exception) {}
+            }
+            try { locationManager?.removeUpdates(this) } catch (_: Exception) {}
+
+            val isRecording = _isTracking.value
+            val interval = if (isRecording) {
+                (prefs.trackingIntervalSeconds * 1000L).coerceAtLeast(1000L)
+            } else {
+                (prefs.trackingIntervalSeconds * 1000L).coerceAtLeast(3000L)
+            }
+            val minDist = if (isRecording) 0f else 1.5f
+
             val locationRequest = com.google.android.gms.location.LocationRequest.Builder(
                 com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY, interval
             ).apply {
-                setMinUpdateIntervalMillis(interval / 2) // Cập nhật nhanh theo cấu hình
-                setMinUpdateDistanceMeters(0f)   // Lấy tất cả thay đổi nhỏ nhất
-                setWaitForAccurateLocation(true) // Ưu tiên độ chính xác cho điểm đầu tiên
-                setMaxUpdateDelayMillis(0L)      // Không trì hoãn, đẩy dữ liệu lên ngay
+                setMinUpdateIntervalMillis(interval / 2)
+                setMinUpdateDistanceMeters(minDist)
+                setWaitForAccurateLocation(false)
+                setMaxUpdateDelayMillis(interval)
             }.build()
 
-            locationCallback = object : com.google.android.gms.location.LocationCallback() {
-                override fun onLocationResult(locationResult: com.google.android.gms.location.LocationResult) {
-                    locationResult.lastLocation?.let { onLocationChanged(it) }
+            if (locationCallback == null) {
+                locationCallback = object : com.google.android.gms.location.LocationCallback() {
+                    override fun onLocationResult(locationResult: com.google.android.gms.location.LocationResult) {
+                        locationResult.lastLocation?.let { onLocationChanged(it) }
+                    }
                 }
             }
 
@@ -255,9 +296,10 @@ class GpxTrackingService : Service(), LocationListener {
                 Looper.getMainLooper()
             )
             
-            // Duy trì GPS provider song song để đảm bảo dữ liệu vệ tinh thô luôn sẵn sàng
+            // Chỉ duy trì GPS_PROVIDER trực tiếp ở chu kỳ hợp lý để tiết kiệm pin
             if (locationManager?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true) {
-                locationManager?.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this)
+                val gpsInterval = if (isRecording) 1500L else 3000L
+                locationManager?.requestLocationUpdates(LocationManager.GPS_PROVIDER, gpsInterval, minDist, this)
             }
         } catch (e: SecurityException) {
             e.printStackTrace()
@@ -308,8 +350,12 @@ class GpxTrackingService : Service(), LocationListener {
     fun stopTracking() {
         if (!_isTracking.value) return
         _isTracking.value = false
-        
         stopForeground(STOP_FOREGROUND_REMOVE)
+        if (isAppInForeground) {
+            startLocationListening()
+        } else {
+            pauseLocationListeningWhenIdle()
+        }
     }
 
     override fun onLocationChanged(location: Location) {

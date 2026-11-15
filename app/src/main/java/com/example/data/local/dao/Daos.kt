@@ -15,6 +15,9 @@ interface WaypointDao {
     @Query("SELECT * FROM waypoints WHERE isSynced = 0")
     suspend fun getUnsyncedWaypoints(): List<WaypointEntity>
 
+    @Query("SELECT * FROM waypoints WHERE id = :id")
+    suspend fun getById(id: Long): WaypointEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(waypoint: WaypointEntity): Long
 

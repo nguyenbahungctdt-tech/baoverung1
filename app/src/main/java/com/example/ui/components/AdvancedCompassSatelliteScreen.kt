@@ -1,504 +1,1350 @@
 package com.baoverung.app.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.GpsFixed
+import androidx.compose.material.icons.filled.GpsNotFixed
+import androidx.compose.material.icons.filled.Height
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.SatelliteAlt
+import androidx.compose.material.icons.filled.Terrain
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.baoverung.app.data.model.GpsPoint
 import com.baoverung.app.data.model.SatelliteInfo
+import com.baoverung.app.gis.GeoidHeightCorrector
 import kotlin.math.*
 
+/**
+ * Giao diện La bàn & Vệ tinh hiện đại, phong cách trắc địa - lâm nghiệp chuyên nghiệp.
+ * Đồng bộ với ngôn ngữ thiết kế chung của ứng dụng Bảo vệ rừng (BVR).
+ */
 @Composable
 fun AdvancedCompassSatelliteDialog(
     azimuth: Float,
     satellites: List<SatelliteInfo>,
     accelValues: FloatArray,
     gravityValues: FloatArray,
-    currentLocation: com.baoverung.app.data.model.GpsPoint? = null,
+    currentLocation: GpsPoint? = null,
     initialShowSatellite: Boolean = false,
     onDismiss: () -> Unit
 ) {
     var showSatellite by remember { mutableStateOf(initialShowSatellite) }
 
+    // Bảng màu hiện đại cho Lâm nghiệp & Trắc địa
+    val bgGradient = Brush.verticalGradient(
+        colors = listOf(
+            Color(0xFF0A140F), // Xanh sẫm bóng rừng sâu
+            Color(0xFF0F1E16), // Xanh rêu đậm
+            Color(0xFF0D1712)  // Nền đen ánh lục
+        )
+    )
+
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = Color(0xFF283593) // Dark blue background as in image
+        color = Color(0xFF0A140F)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Header
-            Row(
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(bgGradient)
+        ) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxSize()
+                    .systemBarsPadding()
             ) {
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Quay lại", tint = Color.White)
-                }
-                
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { showSatellite = false }) {
-                        Text("LA BÀN", color = if (!showSatellite) Color.White else Color.White.copy(alpha = 0.5f), fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    TextButton(onClick = { showSatellite = true }) {
-                        Text("VỆ TINH", color = if (showSatellite) Color.White else Color.White.copy(alpha = 0.5f), fontWeight = FontWeight.Bold)
-                    }
-                }
+                // Header thanh điều hướng và chọn tab
+                CompassSatelliteHeader(
+                    showSatellite = showSatellite,
+                    onTabChanged = { showSatellite = it },
+                    onDismiss = onDismiss
+                )
 
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "Đóng", tint = Color.White)
+                // Nội dung chính theo tab
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (!showSatellite) {
+                        ModernCompassView(
+                            azimuth = azimuth,
+                            accel = accelValues,
+                            gravity = gravityValues,
+                            currentLocation = currentLocation
+                        )
+                    } else {
+                        ModernSatelliteView(
+                            satellites = satellites,
+                            currentLocation = currentLocation
+                        )
+                    }
                 }
-            }
-
-            if (!showSatellite) {
-                CompassView(azimuth, accelValues, gravityValues, currentLocation)
-            } else {
-                SatelliteRadarView(satellites)
             }
         }
     }
 }
 
+/**
+ * Thanh tiêu đề và công tắc chuyển đổi Tab hiện đại (Pill Selector)
+ */
 @Composable
-fun CompassView(
+private fun CompassSatelliteHeader(
+    showSatellite: Boolean,
+    onTabChanged: (Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Nút quay lại
+        IconButton(
+            onClick = onDismiss,
+            modifier = Modifier
+                .size(42.dp)
+                .background(Color.White.copy(alpha = 0.08f), CircleShape)
+        ) {
+            Icon(
+                imageVector = Icons.Default.ArrowBack,
+                contentDescription = "Quay lại",
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+
+        // Pill Switch Tab La Bàn - Vệ Tinh
+        Row(
+            modifier = Modifier
+                .height(44.dp)
+                .background(Color(0xFF16281E).copy(alpha = 0.9f), RoundedCornerShape(22.dp))
+                .border(1.dp, Color(0xFF2E513C).copy(alpha = 0.5f), RoundedCornerShape(22.dp))
+                .padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Tab La bàn
+            val compassBg by animateColorAsState(
+                targetValue = if (!showSatellite) Color(0xFF2E7D32) else Color.Transparent,
+                label = "compassBg"
+            )
+            val compassTint by animateColorAsState(
+                targetValue = if (!showSatellite) Color.White else Color(0xFF81C784).copy(alpha = 0.6f),
+                label = "compassTint"
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(compassBg)
+                    .clickable { onTabChanged(false) }
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Explore,
+                    contentDescription = null,
+                    tint = compassTint,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "LA BÀN",
+                    color = compassTint,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
+
+            // Tab Vệ tinh
+            val satBg by animateColorAsState(
+                targetValue = if (showSatellite) Color(0xFF1B5E20) else Color.Transparent,
+                label = "satBg"
+            )
+            val satTint by animateColorAsState(
+                targetValue = if (showSatellite) Color.White else Color(0xFF81C784).copy(alpha = 0.6f),
+                label = "satTint"
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(satBg)
+                    .clickable { onTabChanged(true) }
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.SatelliteAlt,
+                    contentDescription = null,
+                    tint = satTint,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "VỆ TINH",
+                    color = satTint,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp
+                )
+            }
+        }
+
+        // Nút đóng
+        IconButton(
+            onClick = onDismiss,
+            modifier = Modifier
+                .size(42.dp)
+                .background(Color.White.copy(alpha = 0.08f), CircleShape)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = "Đóng",
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+/**
+ * GIAO DIỆN LA BÀN LÂM NGHIỆP HIỆN ĐẠI
+ */
+@Composable
+private fun ModernCompassView(
     azimuth: Float,
     accel: FloatArray,
     gravity: FloatArray,
-    currentLocation: com.baoverung.app.data.model.GpsPoint? = null
+    currentLocation: GpsPoint? = null
 ) {
+    val normAzimuth = ((azimuth % 360f) + 360f) % 360f
+
     val directionName = when {
-        azimuth >= 337.5 || azimuth < 22.5 -> "Bắc"
-        azimuth >= 22.5 && azimuth < 67.5 -> "Đông Bắc"
-        azimuth >= 67.5 && azimuth < 112.5 -> "Đông"
-        azimuth >= 112.5 && azimuth < 157.5 -> "Đông Nam"
-        azimuth >= 157.5 && azimuth < 202.5 -> "Nam"
-        azimuth >= 202.5 && azimuth < 247.5 -> "Tây Nam"
-        azimuth >= 247.5 && azimuth < 292.5 -> "Tây"
-        else -> "Tây Bắc"
+        normAzimuth >= 337.5 || normAzimuth < 22.5 -> "BẮC"
+        normAzimuth >= 22.5 && normAzimuth < 67.5 -> "ĐÔNG BẮC"
+        normAzimuth >= 67.5 && normAzimuth < 112.5 -> "ĐÔNG"
+        normAzimuth >= 112.5 && normAzimuth < 157.5 -> "ĐÔNG NAM"
+        normAzimuth >= 157.5 && normAzimuth < 202.5 -> "NAM"
+        normAzimuth >= 202.5 && normAzimuth < 247.5 -> "TÂY NAM"
+        normAzimuth >= 247.5 && normAzimuth < 292.5 -> "TÂY"
+        else -> "TÂY BẮC"
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = directionName,
-            fontSize = 32.sp,
-            color = Color.White,
-            fontWeight = FontWeight.Bold
-        )
+    // Tính độ dốc (Pitch) và góc nghiêng ngang (Roll) từ cảm biến trọng lực
+    val gX = if (gravity.isNotEmpty()) gravity[0] else 0f
+    val gY = if (gravity.size > 1) gravity[1] else 0f
+    val gZ = if (gravity.size > 2) gravity[2] else 9.8f
 
+    val pitchDeg = (atan2(gY.toDouble(), sqrt((gX * gX + gZ * gZ).toDouble())) * (180.0 / Math.PI)).toFloat()
+    val rollDeg = (atan2(-gX.toDouble(), gZ.toDouble()) * (180.0 / Math.PI)).toFloat()
+    val isLevel = abs(pitchDeg) < 3.0f && abs(rollDeg) < 3.0f
+
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scrollState)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Chỉ số phương vị và hướng chính
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(bottom = 8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "${normAzimuth.toInt()}",
+                    fontSize = 54.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White,
+                    letterSpacing = (-1).sp
+                )
+                Text(
+                    text = "°",
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF00E676),
+                    modifier = Modifier.padding(bottom = 12.dp, start = 2.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Surface(
+                    color = Color(0xFF1B5E20).copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(8.dp),
+                    border = borderStroke(Color(0xFF00E676).copy(alpha = 0.4f)),
+                    modifier = Modifier.padding(bottom = 14.dp)
+                ) {
+                    Text(
+                        text = directionName,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF00E676),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            // Trạng thái thăng bằng
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .background(
+                        if (isLevel) Color(0xFF00E676).copy(alpha = 0.15f) else Color.White.copy(alpha = 0.05f),
+                        RoundedCornerShape(12.dp)
+                    )
+                    .padding(horizontal = 10.dp, vertical = 3.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(if (isLevel) Color(0xFF00E676) else Color(0xFFFFB300), CircleShape)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (isLevel) "Mặt phẳng thăng bằng chuẩn" else "Cần giữ máy song song mặt đất",
+                    fontSize = 11.sp,
+                    color = if (isLevel) Color(0xFF00E676) else Color.White.copy(alpha = 0.7f),
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // MẶT LA BÀN TRẮC ĐỊA LÂM NGHIỆP CHUYÊN NGHIỆP
+        Box(
+            modifier = Modifier
+                .size(310.dp)
+                .padding(4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            ModernCompassPlate(
+                azimuth = normAzimuth,
+                bubbleX = (gX / 9.8f).coerceIn(-1f, 1f),
+                bubbleY = (-gY / 9.8f).coerceIn(-1f, 1f),
+                isLevel = isLevel
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // THẺ ĐO ĐỘ DỐC ĐỊA HÌNH & GÓC NGHIÊNG (INCLINOMETER CARDS)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SlopeCard(
+                title = "Độ dốc địa hình (Pitch)",
+                valueText = "${abs(pitchDeg).toInt()}°",
+                subText = if (pitchDeg > 0) "Dốc nghiêng tới" else if (pitchDeg < 0) "Dốc chúi lùi" else "Cân bằng",
+                icon = Icons.Default.Terrain,
+                indicatorProgress = (abs(pitchDeg) / 90f).coerceIn(0f, 1f),
+                modifier = Modifier.weight(1f)
+            )
+            SlopeCard(
+                title = "Nghiêng ngang (Roll)",
+                valueText = "${abs(rollDeg).toInt()}°",
+                subText = if (rollDeg > 0) "Nghiêng phải" else if (rollDeg < 0) "Nghiêng trái" else "Cân bằng",
+                icon = Icons.Default.Height,
+                indicatorProgress = (abs(rollDeg) / 90f).coerceIn(0f, 1f),
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // THẺ THÔNG TIN TỌA ĐỘ VÀ CAO ĐỘ ĐỊA HÌNH
         if (currentLocation != null) {
-            val msl = com.baoverung.app.gis.GeoidHeightCorrector.getOrthometricHeight(
+            val msl = GeoidHeightCorrector.getOrthometricHeight(
                 currentLocation.latitude,
                 currentLocation.longitude,
                 currentLocation.altitude
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Độ cao MSL: ${msl.toInt()} m | Ellipsoid: ${currentLocation.altitude.toInt()} m",
-                fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.85f),
-                fontWeight = FontWeight.Medium
-            )
-        }
-        
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Box(contentAlignment = Alignment.Center) {
-            CompassPlate(azimuth)
-        }
-
-        Spacer(modifier = Modifier.height(48.dp))
-
-        Text(
-            text = "${azimuth.toInt()}°",
-            fontSize = 48.sp,
-            color = Color.White,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            InfoCircle("Gia tốc", accel[0], accel[1])
-            InfoCircle("Cân bằng", gravity[0], gravity[1])
+            CompassLocationCard(currentLocation, msl)
+        } else {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF14241B).copy(alpha = 0.7f)),
+                shape = RoundedCornerShape(14.dp),
+                border = borderStroke(Color(0xFF2E513C).copy(alpha = 0.4f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = null,
+                        tint = Color(0xFFFFB300),
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Đang chờ tín hiệu GPS để xác định tọa độ & cao độ MSL...",
+                        fontSize = 12.sp,
+                        color = Color.White.copy(alpha = 0.7f)
+                    )
+                }
+            }
         }
     }
 }
 
+/**
+ * Vẽ mặt đĩa la bàn hiện đại: Vòng chia độ, kim chỉ nam phản quang, bọt khí thủy chuẩn
+ */
 @Composable
-fun CompassPlate(azimuth: Float) {
+private fun ModernCompassPlate(
+    azimuth: Float,
+    bubbleX: Float,
+    bubbleY: Float,
+    isLevel: Boolean
+) {
     val density = LocalDensity.current
-    Canvas(modifier = Modifier.size(320.dp)) {
+
+    Canvas(modifier = Modifier.fillMaxSize()) {
         val center = Offset(size.width / 2f, size.height / 2f)
-        val radius = size.width / 2f
-        
-        // Background Circle
+        val radius = size.width / 2f - 4f
+
+        // 1. Viền ngoài Bezel kim loại tối màu
         drawCircle(
-            color = Color(0xFF3F51B5),
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFF1B3124), Color(0xFF0F1C15), Color(0xFF080F0B)),
+                center = center,
+                radius = radius
+            ),
             radius = radius,
             center = center
         )
 
+        // Vòng tròn viền nổi kim loại
+        drawCircle(
+            color = Color(0xFF2E513C).copy(alpha = 0.6f),
+            radius = radius,
+            center = center,
+            style = Stroke(width = 3f)
+        )
+        drawCircle(
+            color = Color(0xFF00E676).copy(alpha = 0.25f),
+            radius = radius - 6f,
+            center = center,
+            style = Stroke(width = 1.5f)
+        )
+
+        // 2. Vành đĩa xoay theo góc phương vị (quay -azimuth)
         rotate(-azimuth, center) {
-            // Outer Ring Degrees
-            for (i in 0 until 360 step 2) {
-                val angle = Math.toRadians(i.toDouble() - 90)
+            // Vòng chia độ 360°
+            val innerRingRadius = radius - 20f
+            for (deg in 0 until 360 step 2) {
+                val rad = Math.toRadians(deg.toDouble() - 90)
+                val isMajor = deg % 30 == 0
+                val isMedium = deg % 10 == 0
+                val tickLength = if (isMajor) 14f else if (isMedium) 9f else 5f
+                val strokeW = if (isMajor) 2.5f else if (isMedium) 1.5f else 1f
+                val tickColor = if (deg == 0) {
+                    Color(0xFFFF3D00) // Đỏ Bắc
+                } else if (isMajor) {
+                    Color(0xFF00E676)
+                } else if (isMedium) {
+                    Color.White.copy(alpha = 0.8f)
+                } else {
+                    Color.White.copy(alpha = 0.35f)
+                }
+
                 val start = Offset(
-                    center.x + (radius - 15).toFloat() * cos(angle).toFloat(),
-                    center.y + (radius - 15).toFloat() * sin(angle).toFloat()
+                    center.x + (radius - 8f - tickLength) * cos(rad).toFloat(),
+                    center.y + (radius - 8f - tickLength) * sin(rad).toFloat()
                 )
                 val end = Offset(
-                    center.x + radius * cos(angle).toFloat(),
-                    center.y + radius * sin(angle).toFloat()
+                    center.x + (radius - 8f) * cos(rad).toFloat(),
+                    center.y + (radius - 8f) * sin(rad).toFloat()
                 )
-                val length = if (i % 10 == 0) 15f else 8f
                 drawLine(
-                    color = Color.White.copy(alpha = 0.7f),
-                    start = Offset(
-                        center.x + (radius - length).toFloat() * cos(angle).toFloat(),
-                        center.y + (radius - length).toFloat() * sin(angle).toFloat()
-                    ),
+                    color = tickColor,
+                    start = start,
                     end = end,
-                    strokeWidth = if (i % 10 == 0) 2f else 1f
+                    strokeWidth = strokeW
                 )
 
-                if (i % 30 == 0) {
+                // Số độ (30°, 60°, 120°...)
+                if (isMajor && deg != 0 && deg != 90 && deg != 180 && deg != 270) {
+                    val textDist = radius - 36f
+                    val tx = center.x + textDist * cos(rad).toFloat()
+                    val ty = center.y + textDist * sin(rad).toFloat()
                     drawContext.canvas.nativeCanvas.drawText(
-                        i.toString(),
-                        center.x + (radius - 40).toFloat() * cos(angle).toFloat(),
-                        center.y + (radius - 40).toFloat() * sin(angle).toFloat() + 5f,
+                        "$deg",
+                        tx,
+                        ty + 4f,
                         android.graphics.Paint().apply {
-                            color = android.graphics.Color.WHITE
+                            color = android.graphics.Color.argb(190, 200, 230, 210)
                             textSize = with(density) { 10.sp.toPx() }
                             textAlign = android.graphics.Paint.Align.CENTER
+                            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
                         }
                     )
                 }
             }
 
-            // Direction Letters (N, E, S, W in Vietnamese: B, Đ, N, T)
-            val directions = listOf("N" to 0, "Đ" to 90, "B" to 180, "T" to 270) // Note: Image shows N at top (180 deg mark?)
-            // Actually standard: N at 0, E at 90, S at 180, W at 270.
-            // Screenshot shows N (B) at bottom (near 0) and N (North?) at top (near 180).
-            // Wait, the screenshot has 'N' at top but the degree mark is '180'. So S (South) is at top.
-            // Vietnamese: Bắc (N), Nam (S), Đông (E), Tây (W).
-            // Image has 'N' at top, but degree 180. So 'N' means 'Nam' (South).
-            // Image has 'B' at bottom, degree 0. So 'B' means 'Bắc' (North).
-            // East is 'Đ' (Đông) at 90. West is 'T' (Tây) at 270.
-            
-            val labels = listOf("B" to 0, "Đ" to 90, "N" to 180, "T" to 270)
-            labels.forEach { (text, angle) ->
-                val rad = Math.toRadians(angle.toDouble() - 90)
-                val pos = Offset(
-                    center.x + (radius - 75).toFloat() * cos(rad).toFloat(),
-                    center.y + (radius - 75).toFloat() * sin(rad).toFloat()
-                )
+            // 4 Hướng chính: B (Bắc - Đỏ), Đ (Đông), N (Nam), T (Tây)
+            val mainDirections = listOf(
+                Triple("B", 0, Color(0xFFFF3D00)),
+                Triple("Đ", 90, Color(0xFF00E676)),
+                Triple("N", 180, Color.White),
+                Triple("T", 270, Color(0xFF00E676))
+            )
+            mainDirections.forEach { (label, deg, color) ->
+                val rad = Math.toRadians(deg.toDouble() - 90)
+                val dist = radius - 44f
+                val lx = center.x + dist * cos(rad).toFloat()
+                val ly = center.y + dist * sin(rad).toFloat()
                 drawContext.canvas.nativeCanvas.drawText(
-                    text,
-                    pos.x,
-                    pos.y + 15f,
+                    label,
+                    lx,
+                    ly + 9f,
                     android.graphics.Paint().apply {
-                        color = if (text == "N") android.graphics.Color.WHITE else if (text == "B") 0xFFFF3D00.toInt() else android.graphics.Color.WHITE
-                        textSize = with(density) { 24.sp.toPx() }
+                        this.color = color.toArgb()
+                        textSize = with(density) { 22.sp.toPx() }
                         typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
                         textAlign = android.graphics.Paint.Align.CENTER
                     }
                 )
             }
 
-            // Bát Quái Trigrams
-            val trigrams = listOf(
-                "☰", // Càn (S) - 180
-                "☱", // Đoài
-                "☲", // Ly (E) - 90
-                "☳", // Chấn
-                "☷", // Khôn (N) - 0
-                "☶", // Cấn
-                "☵", // Khảm (W) - 270
-                "☴"  // Tốn
+            // 4 Hướng phụ: ĐB, ĐN, TN, TB
+            val subDirections = listOf(
+                "ĐB" to 45,
+                "ĐN" to 135,
+                "TN" to 225,
+                "TB" to 315
             )
-            // Tiên Thiên Bát Quái: Càn (S), Khôn (N), Ly (E), Khảm (W), Đoài (SE), Chấn (NE), Tốn (SW), Cấn (NW)
-            // Order clockwise from North (0): Khôn, Chấn, Ly, Đoài, Càn, Tốn, Khảm, Cấn
-            val trigramLabels = listOf(
-                "☷" to 0, "☳" to 45, "☲" to 90, "☱" to 135,
-                "☰" to 180, "☴" to 225, "☵" to 270, "☶" to 315
-            )
-            
-            trigramLabels.forEach { (sym, angle) ->
-                val rad = Math.toRadians(angle.toDouble() - 90)
-                val pos = Offset(
-                    center.x + (radius - 120).toFloat() * cos(rad).toFloat(),
-                    center.y + (radius - 120).toFloat() * sin(rad).toFloat()
+            subDirections.forEach { (label, deg) ->
+                val rad = Math.toRadians(deg.toDouble() - 90)
+                val dist = radius - 44f
+                val lx = center.x + dist * cos(rad).toFloat()
+                val ly = center.y + dist * sin(rad).toFloat()
+                drawContext.canvas.nativeCanvas.drawText(
+                    label,
+                    lx,
+                    ly + 5f,
+                    android.graphics.Paint().apply {
+                        this.color = android.graphics.Color.argb(160, 160, 200, 180)
+                        textSize = with(density) { 12.sp.toPx() }
+                        typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                        textAlign = android.graphics.Paint.Align.CENTER
+                    }
                 )
-                
-                // Trigrams are better drawn manually for precision
-                drawTrigram(sym, pos, 30f)
             }
+
+            // Kim la bàn đa giác trắc địa 3D nhọn 2 đầu
+            val needleLength = radius - 62f
+            val needleHalfWidth = 11f
+
+            // Mũi kim BẮC (Đỏ phản quang có viền sáng)
+            val northPath = Path().apply {
+                moveTo(center.x, center.y - needleLength)
+                lineTo(center.x + needleHalfWidth, center.y)
+                lineTo(center.x, center.y - 12f)
+                lineTo(center.x - needleHalfWidth, center.y)
+                close()
+            }
+            drawPath(
+                path = northPath,
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFFFF5252), Color(0xFFFF1744)),
+                    start = Offset(center.x - needleHalfWidth, center.y),
+                    end = Offset(center.x + needleHalfWidth, center.y - needleLength)
+                )
+            )
+
+            // Mũi kim NAM (Trắng bạc / Xanh lục ngọc)
+            val southPath = Path().apply {
+                moveTo(center.x, center.y + needleLength)
+                lineTo(center.x + needleHalfWidth, center.y)
+                lineTo(center.x, center.y + 12f)
+                lineTo(center.x - needleHalfWidth, center.y)
+                close()
+            }
+            drawPath(
+                path = southPath,
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFFCFD8DC), Color(0xFF90A4AE)),
+                    start = Offset(center.x - needleHalfWidth, center.y),
+                    end = Offset(center.x + needleHalfWidth, center.y + needleLength)
+                )
+            )
         }
 
-        // Center Yin-Yang
-        drawYinYang(center, 50f)
-        
-        // North Needle (Fixed at top)
-        val needlePath = Path().apply {
-            moveTo(center.x, center.y - radius - 5f)
-            lineTo(center.x - 10f, center.y - radius + 15f)
-            lineTo(center.x + 10f, center.y - radius + 15f)
+        // 3. VÒNG THỦY CHUẨN BỌT KHÍ TRẮC ĐỊA Ở TÂM (Bullseye Spirit Level)
+        val levelRadius = 38f
+        drawCircle(
+            color = Color(0xFF102217),
+            radius = levelRadius,
+            center = center
+        )
+        drawCircle(
+            color = if (isLevel) Color(0xFF00E676) else Color(0xFF2E513C),
+            radius = levelRadius,
+            center = center,
+            style = Stroke(width = 2f)
+        )
+        // Vòng tròn mục tiêu tâm
+        drawCircle(
+            color = if (isLevel) Color(0xFF00E676).copy(alpha = 0.5f) else Color.White.copy(alpha = 0.25f),
+            radius = 12f,
+            center = center,
+            style = Stroke(width = 1.5f)
+        )
+        // Đường chữ thập trắc địa
+        drawLine(
+            color = Color.White.copy(alpha = 0.2f),
+            start = Offset(center.x - levelRadius, center.y),
+            end = Offset(center.x + levelRadius, center.y),
+            strokeWidth = 1f
+        )
+        drawLine(
+            color = Color.White.copy(alpha = 0.2f),
+            start = Offset(center.x, center.y - levelRadius),
+            end = Offset(center.x, center.y + levelRadius),
+            strokeWidth = 1f
+        )
+
+        // Bọt khí thủy chuẩn
+        val maxOffset = levelRadius - 10f
+        val bubblePos = Offset(
+            center.x + bubbleX * maxOffset,
+            center.y + bubbleY * maxOffset
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = if (isLevel) listOf(Color(0xFFB9F6CA), Color(0xFF00E676)) else listOf(Color(0xFFFFE082), Color(0xFFFFB300)),
+                center = bubblePos,
+                radius = 8f
+            ),
+            radius = 7.5f,
+            center = bubblePos
+        )
+
+        // 4. Mốc ngắm đỉnh cố định (Top Fixed Heading Marker - Mũi tên đỏ chỉ hướng di chuyển)
+        val topMarker = Path().apply {
+            moveTo(center.x, center.y - radius - 2f)
+            lineTo(center.x - 9f, center.y - radius + 14f)
+            lineTo(center.x + 9f, center.y - radius + 14f)
             close()
         }
-        drawPath(needlePath, Color(0xFFFF3D00))
+        drawPath(
+            path = topMarker,
+            color = Color(0xFFFF1744)
+        )
     }
 }
 
-fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTrigram(sym: String, center: Offset, size: Float) {
-    // ☰, ☱, ☲, ☳, ☴, ☵, ☶, ☷
-    val strokeWidth = 4f
-    val spacing = 8f
-    val width = size * 1.5f
-    
-    val lines = when(sym) {
-        "☰" -> listOf(false, false, false)
-        "☱" -> listOf(true, false, false)
-        "☲" -> listOf(false, true, false)
-        "☳" -> listOf(true, true, false)
-        "☴" -> listOf(false, false, true)
-        "☵" -> listOf(true, false, true)
-        "☶" -> listOf(false, true, true)
-        "☷" -> listOf(true, true, true)
-        else -> listOf(false, false, false)
-    }
-
-    lines.forEachIndexed { i, isBroken ->
-        val y = center.y - size/2 + i * spacing
-        if (!isBroken) {
-            drawLine(Color(0xFFFFD54F), Offset(center.x - width/2, y), Offset(center.x + width/2, y), strokeWidth)
-        } else {
-            drawLine(Color(0xFFFFD54F), Offset(center.x - width/2, y), Offset(center.x - width/6, y), strokeWidth)
-            drawLine(Color(0xFFFFD54F), Offset(center.x + width/6, y), Offset(center.x + width/2, y), strokeWidth)
-        }
-    }
-}
-
-fun androidx.compose.ui.graphics.drawscope.DrawScope.drawYinYang(center: Offset, radius: Float) {
-    // White half (right)
-    drawArc(
-        color = Color.White,
-        startAngle = -90f,
-        sweepAngle = 180f,
-        useCenter = true,
-        topLeft = Offset(center.x - radius, center.y - radius),
-        size = Size(radius * 2, radius * 2)
-    )
-    // Black half (left)
-    drawArc(
-        color = Color.Black,
-        startAngle = 90f,
-        sweepAngle = 180f,
-        useCenter = true,
-        topLeft = Offset(center.x - radius, center.y - radius),
-        size = Size(radius * 2, radius * 2)
-    )
-    
-    // Top circle
-    drawCircle(Color.White, radius = radius / 2, center = Offset(center.x, center.y - radius / 2))
-    drawCircle(Color.Black, radius = radius / 6, center = Offset(center.x, center.y - radius / 2))
-    
-    // Bottom circle
-    drawCircle(Color.Black, radius = radius / 2, center = Offset(center.x, center.y + radius / 2))
-    drawCircle(Color.White, radius = radius / 6, center = Offset(center.x, center.y + radius / 2))
-    
-    // Border
-    drawCircle(Color(0xFFFFD54F), radius = radius, center = center, style = Stroke(width = 2f))
-}
-
+/**
+ * Thẻ đo góc nghiêng địa hình (Pitch & Roll)
+ */
 @Composable
-fun InfoCircle(label: String, x: Float, y: Float) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier = Modifier
-                .size(80.dp)
-                .background(Color.White.copy(alpha = 0.1f), CircleShape)
-                .padding(4.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val center = Offset(size.width / 2f, size.height / 2f)
-                drawCircle(Color.White.copy(alpha = 0.3f), radius = size.width / 2f, center = center, style = Stroke(1f))
-                drawLine(Color.White.copy(alpha = 0.3f), Offset(0f, center.y), Offset(size.width, center.y))
-                drawLine(Color.White.copy(alpha = 0.3f), Offset(center.x, 0f), Offset(center.x, size.height))
-                
-                // Indicator dot
-                val dx = (x / 10f).coerceIn(-1f, 1f) * (size.width / 2f)
-                val dy = (y / 10f).coerceIn(-1f, 1f) * (size.height / 2f)
-                drawCircle(Color(0xFFFF9800), radius = 6f, center = Offset(center.x + dx, center.y + dy))
-            }
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(label, color = Color.White, fontSize = 14.sp)
-    }
-}
-
-@Composable
-fun SatelliteRadarView(satellites: List<SatelliteInfo>) {
-    val gpsList = satellites.filter { it.constellationType == 1 }
-    val glonassList = satellites.filter { it.constellationType == 3 }
-    val qzssList = satellites.filter { it.constellationType == 4 }
-    val galileoList = satellites.filter { it.constellationType == 6 }
-    val beidouList = satellites.filter { it.constellationType == 5 }
-    val irnssList = satellites.filter { it.constellationType == 7 }
-    val sbasList = satellites.filter { it.constellationType == 2 }
-    val unknownList = satellites.filter { it.constellationType == 0 }
-
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentAlignment = Alignment.Center
-        ) {
-            RadarCanvas(satellites)
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Legend & Statistics
+private fun SlopeCard(
+    title: String,
+    valueText: String,
+    subText: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    indicatorProgress: Float,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF14241B).copy(alpha = 0.8f)),
+        shape = RoundedCornerShape(14.dp),
+        border = borderStroke(Color(0xFF2E513C).copy(alpha = 0.45f))
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
-                .padding(16.dp)
+                .padding(12.dp)
         ) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.weight(1f)) {
-                    LegendItem("GPS", gpsList.size, Color(0xFF4CAF50))
-                    LegendItem("GLONASS", glonassList.size, Color(0xFF2196F3))
-                    LegendItem("QZSS", qzssList.size, Color(0xFFFF9800))
-                    LegendItem("GALILEO", galileoList.size, Color(0xFFF44336))
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    LegendItem("BEIDOU", beidouList.size, Color(0xFF9C27B0))
-                    LegendItem("IRNSS", irnssList.size, Color(0xFF00BCD4))
-                    LegendItem("SBAS", sbasList.size, Color(0xFFFFEB3B))
-                    LegendItem("UNKNOWN", unknownList.size, Color.White)
-                }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 11.sp,
+                    color = Color.White.copy(alpha = 0.7f),
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = Color(0xFF00E676),
+                    modifier = Modifier.size(16.dp)
+                )
             }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = valueText,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            Text(
+                text = subText,
+                fontSize = 11.sp,
+                color = Color(0xFF81C784),
+                fontWeight = FontWeight.Normal
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            // Thanh đo phần trăm góc dốc
+            LinearProgressIndicator(
+                progress = { indicatorProgress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp)),
+                color = Color(0xFF00E676),
+                trackColor = Color.White.copy(alpha = 0.1f)
+            )
+        }
+    }
+}
+
+/**
+ * Thẻ tọa độ & cao độ chuẩn Geoid MSL
+ */
+@Composable
+private fun CompassLocationCard(
+    loc: GpsPoint,
+    mslHeight: Double
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF14241B).copy(alpha = 0.8f)),
+        shape = RoundedCornerShape(14.dp),
+        border = borderStroke(Color(0xFF2E513C).copy(alpha = 0.45f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = null,
+                    tint = Color(0xFF00E676),
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "VỊ TRÍ & ĐỘ CAO HIỆN TẠI (GPS)",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF00E676),
+                    letterSpacing = 0.5.sp
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = "±${loc.accuracy.toInt()}m",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White.copy(alpha = 0.7f),
+                    modifier = Modifier
+                        .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Đã sử dụng (${satellites.count { it.usedInFix }})", color = Color.White, fontWeight = FontWeight.Bold)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(12.dp).background(Color(0xFF2196F3), CircleShape))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Chưa sử dụng (${satellites.count { !it.usedInFix }})", color = Color.White)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Vĩ độ (Lat):", fontSize = 11.sp, color = Color.White.copy(alpha = 0.6f))
+                    Text(
+                        String.format("%.6f°", loc.latitude),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Kinh độ (Lon):", fontSize = 11.sp, color = Color.White.copy(alpha = 0.6f))
+                    Text(
+                        String.format("%.6f°", loc.longitude),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            HorizontalDivider(color = Color.White.copy(alpha = 0.08f), thickness = 0.8.dp)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Cao độ MSL (Hòn Dấu):", fontSize = 11.sp, color = Color(0xFF81C784))
+                    Text(
+                        "${mslHeight.toInt()} m",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF00E676)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Cao độ Ellipsoid (WGS84):", fontSize = 11.sp, color = Color.White.copy(alpha = 0.6f))
+                    Text(
+                        "${loc.altitude.toInt()} m",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White
+                    )
                 }
             }
         }
     }
 }
 
+/**
+ * GIAO DIỆN RADAR & THỐNG KÊ VỆ TINH GNSS HIỆN ĐẠI
+ */
 @Composable
-fun LegendItem(name: String, count: Int, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-        Box(modifier = Modifier.size(14.dp).background(color, RoundedCornerShape(2.dp)))
-        Spacer(modifier = Modifier.width(8.dp))
-        Text("$name ($count)", color = Color.White, fontSize = 13.sp)
+private fun ModernSatelliteView(
+    satellites: List<SatelliteInfo>,
+    currentLocation: GpsPoint? = null
+) {
+    val usedSats = satellites.filter { it.usedInFix }
+    val unusedSats = satellites.filter { !it.usedInFix }
+
+    // Phân loại chòm sao
+    val gpsList = satellites.filter { it.constellationType == 1 }
+    val sbasList = satellites.filter { it.constellationType == 2 }
+    val glonassList = satellites.filter { it.constellationType == 3 }
+    val qzssList = satellites.filter { it.constellationType == 4 }
+    val beidouList = satellites.filter { it.constellationType == 5 }
+    val galileoList = satellites.filter { it.constellationType == 6 }
+    val otherList = satellites.filter { it.constellationType !in 1..6 }
+
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scrollState)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // HÀNG THỐNG KÊ TỔNG QUAN GNSS
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SatStatusMiniCard(
+                title = "Đang sử dụng (Fix)",
+                value = "${usedSats.size}",
+                subText = "khóa định vị",
+                accentColor = Color(0xFF00E676),
+                modifier = Modifier.weight(1f)
+            )
+            SatStatusMiniCard(
+                title = "Nhìn thấy (In View)",
+                value = "${satellites.size}",
+                subText = "tổng số vệ tinh",
+                accentColor = Color(0xFF29B6F6),
+                modifier = Modifier.weight(1f)
+            )
+            val maxCn0 = satellites.maxOfOrNull { it.cn0DbHz }?.toInt() ?: 0
+            SatStatusMiniCard(
+                title = "Sóng mạnh nhất",
+                value = "$maxCn0",
+                subText = "dB-Hz",
+                accentColor = Color(0xFFFFB300),
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // VÒM RADAR VỆ TINH GNSS (POLAR SKYPLOT)
+        Box(
+            modifier = Modifier
+                .size(290.dp)
+                .padding(4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            ModernRadarCanvas(satellites = satellites)
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // CHIP PHÂN LOẠI CÁC HỆ THỐNG VỆ TINH (CONSTELLATION CHIPS)
+        Text(
+            text = "HỆ THỐNG VỆ TINH ĐANG THU ĐƯỢC",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White.copy(alpha = 0.6f),
+            letterSpacing = 0.5.sp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp)
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ConstellationChip("GPS (Mỹ)", gpsList.size, Color(0xFF4CAF50))
+            ConstellationChip("GLONASS (Nga)", glonassList.size, Color(0xFF2196F3))
+            ConstellationChip("BEIDOU (Trung Quốc)", beidouList.size, Color(0xFFAB47BC))
+            ConstellationChip("GALILEO (Châu Âu)", galileoList.size, Color(0xFFF44336))
+            ConstellationChip("QZSS (Nhật)", qzssList.size, Color(0xFFFFA726))
+            if (sbasList.isNotEmpty()) {
+                ConstellationChip("SBAS", sbasList.size, Color(0xFFFFEB3B))
+            }
+            if (otherList.isNotEmpty()) {
+                ConstellationChip("Khác", otherList.size, Color(0xFF90A4AE))
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // BIỂU ĐỒ CỘT CƯỜNG ĐỘ TÍN HIỆU (C/N0 SPECTRUM BAR CHART)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF14241B).copy(alpha = 0.85f)),
+            shape = RoundedCornerShape(14.dp),
+            border = borderStroke(Color(0xFF2E513C).copy(alpha = 0.45f))
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "CƯỜNG ĐỘ TÍN HIỆU TỪNG VỆ TINH (C/N0)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF00E676),
+                        letterSpacing = 0.5.sp
+                    )
+                    Text(
+                        text = "dB-Hz",
+                        fontSize = 11.sp,
+                        color = Color.White.copy(alpha = 0.6f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                if (satellites.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(110.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        satellites.sortedByDescending { it.cn0DbHz }.forEach { sat ->
+                            SatelliteSignalBar(sat)
+                        }
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(80.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Chưa nhận diện được tín hiệu vệ tinh GNSS",
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.5f)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
+/**
+ * Thẻ thống kê nhỏ ở đầu màn hình Vệ tinh
+ */
 @Composable
-fun RadarCanvas(satellites: List<SatelliteInfo>) {
-    val infiniteTransition = rememberInfiniteTransition(label = "radar")
+private fun SatStatusMiniCard(
+    title: String,
+    value: String,
+    subText: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF14241B).copy(alpha = 0.8f)),
+        shape = RoundedCornerShape(12.dp),
+        border = borderStroke(Color(0xFF2E513C).copy(alpha = 0.4f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = title,
+                fontSize = 10.sp,
+                color = Color.White.copy(alpha = 0.7f),
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = value,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = accentColor
+            )
+            Text(
+                text = subText,
+                fontSize = 10.sp,
+                color = Color.White.copy(alpha = 0.5f)
+            )
+        }
+    }
+}
+
+/**
+ * Chip hiển thị chòm sao vệ tinh
+ */
+@Composable
+private fun ConstellationChip(
+    name: String,
+    count: Int,
+    color: Color
+) {
+    Row(
+        modifier = Modifier
+            .background(Color(0xFF14241B).copy(alpha = 0.9f), RoundedCornerShape(10.dp))
+            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .background(color, CircleShape)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = "$name: ",
+            fontSize = 11.sp,
+            color = Color.White.copy(alpha = 0.85f),
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = "$count",
+            fontSize = 12.sp,
+            color = Color.White,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+/**
+ * Cột sóng tín hiệu cho từng vệ tinh (Signal bar)
+ */
+@Composable
+private fun SatelliteSignalBar(sat: SatelliteInfo) {
+    val barHeight = ((sat.cn0DbHz / 50f).coerceIn(0.05f, 1f) * 75f).dp
+    val barColor = when {
+        sat.cn0DbHz >= 35f -> Color(0xFF00E676) // Tín hiệu rất mạnh
+        sat.cn0DbHz >= 25f -> Color(0xFFFFB300) // Tín hiệu khá
+        sat.cn0DbHz > 0f -> Color(0xFFFF5252)   // Tín hiệu yếu
+        else -> Color(0xFF78909C)
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom,
+        modifier = Modifier.width(26.dp)
+    ) {
+        // Chỉ số dB-Hz
+        Text(
+            text = "${sat.cn0DbHz.toInt()}",
+            fontSize = 9.sp,
+            color = if (sat.usedInFix) Color.White else Color.White.copy(alpha = 0.5f),
+            fontWeight = if (sat.usedInFix) FontWeight.Bold else FontWeight.Normal
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+
+        // Cột màu
+        Box(
+            modifier = Modifier
+                .width(14.dp)
+                .height(barHeight)
+                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                .background(if (sat.usedInFix) barColor else barColor.copy(alpha = 0.4f))
+                .border(
+                    width = if (sat.usedInFix) 1.dp else 0.dp,
+                    color = if (sat.usedInFix) Color.White.copy(alpha = 0.7f) else Color.Transparent,
+                    shape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
+                )
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // Số hiệu vệ tinh (PRN / svid)
+        Text(
+            text = "${sat.svid}",
+            fontSize = 10.sp,
+            color = if (sat.usedInFix) Color(0xFF00E676) else Color.White.copy(alpha = 0.6f),
+            fontWeight = if (sat.usedInFix) FontWeight.Bold else FontWeight.Normal
+        )
+    }
+}
+
+/**
+ * Canvas vẽ radar vệ tinh GNSS (Polar Skyplot) với hiệu ứng quét radar
+ */
+@Composable
+private fun ModernRadarCanvas(satellites: List<SatelliteInfo>) {
+    val infiniteTransition = rememberInfiniteTransition(label = "radarSweep")
     val sweepAngle by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(4000, easing = LinearEasing),
+            animation = tween(4500, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "sweep"
+        label = "sweepAngle"
     )
 
-    Canvas(modifier = Modifier.size(300.dp)) {
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val radius = size.width / 2f
-        
-        // Circular grid
-        drawCircle(Color.White.copy(alpha = 0.2f), radius = radius, center = center, style = Stroke(2f))
-        drawCircle(Color.White.copy(alpha = 0.2f), radius = radius * 0.66f, center = center, style = Stroke(1f))
-        drawCircle(Color.White.copy(alpha = 0.2f), radius = radius * 0.33f, center = center, style = Stroke(1f))
-        
-        drawLine(Color.White.copy(alpha = 0.2f), Offset(0f, center.y), Offset(size.width, center.y))
-        drawLine(Color.White.copy(alpha = 0.2f), Offset(center.x, 0f), Offset(center.x, size.height))
+    val density = LocalDensity.current
 
-        // Scanning sweep
-        drawArc(
-            color = Color(0x334CAF50),
-            startAngle = sweepAngle - 45f,
-            sweepAngle = 45f,
-            useCenter = true,
-            topLeft = Offset(0f, 0f),
-            size = size
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val radius = size.width / 2f - 6f
+
+        // Nền Radar tối màu đa lớp
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFF132A1C), Color(0xFF0C1911), Color(0xFF070F0A)),
+                center = center,
+                radius = radius
+            ),
+            radius = radius,
+            center = center
         )
 
-        // Satellites
-        satellites.forEach { sat ->
-            val angle = Math.toRadians(sat.azimuth.toDouble() - 90)
-            // Elevation: 90 is center, 0 is horizon
-            val dist = radius * (1.0 - sat.elevation / 90.0)
-            val pos = Offset(
-                center.x + dist.toFloat() * cos(angle).toFloat(),
-                center.y + dist.toFloat() * sin(angle).toFloat()
+        // Vành viền ngoài
+        drawCircle(
+            color = Color(0xFF2E513C).copy(alpha = 0.7f),
+            radius = radius,
+            center = center,
+            style = Stroke(width = 2.5f)
+        )
+
+        // Các vòng tròn quỹ đạo góc cao (Elevation: 0° chân trời, 30°, 60°)
+        drawCircle(
+            color = Color(0xFF2E513C).copy(alpha = 0.5f),
+            radius = radius * 0.66f, // 30°
+            center = center,
+            style = Stroke(width = 1f)
+        )
+        drawCircle(
+            color = Color(0xFF2E513C).copy(alpha = 0.5f),
+            radius = radius * 0.33f, // 60°
+            center = center,
+            style = Stroke(width = 1f)
+        )
+        // Tâm đỉnh đầu (Zenith - 90°)
+        drawCircle(
+            color = Color(0xFF00E676).copy(alpha = 0.4f),
+            radius = 3.5f,
+            center = center
+        )
+
+        // Trục tọa độ chữ thập 4 hướng
+        drawLine(
+            color = Color(0xFF2E513C).copy(alpha = 0.5f),
+            start = Offset(center.x - radius, center.y),
+            end = Offset(center.x + radius, center.y),
+            strokeWidth = 1f
+        )
+        drawLine(
+            color = Color(0xFF2E513C).copy(alpha = 0.5f),
+            start = Offset(center.x, center.y - radius),
+            end = Offset(center.x, center.y + radius),
+            strokeWidth = 1f
+        )
+
+        // Nhãn 4 hướng (B, Đ, N, T)
+        val dirLabels = listOf(
+            Triple("B", Offset(center.x, center.y - radius + 14f), Color(0xFFFF3D00)),
+            Triple("Đ", Offset(center.x + radius - 14f, center.y + 4f), Color(0xFF00E676)),
+            Triple("N", Offset(center.x, center.y + radius - 4f), Color.White.copy(alpha = 0.7f)),
+            Triple("T", Offset(center.x - radius + 14f, center.y + 4f), Color(0xFF00E676))
+        )
+        dirLabels.forEach { (txt, pos, col) ->
+            drawContext.canvas.nativeCanvas.drawText(
+                txt,
+                pos.x,
+                pos.y,
+                android.graphics.Paint().apply {
+                    color = col.toArgb()
+                    textSize = with(density) { 11.sp.toPx() }
+                    typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                    textAlign = android.graphics.Paint.Align.CENTER
+                }
             )
-            
-            val color = when(sat.constellationType) {
-                1 -> Color(0xFF4CAF50) // GPS
-                3 -> Color(0xFF2196F3) // GLONASS
-                4 -> Color(0xFFFF9800) // QZSS
-                6 -> Color(0xFFF44336) // GALILEO
-                5 -> Color(0xFF9C27B0) // BEIDOU
-                7 -> Color(0xFF00BCD4) // IRNSS
+        }
+
+        // Tia quét radar (Scanning Sweep Beam)
+        drawArc(
+            brush = Brush.sweepGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color(0x0000E676),
+                    Color(0x2800E676),
+                    Color(0x4000E676)
+                ),
+                center = center
+            ),
+            startAngle = sweepAngle - 60f,
+            sweepAngle = 60f,
+            useCenter = true,
+            topLeft = Offset(center.x - radius, center.y - radius),
+            size = Size(radius * 2f, radius * 2f)
+        )
+
+        // Vẽ các vệ tinh trên vòm trời (Polar projection)
+        satellites.forEach { sat ->
+            val angleRad = Math.toRadians(sat.azimuth.toDouble() - 90)
+            // Elevation: 90 là đỉnh đầu (khoảng cách = 0), 0 là chân trời (khoảng cách = radius)
+            val dist = radius * (1.0 - (sat.elevation / 90.0).coerceIn(0.0, 1.0))
+            val satPos = Offset(
+                center.x + dist.toFloat() * cos(angleRad).toFloat(),
+                center.y + dist.toFloat() * sin(angleRad).toFloat()
+            )
+
+            val satColor = when (sat.constellationType) {
+                1 -> Color(0xFF4CAF50) // GPS (Mỹ)
                 2 -> Color(0xFFFFEB3B) // SBAS
-                else -> Color.White
+                3 -> Color(0xFF2196F3) // GLONASS (Nga)
+                4 -> Color(0xFFFF9800) // QZSS (Nhật)
+                5 -> Color(0xFFAB47BC) // BEIDOU (Bắc Đẩu)
+                6 -> Color(0xFFF44336) // GALILEO (Châu Âu)
+                else -> Color(0xFF80DEEA)
             }
-            
-            drawCircle(color, radius = 8f, center = pos)
+
+            // Hào quang sáng cho vệ tinh đang dùng định vị (usedInFix)
             if (sat.usedInFix) {
-                drawCircle(Color.White, radius = 10f, center = pos, style = Stroke(2f))
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.35f),
+                    radius = 12f,
+                    center = satPos
+                )
+                drawCircle(
+                    color = Color.White,
+                    radius = 9f,
+                    center = satPos,
+                    style = Stroke(width = 1.8f)
+                )
             }
+
+            // Vệ tinh chính
+            drawCircle(
+                color = satColor,
+                radius = if (sat.usedInFix) 6.5f else 4.5f,
+                center = satPos
+            )
+
+            // Nhãn số hiệu vệ tinh (svid)
+            drawContext.canvas.nativeCanvas.drawText(
+                "${sat.svid}",
+                satPos.x,
+                satPos.y + 16f,
+                android.graphics.Paint().apply {
+                    color = if (sat.usedInFix) android.graphics.Color.WHITE else android.graphics.Color.argb(170, 200, 220, 210)
+                    textSize = with(density) { 9.sp.toPx() }
+                    typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                    textAlign = android.graphics.Paint.Align.CENTER
+                }
+            )
         }
     }
+}
+
+/**
+ * Viền bo góc thẻ Card
+ */
+private fun borderStroke(color: Color): androidx.compose.foundation.BorderStroke {
+    return androidx.compose.foundation.BorderStroke(1.dp, color)
 }

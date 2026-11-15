@@ -1,5 +1,6 @@
 package com.baoverung.app.util
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -65,78 +66,141 @@ object EmailSenderHelper {
         attachmentPath: String? = null,
         forceGmailOnly: Boolean = false
     ): Boolean {
-        return try {
-            val uris = ArrayList<Uri>()
-            if (!attachmentPath.isNullOrEmpty()) {
-                val paths = attachmentPath.split("|").filter { it.isNotBlank() }
-                for (p in paths) {
-                    val safeUri = getSafeUriForPath(context, p)
-                    if (safeUri != null && !uris.contains(safeUri)) {
-                        uris.add(safeUri)
+        try {
+            var paths = if (!attachmentPath.isNullOrEmpty()) {
+                attachmentPath.split("|").filter { it.isNotBlank() }
+            } else emptyList()
+
+            // Thu thập và giải quyết toàn bộ file đính kèm (Word, GPX, JSON và toàn bộ ảnh .jpg, .png)
+            val fileList = paths.mapNotNull { p ->
+                val f = File(p)
+                if (f.exists() && f.isFile) f
+                else PhotoAttachmentScanner.resolvePhotoFile(context, p)
+            }.distinctBy { it.canonicalPath }
+
+            val totalBytes = fileList.sumOf { it.length() }
+            if (totalBytes > 10 * 1024 * 1024 && fileList.size > 1) {
+                val existingZip = fileList.find { it.name.lowercase().endsWith(".zip") }
+                if (existingZip != null) {
+                    val mainWord = fileList.find { it.name.lowercase().endsWith(".docx") || it.name.lowercase().endsWith(".doc") }
+                    paths = if (mainWord != null && mainWord != existingZip) {
+                        listOf(mainWord.absolutePath, existingZip.absolutePath)
+                    } else {
+                        listOf(existingZip.absolutePath)
                     }
+                } else {
+                    val cacheDir = File(context.cacheDir, "reports_zip").apply { if (!exists()) mkdirs() }
+                    val zipFile = File(cacheDir, "BaoCao_DinhKem_${System.currentTimeMillis()}.zip")
+                    val createdZip = com.baoverung.app.gis.ZipExporter.createZipFile(fileList, zipFile.absolutePath)
+                    if (createdZip != null && createdZip.exists()) {
+                        val mainWord = fileList.find { it.name.lowercase().endsWith(".docx") || it.name.lowercase().endsWith(".doc") }
+                        paths = if (mainWord != null) {
+                            listOf(mainWord.absolutePath, createdZip.absolutePath)
+                        } else {
+                            listOf(createdZip.absolutePath)
+                        }
+                    }
+                }
+            } else {
+                paths = fileList.map { it.absolutePath }
+            }
+
+            val uris = ArrayList<Uri>()
+            for (p in paths) {
+                val safeUri = getSafeUriForPath(context, p)
+                if (safeUri != null && !uris.contains(safeUri)) {
+                    uris.add(safeUri)
                 }
             }
 
-            val intent = Intent(if (uris.size > 1) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND).apply {
-                if (uris.size == 1) {
-                    val u = uris[0]
-                    type = try {
-                        context.contentResolver.getType(u) ?: "application/octet-stream"
-                    } catch (e: Throwable) {
-                        "application/octet-stream"
-                    }
-                    putExtra(Intent.EXTRA_STREAM, u)
-                } else if (uris.size > 1) {
-                    type = "multipart/mixed"
-                    putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            val action = if (uris.size > 1) Intent.ACTION_SEND_MULTIPLE else if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SENDTO
+            val intent = Intent(action).apply {
+                if (uris.isEmpty()) {
+                    data = Uri.parse("mailto:" + (if (recipient.isNotBlank()) recipient else ""))
                 } else {
-                    type = "message/rfc822"
+                    type = "message/rfc822" // Standard Email MIME type ensuring Gmail Compose populates Subject, Body, and Attachments
+                    if (uris.size == 1) {
+                        putExtra(Intent.EXTRA_STREAM, uris[0])
+                    } else {
+                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                    }
+                    val clip = ClipData.newUri(context.contentResolver, "BaoVeRung Report", uris[0])
+                    for (i in 1 until uris.size) {
+                        clip.addItem(ClipData.Item(uris[i]))
+                    }
+                    clipData = clip
                 }
 
-                putExtra(Intent.EXTRA_EMAIL, arrayOf(recipient))
+                if (recipient.isNotBlank()) {
+                    putExtra(Intent.EXTRA_EMAIL, arrayOf(recipient))
+                }
                 putExtra(Intent.EXTRA_SUBJECT, subject)
                 putExtra(Intent.EXTRA_TEXT, body)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                setPackage("com.google.android.gm") // Try to force Gmail first
             }
 
-            try {
-                context.startActivity(intent)
-                true
-            } catch (e: Throwable) {
-                Log.w(TAG, "Direct Gmail launch failed, fallback to chooser: ${e.message}")
-                if (forceGmailOnly) {
-                    try {
+            // Always dispatch on Main Looper to guarantee Activity launch & Toast safety
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                try {
+                    val pm = context.packageManager
+                    var launched = false
+                    val gmailPkg = "com.google.android.gm"
+
+                    val isGmailInstalled = try {
+                        pm.getPackageInfo(gmailPkg, 0) != null
+                    } catch (_: Throwable) {
+                        false
+                    }
+
+                    if (isGmailInstalled) {
+                        try {
+                            val directGmail = Intent(intent).apply {
+                                setPackage(gmailPkg)
+                            }
+                            for (u in uris) {
+                                try {
+                                    context.grantUriPermission(gmailPkg, u, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                } catch (_: Throwable) {}
+                            }
+                            context.startActivity(directGmail)
+                            launched = true
+                        } catch (e: Throwable) {
+                            Log.w(TAG, "Direct launch with com.google.android.gm failed: ${e.message}")
+                        }
+                    }
+
+                    if (!launched) {
                         val chooser = Intent.createChooser(intent.apply { setPackage(null) }, "Gửi báo cáo qua Gmail...").apply {
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
+                        try {
+                            val resolveList = pm.queryIntentActivities(chooser, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+                            for (info in resolveList) {
+                                val pkg = info.activityInfo.packageName
+                                for (u in uris) {
+                                    try {
+                                        context.grantUriPermission(pkg, u, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    } catch (_: Throwable) {}
+                                }
+                            }
+                        } catch (_: Throwable) {}
+
                         context.startActivity(chooser)
-                        true
-                    } catch (ex: Throwable) {
-                        Toast.makeText(context, "Vui lòng cài đặt ứng dụng Gmail để thực hiện báo cáo!", Toast.LENGTH_LONG).show()
-                        false
                     }
-                } else {
-                    try {
-                        val chooser = Intent.createChooser(intent.apply { setPackage(null) }, "Gửi báo cáo qua...").apply {
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                        context.startActivity(chooser)
-                        true
-                    } catch (ex: Throwable) {
-                        Log.e(TAG, "No email client found: ${ex.message}")
-                        Toast.makeText(context, "Không tìm thấy ứng dụng Email thích hợp trên thiết bị!", Toast.LENGTH_LONG).show()
-                        false
-                    }
+                } catch (e: Throwable) {
+                    Log.e(TAG, "Failed to start email intent: ${e.message}", e)
+                    Toast.makeText(context, "Không thể mở ứng dụng gửi Email: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                 }
             }
+            return true
         } catch (e: Throwable) {
-            Log.e(TAG, "Failed to send email: ${e.message}", e)
-            Toast.makeText(context, "Lỗi gửi báo cáo Email: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
-            false
+            Log.e(TAG, "sendEmail error: ${e.message}", e)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                Toast.makeText(context, "Lỗi gửi báo cáo Email: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+            }
+            return false
         }
     }
 
@@ -184,7 +248,7 @@ object EmailSenderHelper {
             }
 
             val intent = Intent(if (uris.size > 1) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND).apply {
-                type = "multipart/mixed"
+                type = "message/rfc822"
                 putExtra(Intent.EXTRA_EMAIL, arrayOf(recipient))
                 putExtra(Intent.EXTRA_SUBJECT, combinedSubject)
                 putExtra(Intent.EXTRA_TEXT, combinedBody.toString())

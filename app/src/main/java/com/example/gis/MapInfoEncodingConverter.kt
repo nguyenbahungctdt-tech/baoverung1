@@ -180,16 +180,68 @@ object MapInfoEncodingConverter {
     private val Int.size: Int get() = this
     private val String.size: Int get() = this.length
 
+    private fun hasVniCompoundPattern(text: String): Boolean {
+        for (token in VNI_COMPOUND_PRIORITY) {
+            if (token.length >= 2 && text.contains(token)) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun isValidMultiByteUtf8(bytes: ByteArray, len: Int): Boolean {
+        var i = 0
+        var hasMultiByte = false
+        while (i < len) {
+            val b = bytes[i].toInt() and 0xFF
+            if (b < 0x80) {
+                i++
+            } else if ((b and 0xE0) == 0xC0) {
+                if (b < 0xC2 || i + 1 >= len) return false
+                val b1 = bytes[i + 1].toInt() and 0xFF
+                if ((b1 and 0xC0) != 0x80) return false
+                hasMultiByte = true
+                i += 2
+            } else if ((b and 0xF0) == 0xE0) {
+                if (i + 2 >= len) return false
+                val b1 = bytes[i + 1].toInt() and 0xFF
+                val b2 = bytes[i + 2].toInt() and 0xFF
+                if ((b1 and 0xC0) != 0x80 || (b2 and 0xC0) != 0x80) return false
+                hasMultiByte = true
+                i += 3
+            } else if ((b and 0xF8) == 0xF0) {
+                if (i + 3 >= len) return false
+                val b1 = bytes[i + 1].toInt() and 0xFF
+                val b2 = bytes[i + 2].toInt() and 0xFF
+                val b3 = bytes[i + 3].toInt() and 0xFF
+                if ((b1 and 0xC0) != 0x80 || (b2 and 0xC0) != 0x80 || (b3 and 0xC0) != 0x80) return false
+                hasMultiByte = true
+                i += 4
+            } else {
+                return false
+            }
+        }
+        return hasMultiByte
+    }
+
     fun decodeBytes(bytes: ByteArray): String {
         if (bytes.isEmpty()) return ""
+        var effectiveLen = bytes.size
+        while (effectiveLen > 0 && (bytes[effectiveLen - 1] == 0.toByte() || bytes[effectiveLen - 1] == 0x20.toByte())) {
+            effectiveLen--
+        }
+        if (effectiveLen == 0) return ""
+
         try {
-            val utf8Candidate = String(bytes, Charsets.UTF_8).trim()
-            if (utf8Candidate.isNotEmpty() && isAlreadyUnicode(utf8Candidate)) {
-                return Normalizer.normalize(utf8Candidate, Normalizer.Form.NFC)
+            if (isValidMultiByteUtf8(bytes, effectiveLen)) {
+                val utf8Candidate = String(bytes, 0, effectiveLen, Charsets.UTF_8).trim()
+                if (utf8Candidate.isNotEmpty() && !utf8Candidate.contains('\uFFFD')) {
+                    return Normalizer.normalize(utf8Candidate, Normalizer.Form.NFC)
+                }
             }
         } catch (_: Throwable) {}
 
-        val cp1252Str = String(bytes, Charset.forName("windows-1252")).trim()
+        val cp1252Str = String(bytes, 0, effectiveLen, Charset.forName("windows-1252")).trim()
         return decode(cp1252Str)
     }
 
@@ -200,8 +252,8 @@ object MapInfoEncodingConverter {
             return Normalizer.normalize(cleanInput, Normalizer.Form.NFC)
         }
 
-        val vniResult = applyOrderedRules(cleanInput, orderedVniRules)
-        if (isAlreadyUnicode(vniResult)) {
+        if (hasVniCompoundPattern(cleanInput)) {
+            val vniResult = applyOrderedRules(cleanInput, orderedVniRules)
             return Normalizer.normalize(vniResult, Normalizer.Form.NFC)
         }
 

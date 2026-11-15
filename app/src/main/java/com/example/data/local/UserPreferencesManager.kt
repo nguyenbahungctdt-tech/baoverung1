@@ -327,6 +327,10 @@ class UserPreferencesManager(context: Context) {
         get() = prefs.getBoolean(KEY_SHOW_NATURAL_IMPACT_GLOBAL, true)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_NATURAL_IMPACT_GLOBAL, value).apply()
 
+    var showEditedDataGlobal: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_EDITED_DATA_GLOBAL, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHOW_EDITED_DATA_GLOBAL, value).apply()
+
     // --- CATEGORY SETTINGS ---
 
     // 1. Hình ảnh
@@ -668,6 +672,22 @@ class UserPreferencesManager(context: Context) {
         get() = prefs.getString(KEY_WM_SEPARATE_STAMP_POSITION, "TOP_LEFT") ?: "TOP_LEFT"
         set(value) = prefs.edit().putString(KEY_WM_SEPARATE_STAMP_POSITION, value).apply()
 
+    var watermarkShowLogo: Boolean
+        get() = prefs.getBoolean(KEY_WM_SHOW_LOGO, true)
+        set(value) = prefs.edit().putBoolean(KEY_WM_SHOW_LOGO, value).apply()
+
+    var watermarkLogoType: String
+        get() = prefs.getString(KEY_WM_LOGO_TYPE, "DEFAULT") ?: "DEFAULT"
+        set(value) = prefs.edit().putString(KEY_WM_LOGO_TYPE, value).apply()
+
+    var watermarkCustomLogoPath: String
+        get() = prefs.getString(KEY_WM_CUSTOM_LOGO_PATH, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_WM_CUSTOM_LOGO_PATH, value).apply()
+
+    var watermarkCustomLogoText: String
+        get() = prefs.getString(KEY_WM_CUSTOM_LOGO_TEXT, "Ứng dụng Bảo vệ rừng") ?: "Ứng dụng Bảo vệ rừng"
+        set(value) = prefs.edit().putString(KEY_WM_CUSTOM_LOGO_TEXT, value).apply()
+
     fun getWatermarkSettings(): com.baoverung.app.util.WatermarkHelper.WatermarkSettings {
         return com.baoverung.app.util.WatermarkHelper.WatermarkSettings(
             showInfo = watermarkShowInfo,
@@ -687,7 +707,11 @@ class UserPreferencesManager(context: Context) {
             imageQuality = imageQuality,
             maxDimension = imageResize,
             showSeparateStamp = watermarkShowSeparateStamp,
-            separateStampPosition = watermarkSeparateStampPosition
+            separateStampPosition = watermarkSeparateStampPosition,
+            showLogo = watermarkShowLogo,
+            logoType = watermarkLogoType,
+            customLogoPath = watermarkCustomLogoPath,
+            customLogoText = watermarkCustomLogoText
         )
     }
 
@@ -711,6 +735,10 @@ class UserPreferencesManager(context: Context) {
             .putInt(KEY_IMAGE_RESIZE, s.maxDimension)
             .putBoolean(KEY_WM_SHOW_SEPARATE_STAMP, s.showSeparateStamp)
             .putString(KEY_WM_SEPARATE_STAMP_POSITION, s.separateStampPosition)
+            .putBoolean(KEY_WM_SHOW_LOGO, s.showLogo)
+            .putString(KEY_WM_LOGO_TYPE, s.logoType)
+            .putString(KEY_WM_CUSTOM_LOGO_PATH, s.customLogoPath)
+            .putString(KEY_WM_CUSTOM_LOGO_TEXT, s.customLogoText)
             .apply()
     }
 
@@ -750,6 +778,10 @@ class UserPreferencesManager(context: Context) {
         private const val KEY_WM_LABEL_SIZE = "wm_label_size"
         private const val KEY_WM_SHOW_SEPARATE_STAMP = "wm_show_separate_stamp"
         private const val KEY_WM_SEPARATE_STAMP_POSITION = "wm_separate_stamp_position"
+        private const val KEY_WM_SHOW_LOGO = "wm_show_logo"
+        private const val KEY_WM_LOGO_TYPE = "wm_logo_type"
+        private const val KEY_WM_CUSTOM_LOGO_PATH = "wm_custom_logo_path"
+        private const val KEY_WM_CUSTOM_LOGO_TEXT = "wm_custom_logo_text"
 
         private const val KEY_IS_LOGGED_IN = "is_logged_in"
         private const val KEY_USER_EMAIL = "user_email"
@@ -813,6 +845,7 @@ class UserPreferencesManager(context: Context) {
         private const val KEY_SHOW_DAILY_JOURNALS_GLOBAL = "show_daily_journals_global"
         private const val KEY_SHOW_FLORA_FAUNA_GLOBAL = "show_flora_fauna_global"
         private const val KEY_SHOW_NATURAL_IMPACT_GLOBAL = "show_natural_impact_global"
+        private const val KEY_SHOW_EDITED_DATA_GLOBAL = "show_edited_data_global"
 
         private const val KEY_IMAGE_ICON_TYPE = "image_icon_type"
         private const val KEY_IMAGE_ICON_SIZE = "image_icon_size"

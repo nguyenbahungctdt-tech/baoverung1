@@ -27,7 +27,8 @@ object CadCoordinateResolver {
         val anchorX: Double = 0.0,
         val anchorY: Double = 0.0,
         val anchorLat: Double = 0.0,
-        val anchorLon: Double = 0.0
+        val anchorLon: Double = 0.0,
+        val datumShift: DatumShift? = null
     ) {
         override fun toString() = "Transform(kind=$kind, swap=$swap, scale=$scale, cm=$cm, zd=$zd)"
     }
@@ -42,7 +43,7 @@ object CadCoordinateResolver {
      * @param xs,ys mẫu tọa độ thô (tối đa vài chục nghìn điểm là đủ)
      * @param preferSwapForVn2000 true nếu muốn ưu tiên coi X là Northing khi mơ hồ
      */
-    fun resolve(xs: DoubleArray, ys: DoubleArray, cm: Double, zd: Int): Transform {
+    fun resolve(xs: DoubleArray, ys: DoubleArray, cm: Double, zd: Int, datumShift: DatumShift? = null): Transform {
         val safeCm = if (cm > 0.0) cm else 105.0
         val safeZd = if (zd > 0) zd else 6
         val n = minOf(xs.size, ys.size)
@@ -93,12 +94,12 @@ object CadCoordinateResolver {
             val my = sy[sy.size / 2]
             val e = (if (bestSwap) my else mx) * bestScale
             val nn = (if (bestSwap) mx else my) * bestScale
-            val (lat, lon) = CoordinateSystemConverter.vn2000ToWgs84(e, nn, safeCm, safeZd)
+            val (lat, lon) = CoordinateSystemConverter.vn2000ToWgs84(e, nn, safeCm, safeZd, datumShift)
             if (lat in 8.0..24.0 && lon in 100.0..115.0) {
-                return Transform(Kind.VN2000, bestSwap, bestScale, safeCm, safeZd)
+                return Transform(Kind.VN2000, bestSwap, bestScale, safeCm, safeZd, datumShift = datumShift)
             }
             if (lat in 5.0..26.0 && lon in 95.0..120.0) {
-                return Transform(Kind.VN2000, bestSwap, bestScale, safeCm, safeZd)
+                return Transform(Kind.VN2000, bestSwap, bestScale, safeCm, safeZd, datumShift = datumShift)
             }
         }
 
@@ -140,7 +141,7 @@ object CadCoordinateResolver {
             Kind.VN2000 -> {
                 val e = (if (t.swap) y else x) * t.scale
                 val n = (if (t.swap) x else y) * t.scale
-                val r = CoordinateSystemConverter.vn2000ToWgs84(e, n, t.cm, t.zd)
+                val r = CoordinateSystemConverter.vn2000ToWgs84(e, n, t.cm, t.zd, t.datumShift)
                 lat = r.first; lon = r.second
             }
             Kind.LOCAL -> {

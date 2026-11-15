@@ -1,0 +1,16 @@
+[
+    {
+        "ID": "HOANGSA",
+        "lat": 16.7595989,
+        "long": 111.464294,
+        "Ten_quan_dao": "Hoàng Sa",
+        "loai": "tieude"
+    },
+    {
+        "ID": "TRUONGSA",
+        "lat": 9.2651468,
+        "long": 113.876461,
+        "Ten_quan_dao": "Trường Sa",
+        "loai": "tieude"
+    }
+]

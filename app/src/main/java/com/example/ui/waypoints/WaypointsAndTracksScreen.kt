@@ -1,6 +1,13 @@
 package com.baoverung.app.ui.waypoints
 
+import java.io.File
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
+import android.content.Intent
+import android.widget.Toast
+
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,24 +43,109 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 @Composable
+fun EmptyDataTabGuide(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    guideText: String,
+    actionLabel: String? = "VỀ MÀN HÌNH BẢN ĐỒ",
+    onAction: (() -> Unit)? = null
+) {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+            ),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    modifier = Modifier.size(64.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(34.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Text(
+                    text = title,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Text(
+                    text = guideText,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    lineHeight = 18.sp
+                )
+                if (actionLabel != null && onAction != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    FilledTonalButton(
+                        onClick = onAction,
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(actionLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun CardStatusIcons(
     isSynced: Boolean,
     isVisible: Boolean,
     onToggleVisibility: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (isSynced) {
-            Icon(Icons.Default.CloudDone, "Synced", tint = Color(0xFF2E7D32), modifier = Modifier.size(16.dp))
-        } else {
-            Icon(Icons.Default.CloudQueue, "Pending", tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(16.dp))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Surface(
+            color = if (isSynced) Color(0xFF2E7D32).copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant,
+            shape = CircleShape
+        ) {
+            Icon(
+                imageVector = if (isSynced) Icons.Default.CloudDone else Icons.Default.CloudQueue,
+                contentDescription = if (isSynced) "Đã đồng bộ" else "Chờ đồng bộ",
+                tint = if (isSynced) Color(0xFF2E7D32) else Color.Gray,
+                modifier = Modifier.padding(4.dp).size(14.dp)
+            )
         }
-        Spacer(modifier = Modifier.width(4.dp))
-        IconButton(onClick = onToggleVisibility, modifier = Modifier.size(32.dp)) {
-            Icon(imageVector = if (isVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff, contentDescription = null, tint = if (isVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, modifier = Modifier.size(18.dp))
+        IconButton(onClick = onToggleVisibility, modifier = Modifier.size(30.dp)) {
+            Icon(
+                imageVector = if (isVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                contentDescription = "Ẩn/Hiện",
+                tint = if (isVisible) MaterialTheme.colorScheme.primary else Color.Gray,
+                modifier = Modifier.size(17.dp)
+            )
         }
-        IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
-            Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+        IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
+            Icon(
+                imageVector = Icons.Default.DeleteOutline,
+                contentDescription = "Xóa",
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(17.dp)
+            )
         }
     }
 }
@@ -68,46 +160,46 @@ fun CardActionButtons(
     onNavigate: (() -> Unit)? = null,
     onOpenMap: (() -> Unit)? = null
 ) {
-    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
-            Icon(Icons.Default.Edit, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+    Row(
+        horizontalArrangement = Arrangement.End,
+        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onEdit, modifier = Modifier.size(30.dp)) {
+            Icon(Icons.Default.Edit, contentDescription = "Sửa", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
         }
-        TextButton(onClick = onDetail, modifier = Modifier.height(32.dp)) { 
-            Text("CHI TIẾT", fontSize = 10.sp, fontWeight = FontWeight.Black) 
+        onReport.let {
+            IconButton(onClick = it, modifier = Modifier.size(30.dp)) {
+                Icon(Icons.Default.Email, contentDescription = "Báo cáo", tint = Color(0xFFC62828), modifier = Modifier.size(16.dp))
+            }
         }
-        Spacer(modifier = Modifier.width(4.dp))
-        
-        IconButton(onClick = onReport, modifier = Modifier.size(32.dp)) {
-            Icon(Icons.Default.Email, null, tint = Color(0xFFC62828), modifier = Modifier.size(18.dp))
-        }
-        
         onExportSpatial?.let {
-            IconButton(onClick = it, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Default.IosShare, contentDescription = "Xuất dữ liệu", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            IconButton(onClick = it, modifier = Modifier.size(30.dp)) {
+                Icon(Icons.Default.IosShare, contentDescription = "Xuất GIS", tint = Color(0xFF00897B), modifier = Modifier.size(16.dp))
             }
         }
-
         onWord?.let {
-            IconButton(onClick = it, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            IconButton(onClick = it, modifier = Modifier.size(30.dp)) {
+                Icon(Icons.Default.Description, contentDescription = "Xuất Word", tint = Color(0xFF1565C0), modifier = Modifier.size(16.dp))
             }
         }
-
+        TextButton(onClick = onDetail, modifier = Modifier.height(30.dp), contentPadding = PaddingValues(horizontal = 6.dp)) {
+            Text("CHI TIẾT", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
         onNavigate?.let {
             Spacer(modifier = Modifier.width(4.dp))
-            Button(onClick = it, modifier = Modifier.height(32.dp), shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                Icon(Icons.Default.Navigation, null, modifier = Modifier.size(14.dp))
+            FilledTonalButton(onClick = it, modifier = Modifier.height(30.dp), shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Icon(Icons.Default.Navigation, null, modifier = Modifier.size(13.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("DẪN ĐƯỜNG", fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("DẪN ĐƯỜNG", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
-
         onOpenMap?.let {
             Spacer(modifier = Modifier.width(4.dp))
-            Button(onClick = it, modifier = Modifier.height(32.dp), shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                Icon(Icons.Default.Map, null, modifier = Modifier.size(14.dp))
+            FilledTonalButton(onClick = it, modifier = Modifier.height(30.dp), shape = RoundedCornerShape(8.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Icon(Icons.Default.Map, null, modifier = Modifier.size(13.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("MỞ ĐƯỜNG", fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text("MỞ ĐƯỜNG", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
     }
@@ -142,37 +234,12 @@ fun DailyJournalCard(
                 CardStatusIcons(journal.isSynced, isVisible, {}, { onDelete(journal.id) })
             }
             Text(journal.content, maxLines = 3, fontSize = 12.sp, lineHeight = 18.sp, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            ColorPickerRow(selectedColor = journal.displayColorHex, onColorSelected = { onUpdateColor(journal.id, it) })
             CardActionButtons(
                 onEdit = { onEdit(journal.id) },
                 onDetail = { onDetail(journal) },
                 onReport = { onSendReport(journal) },
                 onWord = { onExportWord(journal) }
             )
-        }
-    }
-}
-
-@Composable
-fun ColorPickerRow(
-    selectedColor: String,
-    onColorSelected: (String) -> Unit
-) {
-    val colors = listOf("#FF1976D2", "#FFD32F2F", "#FF388E3C", "#FFFBC02D", "#FF7B1FA2", "#FFFF3D00")
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text("Định dạng:", fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterVertically))
-        colors.forEach { colorStr ->
-            val color = Color(android.graphics.Color.parseColor(colorStr))
-            Surface(
-                onClick = { onColorSelected(colorStr) },
-                shape = CircleShape,
-                color = color,
-                modifier = Modifier.size(24.dp),
-                border = if (selectedColor == colorStr) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null
-            ) {}
         }
     }
 }
@@ -223,7 +290,6 @@ fun WaypointCard(
                     val (vx, vy) = CoordinateSystemConverter.fromWgs84(wp.latitude, wp.longitude, sysObj)
                     Text("x=${String.format("%.0f", vx)}, y=${String.format("%.0f", vy)} ($systemName)", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
-                ColorPickerRow(selectedColor = wp.displayColorHex, onColorSelected = { onUpdateColor(wp.id, it) })
                 CardActionButtons(
                     onEdit = { onRename(wp.id, wp.title) },
                     onDetail = { onDetail(wp) },
@@ -273,7 +339,6 @@ fun TrackLogCard(
                 }
                 Text("Bắt đầu: ${dateFormat.format(Date(trk.startTimeUtc))}", fontSize = 11.sp, color = Color.Gray)
             }
-            ColorPickerRow(selectedColor = trk.displayColorHex, onColorSelected = { onUpdateColor(trk.id, it) })
             CardActionButtons(
                 onEdit = { onRename(trk.id, trk.title) },
                 onDetail = { onDetail(trk) },
@@ -328,8 +393,6 @@ fun PatrolLogCard(
                 Text("Cán bộ: ${pt.leaderName}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text("Vị trí: ${pt.violationLocation}", fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 
-                ColorPickerRow(selectedColor = pt.displayColorHex, onColorSelected = { onUpdateColor(pt.id, it) })
-                
                 CardActionButtons(
                     onEdit = { onEdit(pt.id) },
                     onDetail = { onDetail(pt) },
@@ -375,7 +438,6 @@ fun PolygonCard(
                 CardStatusIcons(poly.isSynced, isVisible, { onToggleVisibility(poly.id) }, { onDelete(poly.id) })
             }
             Text("Diện tích: ${GisAreaCalculator.formatArea(poly.areaSquareMeters)}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-            ColorPickerRow(selectedColor = poly.displayColorHex, onColorSelected = { onUpdateColor(poly.id, it) })
             CardActionButtons(
                 onEdit = { onRename(poly.id, poly.title) },
                 onDetail = { onDetail(poly) },
@@ -421,13 +483,12 @@ fun NaturalImpactLogCard(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                     Column(modifier = Modifier.weight(1f)) {
                         val cause = if(log.cause=="Khác") log.otherCause else log.cause
-                        Text("Tác động: $cause", fontWeight = FontWeight.Black, fontSize = 15.sp, color = Color(0xFFF57F17), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text("TN ${log.id}: $cause", fontWeight = FontWeight.Black, fontSize = 15.sp, color = Color(0xFFF57F17), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         if (!isGloballyVisible) Text("ĐANG ẨN TOÀN CỤC", color = Color.Red, fontSize = 9.sp, fontWeight = FontWeight.Black)
                     }
                     CardStatusIcons(log.isSynced, isVisible, { onToggleVisibility(log.id) }, { onDelete(log.id) })
                 }
                 Text("Diện tích: ${log.affectedArea}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ColorPickerRow(selectedColor = log.displayColorHex, onColorSelected = { onUpdateColor(log.id, it) })
                 CardActionButtons(
                     onEdit = { onEdit(log.id) },
                     onDetail = { onDetail(log) },
@@ -472,13 +533,12 @@ fun FloraFaunaLogCard(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Động thực vật: ${log.appearanceDescription}", fontWeight = FontWeight.Black, fontSize = 15.sp, color = Color(0xFF2E7D32), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text("ĐTV ${log.id}: ${log.appearanceDescription}", fontWeight = FontWeight.Black, fontSize = 15.sp, color = Color(0xFF2E7D32), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         if (!isGloballyVisible) Text("ĐANG ẨN TOÀN CỤC", color = Color.Red, fontSize = 9.sp, fontWeight = FontWeight.Black)
                     }
                     CardStatusIcons(log.isSynced, isVisible, { onToggleVisibility(log.id) }, { onDelete(log.id) })
                 }
                 Text("Số lượng: ${log.count}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                ColorPickerRow(selectedColor = log.displayColorHex, onColorSelected = { onUpdateColor(log.id, it) })
                 CardActionButtons(
                     onEdit = { onEdit(log.id) },
                     onDetail = { onDetail(log) },
@@ -620,6 +680,7 @@ fun WaypointsAndTracksScreen(
     showDailyJournalsGlobal: Boolean = true,
     showFloraFaunaGlobal: Boolean = true,
     showNaturalImpactGlobal: Boolean = true,
+    showEditedDataGlobal: Boolean = true,
     onToggleWaypointVisibility: (Long) -> Unit = {},
     onToggleTrackLogVisibility: (Long) -> Unit = {},
     onTogglePatrolLogVisibility: (Long) -> Unit = {},
@@ -668,19 +729,41 @@ fun WaypointsAndTracksScreen(
     onExportPatrolLogWord: (PatrolLogEntity) -> Unit = {},
     onExportFloraFaunaWord: (com.baoverung.app.data.local.entity.FloraFaunaLogEntity) -> Unit = {},
     onExportNaturalImpactWord: (com.baoverung.app.data.local.entity.NaturalImpactLogEntity) -> Unit = {},
+    onOpenSurveySettings: () -> Unit = {},
     onBack: () -> Unit,
     activeCoordSystemId: String = "VN2000",
     vn2000CentralMeridian: Double = 107.75,
-    vn2000ZoneDegrees: Int = 3
+    vn2000ZoneDegrees: Int = 3,
+    exportDirectory: File? = null
 ) {
     val activeSystemObj = remember(activeCoordSystemId, vn2000CentralMeridian, vn2000ZoneDegrees) {
         CoordinateSystemConverter.getActiveSystem(activeCoordSystemId, vn2000CentralMeridian, vn2000ZoneDegrees)
     }
     val activeSystemName = activeSystemObj.name
 
-    var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("THEO NGÀY", "HÌNH ẢNH", "ĐIỂM", "TRACKLOG", "ĐƯỜNG (VỆT)", "VÙNG", "SỰ VỤ", "ĐỘNG THỰC VẬT", "TÁC ĐỘNG TN", "HẰNG NGÀY")
+    val context = LocalContext.current
+    val effectiveExportDirectory = remember(exportDirectory) {
+        exportDirectory ?: run {
+            val publicDir = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS), "BaoVeRung")
+            if (publicDir.exists() || publicDir.mkdirs()) publicDir else File(context.getExternalFilesDir(null), "exports").apply { mkdirs() }
+        }
+    }
 
+    var selectedTab by remember { mutableIntStateOf(0) }
+    val tabs = listOf(
+        "THEO NGÀY" to Icons.Default.CalendarToday,
+        "HÌNH ẢNH" to Icons.Default.PhotoCamera,
+        "ĐIỂM" to Icons.Default.LocationOn,
+        "TRACKLOG" to Icons.Default.DirectionsWalk,
+        "ĐƯỜNG (VỆT)" to Icons.Default.Route,
+        "VÙNG" to Icons.Default.Category,
+        "SỰ VỤ" to Icons.Default.WarningAmber,
+        "ĐỘNG THỰC VẬT" to Icons.Default.Pets,
+        "TÁC ĐỘNG TN" to Icons.Default.Thunderstorm,
+        "HẰNG NGÀY" to Icons.Default.EventNote,
+        "TRÍCH LỤC" to Icons.Default.PictureAsPdf,
+        "ĐÃ SỬA" to Icons.Default.DesignServices
+    )
     var selectedTrackForDetail by remember { mutableStateOf<TrackLogEntity?>(null) }
     var selectedWaypointForDetail by remember { mutableStateOf<WaypointEntity?>(null) }
     var selectedPatrolForDetail by remember { mutableStateOf<PatrolLogEntity?>(null) }
@@ -696,25 +779,80 @@ fun WaypointsAndTracksScreen(
     val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()) }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("QUẢN LÝ DỮ LIỆU THỰC ĐỊA", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Quay lại")
+            Surface(
+                color = Color(0xFF0F172A),
+                shadowElevation = 4.dp
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Quay lại", tint = Color.White)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("QUẢN LÝ DỮ LIỆU THỰC ĐỊA", fontWeight = FontWeight.Black, fontSize = 15.sp, color = Color.White)
+                            val totalCount = waypoints.size + trackLogs.size + polygons.size + patrolLogs.size + floraFaunaLogs.size + naturalImpactLogs.size
+                            Text("$totalCount đối tượng đã lưu • Chạm để xem hoặc bật/tắt", fontSize = 10.5.sp, color = Color(0xFF94A3B8))
+                        }
+                        IconButton(onClick = onOpenSurveySettings) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "Cài đặt dữ liệu khảo sát",
+                                tint = Color(0xFF34D399)
+                            )
+                        }
+                    }
+
+                    androidx.compose.foundation.lazy.LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(tabs.size) { index ->
+                            val (title, icon) = tabs[index]
+                            val isSelected = selectedTab == index
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isSelected) Color(0xFF10B981) else Color(0xFF1E293B),
+                                border = if (isSelected) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF334155)),
+                                modifier = Modifier.clickable { selectedTab = index }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        icon,
+                                        contentDescription = title,
+                                        tint = if (isSelected) Color.White else Color(0xFF94A3B8),
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        title,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
+                                        color = if (isSelected) Color.White else Color(0xFFCBD5E1)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
-            )
+            }
         }
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            ScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 16.dp, divider = {}) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(selected = selectedTab == index, onClick = { selectedTab = index }, text = { Text(title, fontSize = 10.sp, fontWeight = FontWeight.Bold) })
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-
+            Spacer(modifier = Modifier.height(6.dp))
+            
             when (selectedTab) {
                 0 -> { // THEO NGÀY
                     val allItemsByDate = remember(waypoints, trackLogs, patrolLogs, polygons, floraFaunaLogs, naturalImpactLogs) {
@@ -729,7 +867,12 @@ fun WaypointsAndTracksScreen(
                         map.entries.sortedByDescending { it.key }.toList()
                     }
                     if (allItemsByDate.isEmpty()) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Chưa có dữ liệu", fontSize = 13.sp) }
+                        EmptyDataTabGuide(
+                            icon = Icons.Default.CalendarToday,
+                            title = "CHƯA CÓ DỮ LIỆU THỰC ĐỊA THEO NGÀY",
+                            guideText = "Để thu thập dữ liệu theo ngày:\n1. Tại màn hình Bản đồ, sử dụng các công cụ Chụp ảnh, Lưu điểm (+), Ghi Tracklog, Đo vẽ Đường/Vùng hoặc Lập biên bản tuần tra.\n2. Hệ thống sẽ tự động phân loại toàn bộ dữ liệu theo từng ngày tại đây để bạn xem lại và gửi Báo cáo tổng hợp ngày.",
+                            onAction = onBack
+                        )
                     } else {
                         LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             allItemsByDate.forEach { (date, items) ->
@@ -761,51 +904,241 @@ fun WaypointsAndTracksScreen(
                 }
                 1 -> { // HÌNH ẢNH
                     val photoWaypoints = waypoints.filter { !it.photoPath.isNullOrEmpty() }.sortedByDescending { it.timestampUtc }
-                    LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(photoWaypoints) { wp -> WaypointCard(wp, !hiddenWaypointIds.contains(wp.id), showImagesGlobal, activeSystemName, onToggleWaypointVisibility, onDeleteWaypoint, onNavigateToPoint, { selectedWaypointForDetail = it }, onSendWaypointReport, { exportSpatialTarget = it }, onUpdateWaypointColor, { id, title -> renameItem = id to title; renameType = "WAYPOINT" }, onBack) }
+                    if (photoWaypoints.isEmpty()) {
+                        EmptyDataTabGuide(
+                            icon = Icons.Default.PhotoCamera,
+                            title = "CHƯA CÓ HÌNH ẢNH HIỆN TRƯỜNG NÀO",
+                            guideText = "Để chụp ảnh hiện trường gắn tọa độ:\n1. Mở màn hình Bản đồ.\n2. Nhấn nút Camera (Chụp ảnh) ở góc dưới bên phải màn hình.\n3. Ảnh chụp sẽ tự động đóng dấu tọa độ VN-2000, độ cao, góc hướng nhìn và lưu vào mục này.",
+                            onAction = onBack
+                        )
+                    } else {
+                        LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(photoWaypoints) { wp -> WaypointCard(wp, !hiddenWaypointIds.contains(wp.id), showImagesGlobal, activeSystemName, onToggleWaypointVisibility, onDeleteWaypoint, onNavigateToPoint, { selectedWaypointForDetail = it }, onSendWaypointReport, { exportSpatialTarget = it }, onUpdateWaypointColor, { id, title -> renameItem = id to title; renameType = "WAYPOINT" }, onBack) }
+                        }
                     }
                 }
                 2 -> { // ĐIỂM
                     val simplePoints = waypoints.filter { it.photoPath.isNullOrEmpty() }
-                    LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(simplePoints) { wp -> WaypointCard(wp, !hiddenWaypointIds.contains(wp.id), showPointsGlobal, activeSystemName, onToggleWaypointVisibility, onDeleteWaypoint, onNavigateToPoint, { selectedWaypointForDetail = it }, onSendWaypointReport, { exportSpatialTarget = it }, onUpdateWaypointColor, { id, title -> renameItem = id to title; renameType = "WAYPOINT" }, onBack) }
+                    if (simplePoints.isEmpty()) {
+                        EmptyDataTabGuide(
+                            icon = Icons.Default.LocationOn,
+                            title = "CHƯA CÓ ĐIỂM KHẢO SÁT NÀO",
+                            guideText = "Để tạo điểm tọa độ khảo sát:\n1. Mở màn hình Bản đồ và di chuyển tâm bản đồ hoặc định vị GPS tới vị trí cần lấy mốc.\n2. Nhấn công cụ dấu (+) ở góc dưới bên phải và chọn Lưu Điểm.\n3. Điểm đã lưu có thể dùng để dẫn đường, xuất tọa độ GIS hoặc gửi báo cáo.",
+                            onAction = onBack
+                        )
+                    } else {
+                        LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(simplePoints) { wp -> WaypointCard(wp, !hiddenWaypointIds.contains(wp.id), showPointsGlobal, activeSystemName, onToggleWaypointVisibility, onDeleteWaypoint, onNavigateToPoint, { selectedWaypointForDetail = it }, onSendWaypointReport, { exportSpatialTarget = it }, onUpdateWaypointColor, { id, title -> renameItem = id to title; renameType = "WAYPOINT" }, onBack) }
+                        }
                     }
                 }
                 3 -> { // TRACKLOG
                     val gpxTracks = trackLogs.filter { it.category == "GPX" }.sortedByDescending { it.startTimeUtc }
-                    LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(gpxTracks) { trk -> TrackLogCard(trk, !hiddenTrackLogIds.contains(trk.id), showTracklogsGlobal, onToggleTrackLogVisibility, onDeleteTrackLog, onPreviewTrackLog, { selectedTrackForDetail = it }, onSendTrackLogReport, { exportSpatialTarget = it }, onUpdateTrackLogColor, { id, title -> renameItem = id to title; renameType = "TRACK" }, onBack) }
+                    if (gpxTracks.isEmpty()) {
+                        EmptyDataTabGuide(
+                            icon = Icons.Default.DirectionsWalk,
+                            title = "CHƯA CÓ TUYẾN TRACKLOG TUẦN TRA NÀO",
+                            guideText = "Để ghi nhận lộ trình tuần tra tự động (Tracklog):\n1. Mở màn hình Bản đồ và bật định vị GPS.\n2. Nhấn công cụ dấu (+) -> chọn Ghi Tracklog (hoặc biểu tượng bước chân) để bắt đầu ghi vệt di chuyển thực địa.\n3. Khi kết thúc tuần tra, nhấn Dừng & Lưu để quản lý và xuất file GPX/KML/SHP tại đây.",
+                            onAction = onBack
+                        )
+                    } else {
+                        LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(gpxTracks) { trk -> TrackLogCard(trk, !hiddenTrackLogIds.contains(trk.id), showTracklogsGlobal, onToggleTrackLogVisibility, onDeleteTrackLog, onPreviewTrackLog, { selectedTrackForDetail = it }, onSendTrackLogReport, { exportSpatialTarget = it }, onUpdateTrackLogColor, { id, title -> renameItem = id to title; renameType = "TRACK" }, onBack) }
+                        }
                     }
                 }
-                4 -> { // ĐƯỜNG (VỆT)
-                    val lineTracks = trackLogs.filter { it.category == "LINE" }.sortedByDescending { it.startTimeUtc }
-                    LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(lineTracks) { trk -> TrackLogCard(trk, !hiddenTrackLogIds.contains(trk.id), showLinesGlobal, onToggleTrackLogVisibility, onDeleteTrackLog, onPreviewTrackLog, { selectedTrackForDetail = it }, onSendTrackLogReport, { exportSpatialTarget = it }, onUpdateTrackLogColor, { id, title -> renameItem = id to title; renameType = "TRACK" }, onBack) }
+                4 -> { // ĐƯỜNG (VỆT) - Không hiển thị file GIS đã sửa (chỉ lưu ở tab ĐÃ SỬA)
+                    val lineTracks = trackLogs.filter {
+                        it.category == "LINE" &&
+                            !it.title.startsWith("Gis ", ignoreCase = true) &&
+                            !it.title.startsWith("GIS_")
+                    }.sortedByDescending { it.startTimeUtc }
+                    if (lineTracks.isEmpty()) {
+                        EmptyDataTabGuide(
+                            icon = Icons.Default.Route,
+                            title = "CHƯA CÓ TUYẾN ĐƯỜNG ĐO VẼ NÀO",
+                            guideText = "Để đo khoảng cách và tạo tuyến đường trên bản đồ:\n1. Mở màn hình Bản đồ -> nhấn công cụ dấu (+) ở góc dưới bên phải.\n2. Chọn công cụ Đo khoảng cách / Vẽ đường và chạm các điểm đỉnh trên bản đồ.\n3. Nhấn nút Lưu trên bảng thông số đo để lưu tuyến đường vào danh sách này.",
+                            onAction = onBack
+                        )
+                    } else {
+                        LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(lineTracks) { trk -> TrackLogCard(trk, !hiddenTrackLogIds.contains(trk.id), showLinesGlobal, onToggleTrackLogVisibility, onDeleteTrackLog, onPreviewTrackLog, { selectedTrackForDetail = it }, onSendTrackLogReport, { exportSpatialTarget = it }, onUpdateTrackLogColor, { id, title -> renameItem = id to title; renameType = "TRACK" }, onBack) }
+                        }
                     }
                 }
-                5 -> { // VÙNG
-                    LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(polygons.sortedByDescending { it.timestampUtc }) { poly -> PolygonCard(poly, !hiddenPolygonIds.contains(poly.id), showPolygonsGlobal, onTogglePolygonVisibility, onDeletePolygon, onNavigateToPoint, { selectedPolygonForDetail = it }, onSendPolygonReport, { exportSpatialTarget = it }, onUpdatePolygonColor, { id, title -> renameItem = id to title; renameType = "POLYGON" }, onBack) }
+                5 -> { // VÙNG - Không hiển thị file GIS đã sửa (chỉ lưu ở tab ĐÃ SỬA)
+                    val sortedPolygons = polygons.filter {
+                        !it.title.startsWith("Gis ", ignoreCase = true) &&
+                            !it.title.startsWith("GIS_") &&
+                            !it.description.contains("Dữ liệu GIS đã sửa", ignoreCase = true) &&
+                            !it.description.contains("Dữ liệu sửa từ GIS", ignoreCase = true)
+                    }.sortedByDescending { it.timestampUtc }
+                    if (sortedPolygons.isEmpty()) {
+                        EmptyDataTabGuide(
+                            icon = Icons.Default.Category,
+                            title = "CHƯA CÓ VÙNG DIỆN TÍCH NÀO",
+                            guideText = "Để đo khoanh vẽ lô rừng / vùng diện tích:\n1. Mở màn hình Bản đồ -> nhấn công cụ dấu (+) ở góc dưới bên phải.\n2. Chọn Đo diện tích (chấm điểm trên bản đồ) hoặc Đo diện tích GPX (đi thực địa quanh lô).\n3. Nhấn nút Lưu trên khung kết quả đo để lưu vùng diện tích (ha, m²) kèm thông tin Tiểu khu / Khoảnh / Lô.",
+                            onAction = onBack
+                        )
+                    } else {
+                        LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(sortedPolygons) { poly -> PolygonCard(poly, !hiddenPolygonIds.contains(poly.id), showPolygonsGlobal, onTogglePolygonVisibility, onDeletePolygon, onNavigateToPoint, { selectedPolygonForDetail = it }, onSendPolygonReport, { exportSpatialTarget = it }, onUpdatePolygonColor, { id, title -> renameItem = id to title; renameType = "POLYGON" }, onBack) }
+                        }
                     }
                 }
                 6 -> { // SỰ VỤ
-                    LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(patrolLogs.sortedByDescending { it.discoveryTimeUtc }) { pt -> PatrolLogCard(pt, !hiddenPatrolLogIds.contains(pt.id), showIncidentsGlobal, onTogglePatrolLogVisibility, onDeletePatrolLog, onEditPatrolLog, onSendEmailPatrolLog, onExportPatrolLogWord, { selectedPatrolForDetail = it }, onUpdatePatrolLogColor, { id, title -> renameItem = id to title; renameType = "PATROL" }) }
+                    val sortedPatrols = patrolLogs.sortedByDescending { it.discoveryTimeUtc }
+                    if (sortedPatrols.isEmpty()) {
+                        EmptyDataTabGuide(
+                            icon = Icons.Default.WarningAmber,
+                            title = "CHƯA CÓ NHẬT KÝ SỰ VỤ / VI PHẠM NÀO",
+                            guideText = "Để lập biên bản ghi nhận sự vụ kiểm tra rừng:\n1. Tại màn hình Bản đồ, nhấn nút Sự vụ (hoặc mở từ cụm công cụ góc dưới bên phải).\n2. Điền thông tin loại vi phạm, địa điểm, người vi phạm, tang vật và đính kèm ảnh hiện trường.\n3. Nhấn Lưu để quản lý, xuất biểu mẫu Word hoặc gửi báo cáo nhanh qua Email.",
+                            onAction = onBack
+                        )
+                    } else {
+                        LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(sortedPatrols) { pt -> PatrolLogCard(pt, !hiddenPatrolLogIds.contains(pt.id), showIncidentsGlobal, onTogglePatrolLogVisibility, onDeletePatrolLog, onEditPatrolLog, onSendEmailPatrolLog, onExportPatrolLogWord, { selectedPatrolForDetail = it }, onUpdatePatrolLogColor, { id, title -> renameItem = id to title; renameType = "PATROL" }) }
+                        }
                     }
                 }
                 7 -> { // ĐỘNG THỰC VẬT
-                    LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(floraFaunaLogs.sortedByDescending { it.timestampUtc }) { log -> FloraFaunaLogCard(log, !hiddenFloraFaunaIds.contains(log.id), showFloraFaunaGlobal, onToggleFloraFaunaVisibility, onDeleteFloraFaunaLog, onEditFloraFaunaLog, onSendFloraFaunaReport, onExportFloraFaunaWord, { selectedFloraFaunaForDetail = it }, onUpdateFloraFaunaColor) }
+                    val sortedFloraFauna = floraFaunaLogs.sortedByDescending { it.timestampUtc }
+                    if (sortedFloraFauna.isEmpty()) {
+                        EmptyDataTabGuide(
+                            icon = Icons.Default.Pets,
+                            title = "CHƯA CÓ PHIẾU ĐIỀU TRA ĐỘNG THỰC VẬT",
+                            guideText = "Để ghi nhận loài động vật, thực vật rừng ngoài thực địa:\n1. Tại màn hình Bản đồ, nhấn công cụ ĐTV (Động thực vật) ở góc dưới bên phải.\n2. Nhập mô tả đặc điểm nhận dạng, số lượng cá thể, dạng sinh cảnh và chụp ảnh mẫu vật.\n3. Nhấn Lưu để tổng hợp dữ liệu đa dạng sinh học và xuất phiếu báo cáo Word.",
+                            onAction = onBack
+                        )
+                    } else {
+                        LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(sortedFloraFauna) { log -> FloraFaunaLogCard(log, !hiddenFloraFaunaIds.contains(log.id), showFloraFaunaGlobal, onToggleFloraFaunaVisibility, onDeleteFloraFaunaLog, onEditFloraFaunaLog, onSendFloraFaunaReport, onExportFloraFaunaWord, { selectedFloraFaunaForDetail = it }, onUpdateFloraFaunaColor) }
+                        }
                     }
                 }
                 8 -> { // TÁC ĐỘNG TN
-                    LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(naturalImpactLogs.sortedByDescending { it.timestampUtc }) { log -> NaturalImpactLogCard(log, !hiddenNaturalImpactIds.contains(log.id), showNaturalImpactGlobal, onToggleNaturalImpactVisibility, onDeleteNaturalImpactLog, onEditNaturalImpactLog, onSendNaturalImpactReport, onExportNaturalImpactWord, { selectedNaturalImpactForDetail = it }, onUpdateNaturalImpactColor) }
+                    val sortedNaturalImpacts = naturalImpactLogs.sortedByDescending { it.timestampUtc }
+                    if (sortedNaturalImpacts.isEmpty()) {
+                        EmptyDataTabGuide(
+                            icon = Icons.Default.Thunderstorm,
+                            title = "CHƯA CÓ GHI NHẬN TÁC ĐỘNG TỰ NHIÊN",
+                            guideText = "Để ghi nhận thiệt hại rừng do thiên tai, sạt lở, cháy rừng hoặc sâu bệnh:\n1. Tại màn hình Bản đồ, nhấn công cụ Tác động TN ở góc dưới bên phải.\n2. Chọn nguyên nhân tác động, nhập diện tích ảnh hưởng, hiện trạng trước/sau và chụp ảnh hiện trường.\n3. Nhấn Lưu để lưu trữ vị trí trên bản đồ và xuất báo cáo Word/Email.",
+                            onAction = onBack
+                        )
+                    } else {
+                        LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(sortedNaturalImpacts) { log -> NaturalImpactLogCard(log, !hiddenNaturalImpactIds.contains(log.id), showNaturalImpactGlobal, onToggleNaturalImpactVisibility, onDeleteNaturalImpactLog, onEditNaturalImpactLog, onSendNaturalImpactReport, onExportNaturalImpactWord, { selectedNaturalImpactForDetail = it }, onUpdateNaturalImpactColor) }
+                        }
                     }
                 }
                 9 -> { // HẰNG NGÀY
-                    LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(dailyJournals.sortedByDescending { it.timestampUtc }) { journal -> DailyJournalCard(journal, true, showDailyJournalsGlobal, onDeleteDailyJournal, onEditDailyJournal, onExportDailyJournalWord, { selectedJournalForDetail = it }, onSendDailyJournalReport, onUpdateDailyJournalColor) }
+                    val sortedJournals = dailyJournals.sortedByDescending { it.timestampUtc }
+                    if (sortedJournals.isEmpty()) {
+                        EmptyDataTabGuide(
+                            icon = Icons.Default.EventNote,
+                            title = "CHƯA CÓ SỔ NHẬT KÝ HẰNG NGÀY",
+                            guideText = "Để ghi chép nhật ký công tác bảo vệ rừng hằng ngày:\n1. Tại màn hình Bản đồ, nhấn công cụ Nhật ký ở góc dưới bên phải.\n2. Nhập nội dung công việc trong ngày, kết quả tuần tra và ghi chú cần thiết.\n3. Nhấn Lưu để quản lý sổ nhật ký theo ngày, xuất file Word hoặc gửi báo cáo.",
+                            onAction = onBack
+                        )
+                    } else {
+                        LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(sortedJournals) { journal -> DailyJournalCard(journal, true, showDailyJournalsGlobal, onDeleteDailyJournal, onEditDailyJournal, onExportDailyJournalWord, { selectedJournalForDetail = it }, onSendDailyJournalReport, onUpdateDailyJournalColor) }
+                        }
+                    }
+                }
+                10 -> { // TRÍCH LỤC
+                    MapExtractsListTab(
+                        exportDirectory = effectiveExportDirectory,
+                        onNavigateBack = onBack
+                    )
+                }
+                11 -> { // ĐÃ SỬA (QUẢN LÝ DỮ LIỆU ĐÃ CHỈNH SỬA)
+                    val editedPolygons = polygons.filter {
+                        it.title.contains("Đã sửa", ignoreCase = true) ||
+                            it.title.startsWith("GIS_") ||
+                            it.description.contains("Đã sửa", ignoreCase = true) ||
+                            it.description.contains("Dữ liệu sửa từ GIS", ignoreCase = true)
+                    }
+                                    val editedTracks = trackLogs.filter {
+                                        it.title.contains("Đã sửa", ignoreCase = true) ||
+                                            it.title.startsWith("GIS_") ||
+                                            it.category == "EDITED_LINE" ||
+                                            it.category == "EDITED_GIS_LINE"
+                                    }
+                    val combinedList: List<Any> = remember(editedPolygons, editedTracks) {
+                        (editedPolygons + editedTracks).sortedByDescending {
+                            when (it) {
+                                is PolygonEntity -> it.timestampUtc
+                                is TrackLogEntity -> it.startTimeUtc
+                                else -> 0L
+                            }
+                        }
+                    }
+
+                    if (combinedList.isEmpty()) {
+                        EmptyDataTabGuide(
+                            icon = Icons.Default.DesignServices,
+                            title = "CHƯA CÓ ĐỐI TƯỢNG ĐÃ CHỈNH SỬA",
+                            guideText = "Để chỉnh sửa hình học đối tượng:\n1. Trên màn hình Bản đồ, chạm vào Tuyến đường, Đa giác hoặc đối tượng GIS.\n2. Chọn nút Sửa đỉnh (Chỉnh sửa hình học), kéo dịch chuyển/thêm/xóa các đỉnh và nhấn Lưu.\n3. Đối tượng sau khi sửa từ GIS sẽ tự động được ẩn trên bản đồ và hiển thị tại đây để bạn bật/tắt (👁️).",
+                            onAction = onBack
+                        )
+                    } else {
+                        LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            "Đối tượng sửa từ GIS mặc định ẩn trên bản đồ. Nhấn vào biểu tượng 👁️ trên thẻ để hiển thị.",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+
+                            items(combinedList) { item ->
+                                when (item) {
+                                    is PolygonEntity -> PolygonCard(
+                                        poly = item,
+                                        isVisible = !hiddenPolygonIds.contains(item.id),
+                                        isGloballyVisible = showPolygonsGlobal,
+                                        onToggleVisibility = onTogglePolygonVisibility,
+                                        onDelete = onDeletePolygon,
+                                        onNavigate = onNavigateToPoint,
+                                        onDetail = { selectedPolygonForDetail = it },
+                                        onSendReport = onSendPolygonReport,
+                                        onExportSpatial = { exportSpatialTarget = it },
+                                        onUpdateColor = onUpdatePolygonColor,
+                                        onRename = { id, title -> renameItem = id to title; renameType = "POLYGON" },
+                                        onBack = onBack
+                                    )
+                                    is TrackLogEntity -> TrackLogCard(
+                                        trk = item,
+                                        isVisible = !hiddenTrackLogIds.contains(item.id),
+                                        isGloballyVisible = if (item.category == "GPX") showTracklogsGlobal else showLinesGlobal,
+                                        onToggleVisibility = onToggleTrackLogVisibility,
+                                        onDelete = onDeleteTrackLog,
+                                        onPreview = onPreviewTrackLog,
+                                        onDetail = { selectedTrackForDetail = it },
+                                        onSendTrackLogReport = onSendTrackLogReport,
+                                        onExportSpatial = { exportSpatialTarget = it },
+                                        onUpdateColor = onUpdateTrackLogColor,
+                                        onRename = { id, title -> renameItem = id to title; renameType = "TRACK" },
+                                        onBack = onBack
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -978,5 +1311,279 @@ fun WaypointsAndTracksScreen(
                 renameItem = null
             }, onDismiss = { renameItem = null })
         }
+    }
+}
+
+
+@Composable
+fun MapExtractsListTab(
+    exportDirectory: File,
+    onNavigateBack: () -> Unit = {}
+) {
+    val context = LocalContext.current
+    var refreshKey by remember { mutableIntStateOf(0) }
+    var fileToDelete by remember { mutableStateOf<File?>(null) }
+    var fileDetailTarget by remember { mutableStateOf<File?>(null) }
+
+    val pdfFiles = remember(exportDirectory, refreshKey) {
+        try {
+            if (exportDirectory.exists()) {
+                exportDirectory.listFiles { file ->
+                    file.isFile && file.name.endsWith(".pdf", ignoreCase = true)
+                }?.sortedByDescending { it.lastModified() } ?: emptyList()
+            } else {
+                emptyList()
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()) }
+
+    if (pdfFiles.isEmpty()) {
+        EmptyDataTabGuide(
+            icon = Icons.Default.PictureAsPdf,
+            title = "CHƯA CÓ FILE TRÍCH LỤC SƠ ĐỒ NÀO",
+            guideText = "Để trích lục sơ đồ PDF hiện trường:\n1. Mở màn hình Bản đồ.\n2. Chạm vào đối tượng cần trích lục (lô GIS, Vùng diện tích, Tuyến đường hoặc Điểm).\n3. Nhấn biểu tượng Trích Lục (PDF) trên bảng thông tin để cấu hình khung tên, tỷ lệ và xuất file PDF.",
+            onAction = onNavigateBack
+        )
+    } else {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "DANH SÁCH FILE TRÍCH LỤC (${pdfFiles.size} tệp)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    IconButton(onClick = { refreshKey++ }, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Làm mới", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+
+            items(pdfFiles, key = { it.absolutePath }) { file ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
+                    border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color(0xFFD32F2F).copy(alpha = 0.12f),
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.PictureAsPdf,
+                                        contentDescription = null,
+                                        tint = Color(0xFFD32F2F),
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.width(10.dp))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = file.name,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val sizeKb = file.length() / 1024
+                                    Text(
+                                        text = "${sizeKb} KB",
+                                        fontSize = 10.sp,
+                                        color = Color.Gray,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text("•", fontSize = 10.sp, color = Color.Gray)
+                                    Text(
+                                        text = dateFormat.format(Date(file.lastModified())),
+                                        fontSize = 10.sp,
+                                        color = Color.Gray
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        // 4 Thao tác: Xem, Chia sẻ, Chi tiết/Sửa, Xóa
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // 1. Mở Xem PDF
+                            TextButton(
+                                onClick = {
+                                    try {
+                                        val uri = FileProvider.getUriForFile(
+                                            context,
+                                            "${context.packageName}.fileprovider",
+                                            file
+                                        )
+                                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                                            setDataAndType(uri, "application/pdf")
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        context.startActivity(Intent.createChooser(intent, "Mở file sơ đồ trích lục"))
+                                    } catch (e: Exception) {
+                                        Toast.makeText(context, "Không có ứng dụng đọc PDF phù hợp", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Xem", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+
+                            // 2. Chia sẻ PDF
+                            TextButton(
+                                onClick = {
+                                    try {
+                                        val uri = FileProvider.getUriForFile(
+                                            context,
+                                            "${context.packageName}.fileprovider",
+                                            file
+                                        )
+                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "application/pdf"
+                                            putExtra(Intent.EXTRA_STREAM, uri)
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        context.startActivity(Intent.createChooser(shareIntent, "Chia sẻ sơ đồ trích lục"))
+                                    } catch (e: Exception) {
+                                        Toast.makeText(context, "Lỗi khi chia sẻ file", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Chia sẻ", fontSize = 11.sp)
+                            }
+
+                            // 3. Chi tiết / Hướng dẫn sửa
+                            TextButton(
+                                onClick = { fileDetailTarget = file },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Chi tiết", fontSize = 11.sp)
+                            }
+
+                            // 4. Xóa
+                            IconButton(
+                                onClick = { fileToDelete = file },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Default.Delete, contentDescription = "Xóa", tint = Color(0xFFD32F2F), modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Dialog xác nhận xóa
+    if (fileToDelete != null) {
+        val target = fileToDelete!!
+        AlertDialog(
+            onDismissRequest = { fileToDelete = null },
+            icon = { Icon(Icons.Default.DeleteForever, null, tint = Color(0xFFD32F2F), modifier = Modifier.size(32.dp)) },
+            title = { Text("Xác nhận xóa tệp PDF?", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            text = { Text("Bạn có chắc chắn muốn xóa vĩnh viễn tệp '${target.name}'?", fontSize = 12.sp) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        try {
+                            if (target.exists()) target.delete()
+                            refreshKey++
+                            Toast.makeText(context, "Đã xóa file thành công", Toast.LENGTH_SHORT).show()
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "Lỗi xóa file: ${e.message}", Toast.LENGTH_SHORT).show()
+                        }
+                        fileToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F))
+                ) {
+                    Text("XÓA")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { fileToDelete = null }) { Text("HỦY") }
+            }
+        )
+    }
+
+    // Dialog thông tin chi tiết / Hướng dẫn sửa lại
+    if (fileDetailTarget != null) {
+        val f = fileDetailTarget!!
+        AlertDialog(
+            onDismissRequest = { fileDetailTarget = null },
+            title = { Text("THÔNG TIN TỆP TRÍCH LỤC", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("• Tên tệp: ${f.name}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("• Đường dẫn: ${f.absolutePath}", fontSize = 11.sp, color = Color.Gray)
+                    Text("• Dung lượng: ${f.length() / 1024} KB", fontSize = 11.sp)
+                    Text("• Thời điểm tạo: ${dateFormat.format(Date(f.lastModified()))}", fontSize = 11.sp)
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    Text(
+                        text = "💡 Để sửa lại hoặc trích xuất phiên bản mới:\nQuay lại màn hình Bản đồ -> Nhấn chọn đối tượng -> Bấm biểu tượng Trích Lục (PDF) để điều chỉnh tham số (khổ giấy, tỷ lệ, nhãn, dòng thuộc tính) và xuất lại.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    fileDetailTarget = null
+                    onNavigateBack()
+                }) {
+                    Text("VÀO BẢN ĐỒ")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { fileDetailTarget = null }) { Text("ĐÓNG") }
+            }
+        )
     }
 }

@@ -123,109 +123,191 @@
     <main class="flex-1 flex flex-col overflow-hidden relative bg-slate-50">
 
         <!-- Page: Dashboard -->
-        <div id="page-dashboard" class="p-10 overflow-y-auto page-content">
-            <div class="flex items-center justify-between mb-8">
+        <div id="page-dashboard" class="p-6 lg:p-8 overflow-y-auto page-content space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h2 class="text-3xl font-black text-emerald-950 tracking-tight">Tổng quan Hệ thống Lâm nghiệp</h2>
-                    <p class="text-slate-400 text-xs font-bold uppercase tracking-wider mt-1">Giám sát & Quản lý thực địa bảo vệ rừng</p>
+                    <h2 class="text-2xl lg:text-3xl font-black text-emerald-950 tracking-tight">Trang chủ & Bản đồ Thực địa</h2>
+                    <p class="text-slate-500 text-xs font-semibold mt-1" id="dashboard-scope-subtitle">Tổng quan lực lượng, mã kích hoạt và dữ liệu thực địa đồng bộ</p>
                 </div>
-                <div class="flex items-center gap-2 bg-emerald-50 px-4 py-2 rounded-2xl border border-emerald-200">
-                    <i class="fas fa-circle text-emerald-500 text-[10px] animate-pulse"></i>
-                    <span class="text-xs font-black text-emerald-800 uppercase">Hệ thống Realtime Active</span>
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2 bg-emerald-50 px-4 py-2 rounded-2xl border border-emerald-200">
+                        <i class="fas fa-circle text-emerald-500 text-[9px] animate-pulse"></i>
+                        <span class="text-[11px] font-black text-emerald-800 uppercase">Realtime Active</span>
+                    </div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-                <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 flex items-center justify-between">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 flex items-center justify-between hover:shadow-md transition-shadow">
                     <div>
                         <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1">Mã Key cấp</p>
                         <p class="text-3xl font-black text-emerald-700" id="stat-keys">0</p>
+                        <p class="text-[11px] text-slate-400 font-medium mt-0.5" id="stat-keys-sub">0 đã gắn thiết bị</p>
                     </div>
-                    <div class="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 text-xl"><i class="fas fa-key"></i></div>
+                    <div class="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 text-lg"><i class="fas fa-key"></i></div>
                 </div>
-                <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 flex items-center justify-between">
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 flex items-center justify-between hover:shadow-md transition-shadow">
                     <div>
                         <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1">Cán bộ BVR</p>
                         <p class="text-3xl font-black text-slate-800" id="stat-officers">0</p>
+                        <p class="text-[11px] text-slate-400 font-medium mt-0.5">Hồ sơ đang quản lý</p>
                     </div>
-                    <div class="w-14 h-14 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 text-xl"><i class="fas fa-user-shield"></i></div>
+                    <div class="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 text-lg"><i class="fas fa-user-shield"></i></div>
                 </div>
-                <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 flex items-center justify-between">
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 flex items-center justify-between hover:shadow-md transition-shadow">
                     <div>
                         <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1">Đơn vị / Trạm</p>
                         <p class="text-3xl font-black text-slate-800" id="stat-units">0</p>
+                        <p class="text-[11px] text-slate-400 font-medium mt-0.5">Đơn vị có dữ liệu</p>
                     </div>
-                    <div class="w-14 h-14 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600 text-xl"><i class="fas fa-building-tree"></i></div>
+                    <div class="w-12 h-12 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600 text-lg"><i class="fas fa-building-tree"></i></div>
                 </div>
-                <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 flex items-center justify-between">
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 flex items-center justify-between hover:shadow-md transition-shadow">
                     <div>
                         <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1">Hồ sơ đồng bộ</p>
                         <p class="text-3xl font-black text-emerald-600" id="stat-syncs">0</p>
+                        <p class="text-[11px] text-slate-400 font-medium mt-0.5">Tổng đối tượng thực địa</p>
                     </div>
-                    <div class="w-14 h-14 bg-teal-50 rounded-2xl flex items-center justify-center text-teal-600 text-xl"><i class="fas fa-cloud-arrow-up"></i></div>
+                    <div class="w-12 h-12 bg-teal-50 rounded-2xl flex items-center justify-center text-teal-600 text-lg"><i class="fas fa-cloud-arrow-up"></i></div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div class="lg:col-span-2 bg-white rounded-[2.5rem] p-8 shadow-sm border border-slate-100">
-                    <h3 class="text-lg font-black mb-6 flex items-center text-slate-800"><i class="fas fa-signal text-emerald-600 mr-3"></i>Trạng thái Kết nối Firebase</h3>
-                    <div class="space-y-6">
-                        <div class="flex items-center justify-between p-5 bg-slate-50 rounded-2xl border border-slate-100">
-                            <div>
-                                <p class="font-bold text-slate-800 text-sm">Firebase Realtime Database</p>
-                                <p class="text-xs text-slate-400">baoverunng-daithanh-default-rtdb.asia-southeast1.firebasedatabase.app</p>
-                            </div>
-                            <span class="px-4 py-1.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-black uppercase">Đang kết nối</span>
+            <!-- Integrated BVR Map Workspace -->
+            <div id="geogis-workspace-card" class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden transition-all">
+                <div class="p-4 lg:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+                    <div class="flex items-center gap-3">
+                        <img src="logo.webp" alt="BVR" class="w-10 h-10 rounded-xl object-cover shadow-sm border border-emerald-200 shrink-0">
+                        <div>
+                            <h3 class="text-base font-black text-slate-800 flex items-center gap-2">
+                                Bản đồ Bảo Vệ Rừng (BVR) — Lớp bản đồ &amp; Dữ liệu Thực địa
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Định vị vị trí đứng, chồng xếp lớp bản đồ (SHP, TAB, DGN, DWG, DXF, MBTiles, KML, GeoJSON) và xem dữ liệu thực địa đồng bộ.</p>
                         </div>
-                        <div class="p-6 bg-red-50/70 rounded-2xl border border-red-100">
-                            <p class="text-xs font-black text-red-600 uppercase tracking-widest mb-3">Quản lý & Dọn dẹp dữ liệu thực địa</p>
-                            <div class="flex flex-wrap gap-3">
-                                <button onclick="openModal('modal-delete-old')" class="bg-amber-600 text-white px-5 py-3 rounded-xl font-bold text-xs uppercase hover:bg-amber-700 transition-all shadow-md shadow-amber-200 flex items-center gap-2">
-                                    <i class="fas fa-broom"></i> Xóa dữ liệu thực địa cũ (Theo ngày)
-                                </button>
-                                <button onclick="clearAllData()" class="bg-red-600 text-white px-5 py-3 rounded-xl font-bold text-xs uppercase hover:bg-red-700 transition-all shadow-md shadow-red-200 flex items-center gap-2">
-                                    <i class="fas fa-trash"></i> Xóa toàn bộ dữ liệu Web
-                                </button>
-                            </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+                            <i class="fas fa-calendar-day text-emerald-600 text-xs"></i>
+                            <select id="home-date-filter" onchange="pushSyncedDataToGeoGis()" class="text-xs font-bold text-slate-700 outline-none bg-transparent">
+                                <option value="ALL">Tất cả ngày</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+                            <i class="fas fa-building text-emerald-600 text-xs"></i>
+                            <select id="home-unit-filter" onchange="pushSyncedDataToGeoGis()" class="text-xs font-bold text-slate-700 outline-none bg-transparent max-w-[160px]">
+                                <option value="ALL">Tất cả đơn vị</option>
+                            </select>
+                        </div>
+                        <input type="file" id="home-gis-file-input" multiple accept=".kml,.kmz,.geojson,.json,.zip,.shp,.dbf,.shx,.prj,.cpg,.tab,.map,.dat,.id,.mif,.mid,.dgn,.dwg,.dxf,.mbtiles,.gpkg,.csv,.tsv,.xlsx,.xls,.gpx" class="hidden" onchange="importFilesIntoGeoGis(this.files); this.value='';">
+                        <button onclick="document.getElementById('home-gis-file-input').click()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3.5 py-2 rounded-xl font-black text-xs transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fas fa-file-import"></i> Thêm lớp bản đồ
+                        </button>
+                        <button onclick="locateMeOnBvrMap()" class="bg-sky-600 hover:bg-sky-700 text-white px-3 py-2 rounded-xl font-bold text-xs transition flex items-center gap-1.5 shadow-sm" title="Định vị vị trí đứng GPS hiện tại">
+                            <i class="fas fa-location-crosshairs"></i> Vị trí đứng
+                        </button>
+                        <button onclick="setGeoGisTool('select')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl font-bold text-xs transition flex items-center gap-1" title="Chế độ Xem & Chọn đối tượng">
+                            <i class="fas fa-eye text-sky-600"></i> Xem
+                        </button>
+                        <button onclick="setGeoGisTool('edit_vertices')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl font-bold text-xs transition flex items-center gap-1" title="Chế độ Sửa đỉnh đối tượng">
+                            <i class="fas fa-pen-to-square text-amber-600"></i> Sửa
+                        </button>
+                        <button onclick="toggleGeoGisTable()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl font-bold text-xs transition flex items-center gap-1" title="Mở bảng thuộc tính">
+                            <i class="fas fa-table text-emerald-600"></i> Bảng
+                        </button>
+                        <button onclick="exportSyncedGeoJson()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl font-bold text-xs transition flex items-center gap-1" title="Tải dữ liệu thực địa (.geojson)">
+                            <i class="fas fa-download text-emerald-700"></i> GeoJSON
+                        </button>
+                        <button onclick="pushSyncedDataToGeoGis(false)" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 rounded-xl font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fas fa-rotate"></i> Nạp lại
+                        </button>
+                        <button onclick="toggleGeoGisFullscreen()" id="btn-geogis-fullscreen" class="bg-slate-800 hover:bg-black text-white px-3 py-2 rounded-xl font-bold text-xs transition flex items-center gap-1" title="Phóng to / Thu nhỏ khung bản đồ">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                        <a href="geogis/index.html" target="_blank" class="bg-slate-700 hover:bg-slate-900 text-white px-3 py-2 rounded-xl font-bold text-xs transition flex items-center gap-1" title="Mở Bản đồ BVR trong tab mới">
+                            <i class="fas fa-up-right-from-square"></i>
+                        </a>
+                    </div>
+                </div>
+                <div id="geogis-file-protocol-warning" class="hidden px-5 py-3 bg-amber-50 border-b border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                    <span><i class="fas fa-triangle-exclamation text-amber-600 mr-1.5"></i><b>Lưu ý:</b> Bạn đang mở trực tiếp qua <code>file://</code> nên trình duyệt chặn bản đồ Bảo Vệ Rừng (BVR). Hãy chạy <b>MO_WEB_QUAN_TRI.bat</b> (http://localhost:8090) hoặc mở qua đường dẫn Web <b>https://baoverung.vercel.app/quantri</b>!</span>
+                </div>
+                <div class="px-5 py-2.5 bg-emerald-50/60 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span id="home-geogis-summary" class="font-bold text-emerald-900">Đang tổng hợp dữ liệu thực địa...</span>
+                    <span class="text-[11px] text-emerald-700 font-medium"><i class="fas fa-circle-info mr-1"></i>Kéo thả trực tiếp tệp lớp bản đồ vào khung bên dưới để chồng lớp kiểm tra</span>
+                </div>
+                <div id="geogis-frame-wrap" class="w-full h-[calc(100vh-220px)] min-h-[720px] bg-slate-950">
+                    <iframe id="geogis-frame" src="geogis/index.html" allow="geolocation" class="w-full h-full border-0" title="Bản đồ Bảo Vệ Rừng (BVR)"></iframe>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
+                    <h3 class="text-base font-black flex items-center text-slate-800"><i class="fas fa-signal text-emerald-600 mr-2.5"></i>Trạng thái Kết nối Hệ thống</h3>
+                    <div class="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                        <div>
+                            <p class="font-bold text-slate-800 text-sm">Firebase Realtime Database</p>
+                            <p class="text-xs text-slate-400">baoverunng-daithanh-default-rtdb.asia-southeast1.firebasedatabase.app</p>
+                        </div>
+                        <span class="px-3.5 py-1 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-black uppercase">Đang kết nối</span>
+                    </div>
+                    <div id="admin-cleanup-box" class="p-5 bg-red-50/70 rounded-2xl border border-red-100">
+                        <p class="text-xs font-black text-red-600 uppercase tracking-widest mb-3">Quản lý & Dọn dẹp dữ liệu thực địa (Admin)</p>
+                        <div class="flex flex-wrap gap-3">
+                            <button onclick="openModal('modal-delete-old')" class="bg-amber-600 text-white px-4 py-2.5 rounded-xl font-bold text-xs uppercase hover:bg-amber-700 transition-all shadow-sm flex items-center gap-2">
+                                <i class="fas fa-broom"></i> Xóa dữ liệu cũ (Theo ngày)
+                            </button>
+                            <button onclick="clearAllData()" class="bg-red-600 text-white px-4 py-2.5 rounded-xl font-bold text-xs uppercase hover:bg-red-700 transition-all shadow-sm flex items-center gap-2">
+                                <i class="fas fa-trash"></i> Xóa toàn bộ dữ liệu Web
+                            </button>
                         </div>
                     </div>
                 </div>
-                <div class="gradient-header rounded-[2.5rem] p-8 text-white shadow-xl shadow-emerald-900/10 relative overflow-hidden flex flex-col justify-between">
-                    <i class="fas fa-tree text-9xl absolute -right-10 -bottom-10 opacity-10"></i>
+                <div class="gradient-header rounded-3xl p-6 text-white shadow-lg relative overflow-hidden flex flex-col justify-between">
+                    <i class="fas fa-tree text-8xl absolute -right-6 -bottom-6 opacity-10"></i>
                     <div>
-                        <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center text-2xl mb-4"><i class="fas fa-shield-halved"></i></div>
-                        <h3 class="text-xl font-black mb-3 uppercase">Bảo mật thiết bị di động</h3>
-                        <p class="text-emerald-100 text-xs opacity-90 leading-relaxed">Mỗi mã Key chỉ được gắn với duy nhất 1 thiết bị thực địa. Thông tin cán bộ được đồng bộ tự động lên hạ tầng Web.</p>
+                        <div class="w-11 h-11 bg-white/20 rounded-2xl flex items-center justify-center text-xl mb-4"><i class="fas fa-shield-halved"></i></div>
+                        <h3 class="text-lg font-black mb-2 uppercase">Quản lý thiết bị & Mã Key</h3>
+                        <p class="text-emerald-100 text-xs opacity-90 leading-relaxed">Mỗi mã Key gắn duy nhất 1 thiết bị thực địa. Trạng thái đồng bộ dữ liệu được điều khiển trực tiếp qua tùy chọn Key.</p>
                     </div>
-                    <button onclick="showPage('keys')" class="mt-8 bg-white text-emerald-800 font-black py-3.5 rounded-2xl uppercase text-xs tracking-widest shadow-lg hover:bg-emerald-50 transition-all">Quản lý Mã Key</button>
+                    <button onclick="showPage('keys')" class="mt-6 bg-white text-emerald-800 font-black py-3 rounded-2xl uppercase text-xs tracking-widest shadow hover:bg-emerald-50 transition-all">Mở Quản lý Mã Key</button>
                 </div>
             </div>
         </div>
 
         <!-- Page: Keys Management -->
-        <div id="page-keys" class="p-10 overflow-y-auto page-content hidden">
-            <div class="flex justify-between items-center mb-8">
+        <div id="page-keys" class="p-6 lg:p-8 overflow-y-auto page-content hidden space-y-6">
+            <div class="flex flex-wrap justify-between items-center gap-4">
                 <div>
-                    <h2 class="text-3xl font-black text-emerald-950 tracking-tight">Quản lý Mã kích hoạt (Key)</h2>
-                    <p class="text-slate-400 text-xs font-bold uppercase tracking-wider mt-1" id="key-page-subtitle">Danh sách mã Key cấp quyền ứng dụng di động</p>
+                    <h2 class="text-2xl lg:text-3xl font-black text-emerald-950 tracking-tight">Quản lý Mã kích hoạt (Key)</h2>
+                    <p class="text-slate-500 text-xs font-semibold mt-1" id="key-page-subtitle">Danh sách mã Key cấp quyền ứng dụng di động</p>
                 </div>
-                <div class="flex space-x-3" id="admin-key-actions">
-                    <button onclick="openModal('modal-key')" class="bg-emerald-700 text-white px-6 py-3.5 rounded-2xl font-bold shadow-md shadow-emerald-200 hover:bg-emerald-800 transition-all uppercase tracking-widest text-xs">
-                        <i class="fas fa-plus mr-2"></i>Tạo mã lẻ
-                    </button>
+                <div class="flex flex-wrap items-center gap-3">
+                    <input type="text" id="key-search" oninput="renderFilteredKeys()" placeholder="Tìm mã Key, tên cán bộ, ĐT..." class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-emerald-600 w-56">
+                    <select id="key-status-filter" onchange="renderFilteredKeys()" class="px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-emerald-600">
+                        <option value="ALL">Tất cả trạng thái</option>
+                        <option value="ACTIVE">Đã kích hoạt</option>
+                        <option value="WAIT_PROFILE">Chờ điền hồ sơ</option>
+                        <option value="UNBOUND">Chưa gắn máy</option>
+                        <option value="EXPIRED">Hết hạn</option>
+                        <option value="LOCKED">Đã khóa</option>
+                    </select>
+                    <div class="flex space-x-2" id="admin-key-actions">
+                        <button onclick="openNewKeyModal()" class="bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-sm hover:bg-emerald-800 transition-all uppercase tracking-wider text-xs">
+                            <i class="fas fa-plus mr-1.5"></i>Tạo mã mới
+                        </button>
+                    </div>
                 </div>
             </div>
-            <div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-x-auto">
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-x-auto">
                 <table class="w-full text-left min-w-[1000px]">
                     <thead class="bg-slate-50/80 border-b border-slate-100">
                         <tr class="text-slate-400 text-[10px] uppercase font-black">
-                            <th class="p-6">Mã kích hoạt (9 ký tự)</th>
-                            <th class="p-6">Thời hạn</th>
-                            <th class="p-6">Tài khoản / Đơn vị gán</th>
-                            <th class="p-6">Cán bộ đăng ký</th>
-                            <th class="p-6 text-center">Tự động GPX</th>
-                            <th class="p-6">Trạng thái</th>
-                            <th class="p-6 text-right">Hành động</th>
+                            <th class="p-5">Mã kích hoạt</th>
+                            <th class="p-5">Thời hạn</th>
+                            <th class="p-5">Tài khoản / Đơn vị gán</th>
+                            <th class="p-5">Cán bộ & Thiết bị</th>
+                            <th class="p-5 text-center">Đồng bộ / GPX</th>
+                            <th class="p-5">Trạng thái</th>
+                            <th class="p-5 text-right">Hành động</th>
                         </tr>
                     </thead>
                     <tbody id="key-table-body" class="divide-y divide-slate-50 text-sm"></tbody>
@@ -234,18 +316,29 @@
         </div>
 
         <!-- Page: Officers Management -->
-        <div id="page-officers" class="p-10 overflow-y-auto page-content hidden">
-            <h2 class="text-3xl font-black text-emerald-950 tracking-tight mb-8">Lực lượng Bảo vệ rừng</h2>
-            <div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
-                <table class="w-full text-left">
+        <div id="page-officers" class="p-6 lg:p-8 overflow-y-auto page-content hidden space-y-6">
+            <div class="flex flex-wrap justify-between items-center gap-4">
+                <div>
+                    <h2 class="text-2xl lg:text-3xl font-black text-emerald-950 tracking-tight">Lực lượng Bảo vệ rừng</h2>
+                    <p class="text-slate-500 text-xs font-semibold mt-1">Danh sách cán bộ theo đơn vị, bộ phận (tự động tạo hồ sơ mới khi đổi thông tin)</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <input type="text" id="officer-search" oninput="renderFilteredOfficers()" placeholder="Tìm tên, SĐT, mã Key..." class="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold outline-none focus:border-emerald-600 w-56">
+                    <select id="officer-unit-filter" onchange="renderFilteredOfficers()" class="px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-emerald-600">
+                        <option value="ALL">Tất cả đơn vị</option>
+                    </select>
+                </div>
+            </div>
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-x-auto">
+                <table class="w-full text-left min-w-[900px]">
                     <thead class="bg-slate-50/80 border-b border-slate-100">
                         <tr class="text-slate-400 text-[10px] uppercase font-black">
-                            <th class="p-6">Họ tên Cán bộ</th>
-                            <th class="p-6">Đơn vị / Bộ phận</th>
-                            <th class="p-6">Liên hệ</th>
-                            <th class="p-6">Mã Key dùng</th>
-                            <th class="p-6">Hoạt động cuối</th>
-                            <th class="p-6 text-right">Hành động</th>
+                            <th class="p-5">Họ tên Cán bộ</th>
+                            <th class="p-5">Đơn vị / Bộ phận</th>
+                            <th class="p-5">Liên hệ</th>
+                            <th class="p-5">Mã Key dùng</th>
+                            <th class="p-5">Hoạt động cuối</th>
+                            <th class="p-5 text-right">Hành động</th>
                         </tr>
                     </thead>
                     <tbody id="officer-table-body" class="divide-y divide-slate-50 text-sm"></tbody>
@@ -254,26 +347,26 @@
         </div>
 
         <!-- Page: Accounts Management (Admin Only) -->
-        <div id="page-accounts" class="p-10 overflow-y-auto page-content hidden">
-            <div class="flex justify-between items-center mb-8">
+        <div id="page-accounts" class="p-6 lg:p-8 overflow-y-auto page-content hidden space-y-6">
+            <div class="flex flex-wrap justify-between items-center gap-4">
                 <div>
-                    <h2 class="text-3xl font-black text-emerald-950 tracking-tight">Quản lý Tài khoản Hệ thống</h2>
-                    <p class="text-slate-400 text-xs font-bold uppercase tracking-wider mt-1">Cấp tài khoản đơn vị & Tự động sinh Mã Key 9 ký tự</p>
+                    <h2 class="text-2xl lg:text-3xl font-black text-emerald-950 tracking-tight">Quản lý Tài khoản Hệ thống</h2>
+                    <p class="text-slate-500 text-xs font-semibold mt-1">Xem thông tin, mật khẩu, số lượng Key đã cấp và thêm/xóa Key cho từng tài khoản đơn vị</p>
                 </div>
-                <button onclick="openModal('modal-account')" class="bg-emerald-700 text-white px-6 py-3.5 rounded-2xl font-bold shadow-md shadow-emerald-200 hover:bg-emerald-800 transition-all uppercase tracking-widest text-xs">
+                <button onclick="openNewAccountModal()" class="bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-sm hover:bg-emerald-800 transition-all uppercase tracking-wider text-xs">
                     <i class="fas fa-user-plus mr-2"></i>Tạo tài khoản mới
                 </button>
             </div>
-            <div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
-                <table class="w-full text-left">
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-x-auto">
+                <table class="w-full text-left min-w-[1000px]">
                     <thead class="bg-slate-50/80 border-b border-slate-100">
                         <tr class="text-slate-400 text-[10px] uppercase font-black">
-                            <th class="p-6">Tên đăng nhập</th>
-                            <th class="p-6">Họ và tên</th>
-                            <th class="p-6">Đơn vị quản lý</th>
-                            <th class="p-6">Mã Key quản lý</th>
-                            <th class="p-6">Vai trò</th>
-                            <th class="p-6 text-right">Hành động</th>
+                            <th class="p-5">Tên đăng nhập</th>
+                            <th class="p-5">Mật khẩu</th>
+                            <th class="p-5">Họ tên / Đơn vị</th>
+                            <th class="p-5">Số Key đã cấp</th>
+                            <th class="p-5">Vai trò</th>
+                            <th class="p-5 text-right">Hành động</th>
                         </tr>
                     </thead>
                     <tbody id="account-table-body" class="divide-y divide-slate-50 text-sm"></tbody>
@@ -322,17 +415,17 @@
                 <div class="bg-white rounded-[2.5rem] shadow-xl border border-slate-100 overflow-hidden flex flex-col flex-1 min-h-[500px]">
                     <!-- Tabs -->
                     <div class="flex border-b bg-slate-50/50 p-3 space-x-2 overflow-x-auto items-center">
-                        <button onclick="switchTab('img')" id="tab-img" class="tab-btn active px-5 py-3 text-xs font-black uppercase tracking-widest transition-all">Hình ảnh thực địa</button>
-                        <button onclick="switchTab('wp')" id="tab-wp" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Điểm mốc</button>
-                        <button onclick="switchTab('poly')" id="tab-poly" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Vùng kiểm tra</button>
-                        <button onclick="switchTab('trk')" id="tab-trk" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Vệt tuần tra (Tracklog)</button>
-                        <button onclick="switchTab('line')" id="tab-line" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Đường (vệt)</button>
-                        <button onclick="switchTab('pl')" id="tab-pl" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Biên bản sự vụ vi phạm</button>
-                        <button onclick="switchTab('ff')" id="tab-ff" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Phiếu ghi nhận ĐTV</button>
-                        <button onclick="switchTab('ni')" id="tab-ni" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Phiếu tác động TN</button>
+                        <button onclick="switchTab('img')" id="tab-img" class="tab-btn active px-5 py-3 text-xs font-black uppercase tracking-widest transition-all">Hình ảnh (Hình)</button>
+                        <button onclick="switchTab('wp')" id="tab-wp" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Điểm</button>
+                        <button onclick="switchTab('poly')" id="tab-poly" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Vùng</button>
+                        <button onclick="switchTab('trk')" id="tab-trk" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Tracklog (Track)</button>
+                        <button onclick="switchTab('line')" id="tab-line" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Đường</button>
+                        <button onclick="switchTab('pl')" id="tab-pl" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Sự vụ (SV)</button>
+                        <button onclick="switchTab('ff')" id="tab-ff" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Động thực vật (ĐTV)</button>
+                        <button onclick="switchTab('ni')" id="tab-ni" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Tác động TN (TN)</button>
                         <button onclick="switchTab('dj')" id="tab-dj" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all">Nhật ký hằng ngày</button>
-                        <button onclick="switchTab('extract')" id="tab-extract" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all"><i class="fa-solid fa-file-pdf mr-1.5 text-red-600"></i>Trích lục bản đồ</button>
-                        <button onclick="switchTab('edited')" id="tab-edited" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all"><i class="fa-solid fa-pen-ruler mr-1.5 text-amber-600"></i>Dữ liệu đã sửa</button>
+                        <button onclick="switchTab('extract')" id="tab-extract" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all"><i class="fa-solid fa-file-pdf mr-1.5 text-red-600"></i>Trích lục</button>
+                        <button onclick="switchTab('edited')" id="tab-edited" class="tab-btn px-5 py-3 text-xs font-bold text-slate-400 uppercase tracking-widest transition-all"><i class="fa-solid fa-pen-ruler mr-1.5 text-amber-600"></i>Đã sửa</button>
                         <div class="flex-1 text-right px-4">
                             <button onclick="exportCSV()" class="bg-emerald-900 text-white px-5 py-2.5 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-black transition-all shadow-md shadow-slate-300">Xuất Báo cáo CSV</button>
                         </div>
@@ -480,6 +573,45 @@
         </div>
     </div>
 
+    <!-- Modal: Manage Keys Assigned to Unit Account -->
+    <div id="modal-account-keys" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-[1100] hidden">
+        <div class="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-2xl mx-4 overflow-hidden border border-white/20">
+            <div class="p-6 gradient-header text-white flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-black tracking-tight">Quản lý Danh sách Key của Tài khoản</h2>
+                    <p class="text-emerald-100 opacity-85 text-xs mt-0.5" id="acc-keys-subtitle">Tài khoản: ---</p>
+                </div>
+                <button onclick="closeModal('modal-account-keys')" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                        <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Thêm Key có sẵn vào tài khoản</p>
+                        <div class="flex gap-2">
+                            <select id="assign-existing-key-select" class="flex-1 p-2.5 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold outline-none"></select>
+                            <button onclick="assignExistingKeyToAccount()" class="bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold text-xs hover:bg-emerald-800 transition">Thêm</button>
+                        </div>
+                    </div>
+                    <div class="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-2">
+                        <p class="text-[10px] font-black text-emerald-800 uppercase tracking-widest">Sinh nhanh Key mới cho tài khoản</p>
+                        <div class="flex gap-2">
+                            <input type="text" id="quick-gen-prefix" maxlength="6" placeholder="Tiền tố (6 ký tự)" class="flex-1 p-2.5 bg-white border border-emerald-200 rounded-xl text-xs font-mono font-bold uppercase outline-none">
+                            <input type="number" id="quick-gen-count" min="1" max="50" value="1" class="w-16 p-2.5 bg-white border border-emerald-200 rounded-xl text-xs font-bold text-center outline-none">
+                            <button onclick="quickGenerateKeysForAccount()" class="bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold text-xs hover:bg-emerald-800 transition">Sinh</button>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Danh sách Key đang cấp cho tài khoản này (<span id="acc-keys-count">0</span>)</p>
+                    <div id="acc-keys-list" class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden bg-white"></div>
+                </div>
+            </div>
+            <div class="p-5 bg-slate-50 flex justify-end">
+                <button onclick="closeModal('modal-account-keys')" class="px-6 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold text-xs uppercase tracking-wider">Đóng</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Delete Old Data -->
     <div id="modal-delete-old" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-[1100] hidden">
         <div class="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-lg mx-4 overflow-hidden border border-white/20">
@@ -564,6 +696,138 @@
 
         // Session State
         let currentUser = null;
+        let cachedRootData = { ActivationKeys: {}, GlobalOfficers: {}, Units: {} };
+        let cachedAllKeys = {};
+        let cachedAllOfficers = {};
+        let geogisReady = false;
+        let activeAccountForKeys = null;
+
+        function sanitizeKey(input) {
+            return String(input || '').trim()
+                .replace(/\./g, '_').replace(/#/g, '_').replace(/\$/g, '_')
+                .replace(/\[/g, '_').replace(/\]/g, '_').replace(/\//g, '-');
+        }
+
+        function isKeyAllowedForCurrentUser(kId, kObj) {
+            if (!currentUser || currentUser.role === 'admin') return true;
+            if (!kObj) return false;
+            if (kObj.assignedAccount === currentUser.username) return true;
+            if (Array.isArray(currentUser.assignedKeys) && currentUser.assignedKeys.includes(kId)) return true;
+            if (currentUser.unit && currentUser.unit !== 'Tất cả') {
+                if (kObj.registeredUnit === currentUser.unit || sanitizeKey(kObj.registeredUnit) === sanitizeKey(currentUser.unit)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function isOfficerAllowedForCurrentUser(offObj) {
+            if (!currentUser || currentUser.role === 'admin') return true;
+            if (!offObj) return false;
+            if (offObj.registrationKey && cachedAllKeys[offObj.registrationKey] && isKeyAllowedForCurrentUser(offObj.registrationKey, cachedAllKeys[offObj.registrationKey])) {
+                return true;
+            }
+            if (currentUser.unit && currentUser.unit !== 'Tất cả') {
+                return offObj.unit === currentUser.unit || sanitizeKey(offObj.unit) === sanitizeKey(currentUser.unit);
+            }
+            return false;
+        }
+
+        let lastSyncedLayers = [];
+        let geogisFullscreen = false;
+
+        window.toggleGeoGisFullscreen = () => {
+            const card = document.getElementById('geogis-workspace-card');
+            const wrap = document.getElementById('geogis-frame-wrap');
+            const btn = document.getElementById('btn-geogis-fullscreen');
+            if (!card || !wrap) return;
+            geogisFullscreen = !geogisFullscreen;
+            if (geogisFullscreen) {
+                card.classList.add('fixed', 'inset-0', 'z-50', 'rounded-none', 'flex', 'flex-col');
+                wrap.classList.remove('h-[calc(100vh-220px)]', 'min-h-[720px]');
+                wrap.classList.add('flex-1', 'min-h-0');
+                if (btn) btn.innerHTML = '<i class="fas fa-compress"></i>';
+            } else {
+                card.classList.remove('fixed', 'inset-0', 'z-50', 'rounded-none', 'flex', 'flex-col');
+                wrap.classList.remove('flex-1', 'min-h-0');
+                wrap.classList.add('h-[calc(100vh-220px)]', 'min-h-[720px]');
+                if (btn) btn.innerHTML = '<i class="fas fa-expand"></i>';
+            }
+        };
+
+        window.locateMeOnBvrMap = () => {
+            const frame = document.getElementById('geogis-frame');
+            if (!frame || !frame.contentWindow || !geogisReady) {
+                return alert("Bản đồ Bảo Vệ Rừng (BVR) chưa sẵn sàng. Nếu mở qua file://, hãy chạy MO_WEB_QUAN_TRI.bat!");
+            }
+            frame.contentWindow.postMessage({ type: 'BVR_LOCATE_GPS' }, '*');
+        };
+
+        window.exportSyncedGeoJson = () => {
+            const allFeatures = [];
+            (lastSyncedLayers || []).forEach(layer => {
+                (layer.geojson?.features || []).forEach(f => {
+                    allFeatures.push({
+                        ...f,
+                        properties: { ...(f.properties || {}), LopDuLieu: layer.name }
+                    });
+                });
+            });
+            if (allFeatures.length === 0) {
+                return alert("Chưa có đối tượng thực địa nào để xuất GeoJSON theo bộ lọc hiện tại!");
+            }
+            const fc = { type: 'FeatureCollection', features: allFeatures };
+            const blob = new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dStr = document.getElementById('home-date-filter')?.value || 'ALL';
+            a.href = url;
+            a.download = `BVR_ThucDia_${dStr}.geojson`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        };
+
+        window.importFilesIntoGeoGis = async (fileList) => {
+            const frame = document.getElementById('geogis-frame');
+            if (!frame || !frame.contentWindow || !geogisReady) {
+                return alert("Bản đồ Bảo Vệ Rừng (BVR) chưa sẵn sàng. Nếu mở qua file://, hãy chạy MO_WEB_QUAN_TRI.bat!");
+            }
+            const files = Array.from(fileList || []);
+            if (files.length === 0) return;
+            const payload = await Promise.all(files.map(async (f) => ({
+                name: f.name,
+                mime: f.type,
+                buffer: await f.arrayBuffer()
+            })));
+            frame.contentWindow.postMessage({ type: 'BVR_IMPORT_FILES', files: payload }, '*');
+        };
+
+        window.setGeoGisTool = (tool) => {
+            const frame = document.getElementById('geogis-frame');
+            if (frame && frame.contentWindow && geogisReady) {
+                frame.contentWindow.postMessage({ type: 'BVR_SET_TOOL', tool }, '*');
+            }
+        };
+
+        window.toggleGeoGisTable = () => {
+            const frame = document.getElementById('geogis-frame');
+            if (frame && frame.contentWindow && geogisReady) {
+                frame.contentWindow.postMessage({ type: 'BVR_TOGGLE_TABLE' }, '*');
+            }
+        };
+
+        if (window.location.protocol === 'file:') {
+            document.getElementById('geogis-file-protocol-warning')?.classList.remove('hidden');
+        }
+
+        window.addEventListener('message', (e) => {
+            if (e.data && e.data.type === 'BVR_GEOGIS_READY') {
+                geogisReady = true;
+                window.pushSyncedDataToGeoGis(true);
+            }
+        });
 
         // Global Map Variables
         let map = null;
@@ -572,11 +836,13 @@
         let selectedOfficer = "";
         let selectedUnit = "";
         let selectedDate = "";
+        let surveysListenerOff = null;
+        let dayListenerOff = null;
 
         // Navigation
         window.showPage = (page) => {
-            if (currentUser && currentUser.role !== 'admin' && page === 'dashboard') {
-                page = 'keys';
+            if (currentUser && currentUser.role !== 'admin' && page === 'accounts') {
+                page = 'dashboard';
             }
             document.querySelectorAll('.page-content').forEach(p => p.classList.add('hidden'));
             document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
@@ -585,11 +851,14 @@
             const targetNav = document.getElementById('nav-' + page);
             if (targetNav) targetNav.classList.add('active');
 
-            if (page === 'dashboard') loadStats();
+            if (page === 'dashboard') { loadStats(); setTimeout(() => window.pushSyncedDataToGeoGis(true), 200); }
             if (page === 'keys') loadKeys();
             if (page === 'officers') loadOfficers();
             if (page === 'accounts') loadAccounts();
-            if (page === 'data' && !map) initMap();
+            if (page === 'data') {
+                if (!map) initMap();
+                setTimeout(() => { if (map) map.invalidateSize(); }, 150);
+            }
         };
 
         function initMap() {
@@ -608,17 +877,33 @@
             const navAccounts = document.getElementById('nav-accounts');
             const keyActions = document.getElementById('admin-key-actions');
             const keySubtitle = document.getElementById('key-page-subtitle');
+            const cleanupBox = document.getElementById('admin-cleanup-box');
+            const scopeSubtitle = document.getElementById('dashboard-scope-subtitle');
+
+            if (navDashboard) navDashboard.classList.remove('hidden');
 
             if (currentUser.role === 'admin') {
-                if (navDashboard) navDashboard.classList.remove('hidden');
                 if (navAccounts) navAccounts.classList.remove('hidden');
                 if (keyActions) keyActions.classList.remove('hidden');
+                if (cleanupBox) cleanupBox.classList.remove('hidden');
                 if (keySubtitle) keySubtitle.innerText = "Danh sách mã Key cấp quyền ứng dụng di động";
+                if (scopeSubtitle) scopeSubtitle.innerText = "Tổng quan toàn hệ thống lực lượng, mã kích hoạt và dữ liệu thực địa đồng bộ";
             } else {
-                if (navDashboard) navDashboard.classList.add('hidden');
                 if (navAccounts) navAccounts.classList.add('hidden');
                 if (keyActions) keyActions.classList.add('hidden');
-                if (keySubtitle) keySubtitle.innerText = `Danh sách Mã Key gán cho tài khoản: ${currentUser.username} (${currentUser.unit})`;
+                if (cleanupBox) cleanupBox.classList.add('hidden');
+                if (keySubtitle) keySubtitle.innerText = `Danh sách Mã Key cấp cho tài khoản: ${currentUser.username} (${currentUser.unit || 'Đơn vị'})`;
+                if (scopeSubtitle) scopeSubtitle.innerText = `Phạm vi quản lý: ${currentUser.unit || currentUser.username} — Chỉ hiển thị Key & dữ liệu được cấp`;
+
+                // Keep unit account assignedKeys synced live
+                onValue(ref(db, `Accounts/${currentUser.username}`), (snap) => {
+                    const fresh = snap.val();
+                    if (fresh) {
+                        currentUser = fresh;
+                        localStorage.setItem('admin_user_session', JSON.stringify(currentUser));
+                        loadStats();
+                    }
+                });
             }
         }
 
@@ -680,7 +965,7 @@
                     document.getElementById('login-overlay').classList.add('hidden');
                     errEl.classList.add('hidden');
                     applyUserPermissions();
-                    window.showPage(currentUser.role === 'admin' ? 'dashboard' : 'keys');
+                    window.showPage('dashboard');
                 } else {
                     errEl.innerText = "TÊN ĐĂNG NHẬP HOẶC MẬT KHẨU KHÔNG CHÍNH XÁC!";
                     errEl.classList.remove('hidden');
@@ -741,12 +1026,59 @@
         };
 
         // Account Management Page Functions
+        let cachedAllAccounts = {};
+        window.openNewAccountModal = () => {
+            document.getElementById('modal-account-title').innerText = 'Tạo tài khoản mới';
+            document.getElementById('acc-user').value = '';
+            document.getElementById('acc-user').readOnly = false;
+            document.getElementById('acc-pass').value = '';
+            document.getElementById('acc-fullname').value = '';
+            document.getElementById('acc-role').value = 'user';
+            document.getElementById('acc-key-prefix').value = '';
+            document.getElementById('acc-key-count').value = '5';
+            window.openModal('modal-account');
+        };
+
+        window.openEditAccountModal = (username) => {
+            const acc = cachedAllAccounts[username];
+            if (!acc) return;
+            document.getElementById('modal-account-title').innerText = `Sửa tài khoản: ${username}`;
+            document.getElementById('acc-user').value = acc.username;
+            document.getElementById('acc-user').readOnly = true;
+            document.getElementById('acc-pass').value = acc.password || '';
+            document.getElementById('acc-fullname').value = acc.fullName || '';
+            document.getElementById('acc-role').value = acc.role || 'user';
+            const unitSel = document.getElementById('acc-unit-select');
+            const customInput = document.getElementById('acc-unit-custom');
+            const hasOpt = Array.from(unitSel.options).some(o => o.value === acc.unit);
+            if (hasOpt) {
+                unitSel.value = acc.unit;
+                customInput.classList.add('hidden');
+            } else {
+                unitSel.value = 'custom';
+                customInput.value = acc.unit || '';
+                customInput.classList.remove('hidden');
+            }
+            document.getElementById('acc-key-prefix').value = acc.keyPrefix || '';
+            document.getElementById('acc-key-count').value = '0';
+            window.openModal('modal-account');
+        };
+
+        window.toggleAccPass = (username) => {
+            const el = document.getElementById(`acc-pass-val-${username}`);
+            if (!el) return;
+            const isMasked = el.dataset.masked === '1';
+            el.innerText = isMasked ? el.dataset.raw : '••••••••';
+            el.dataset.masked = isMasked ? '0' : '1';
+        };
+
         window.loadAccounts = () => {
             if (!currentUser || currentUser.role !== 'admin') return;
             onValue(ref(db, 'Accounts'), (snap) => {
                 const tbody = document.getElementById('account-table-body');
                 tbody.innerHTML = '';
                 const accounts = snap.val();
+                cachedAllAccounts = accounts || {};
                 if (!accounts) {
                     tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400 italic">Chưa có tài khoản nào trong hệ thống</td></tr>';
                     return;
@@ -759,21 +1091,40 @@
 
                     const isSelf = acc.username === currentUser.username;
                     const deleteBtn = isSelf
-                        ? '<span class="text-xs text-slate-300 italic">Tài khoản hiện tại</span>'
-                        : `<button onclick="deleteAccount('${acc.username}')" class="w-8 h-8 rounded-lg bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all"><i class="fas fa-trash"></i></button>`;
+                        ? ''
+                        : `<button onclick="deleteAccount('${acc.username}')" class="w-8 h-8 rounded-lg bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all" title="Xóa tài khoản"><i class="fas fa-trash"></i></button>`;
 
-                    const keyInfo = acc.keyPrefix
-                        ? `<p class="font-mono font-bold text-emerald-700 text-xs">${acc.keyPrefix} (${acc.keyCount || 0} keys)</p>`
-                        : '<span class="text-slate-300 italic text-xs">Không gán</span>';
+                    const assignedList = Object.entries(cachedAllKeys).filter(([, kv]) => kv && kv.assignedAccount === acc.username).map(([kId]) => kId);
+                    const assignedCount = assignedList.length || (Array.isArray(acc.assignedKeys) ? acc.assignedKeys.length : 0);
+                    const keyInfo = acc.role === 'admin'
+                        ? '<span class="text-xs text-purple-600 font-bold">Toàn bộ hệ thống</span>'
+                        : `<div class="space-y-1">
+                               <div class="flex items-center gap-2">
+                                   <span class="font-mono font-black text-emerald-700 text-xs">${assignedCount} mã Key</span>
+                                   <button onclick="openAccountKeysModal('${acc.username}')" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-700 hover:text-white text-emerald-700 rounded-lg text-[10px] font-black uppercase transition"><i class="fas fa-key mr-1"></i>Thêm / Xóa Key</button>
+                               </div>
+                               ${assignedList.length > 0 ? `<p class="text-[10px] font-mono text-slate-400 truncate max-w-[200px]">${assignedList.slice(0, 3).join(', ')}${assignedList.length > 3 ? '...' : ''}</p>` : ''}
+                           </div>`;
 
                     tbody.insertAdjacentHTML('beforeend', `
                         <tr class="hover:bg-slate-50 transition">
-                            <td class="p-6 font-bold text-slate-800">${acc.username}</td>
-                            <td class="p-6 font-bold text-slate-600">${acc.fullName || '---'}</td>
-                            <td class="p-6"><span class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-black uppercase">${acc.unit || 'Tất cả'}</span></td>
-                            <td class="p-6">${keyInfo}</td>
-                            <td class="p-6">${roleBadge}</td>
-                            <td class="p-6 text-right">${deleteBtn}</td>
+                            <td class="p-5 font-black text-slate-800">${acc.username}</td>
+                            <td class="p-5">
+                                <div class="flex items-center gap-2">
+                                    <code id="acc-pass-val-${acc.username}" data-raw="${(acc.password || '').replace(/"/g, '&quot;')}" data-masked="1" class="text-xs font-mono bg-slate-100 px-2 py-1 rounded-lg text-slate-700">••••••••</code>
+                                    <button onclick="toggleAccPass('${acc.username}')" class="text-slate-400 hover:text-emerald-700 text-xs" title="Hiện / Ẩn mật khẩu"><i class="fas fa-eye"></i></button>
+                                </div>
+                            </td>
+                            <td class="p-5">
+                                <p class="font-bold text-slate-700 text-xs">${acc.fullName || '---'}</p>
+                                <span class="inline-block mt-1 px-2.5 py-0.5 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black uppercase">${acc.unit || 'Tất cả'}</span>
+                            </td>
+                            <td class="p-5">${keyInfo}</td>
+                            <td class="p-5">${roleBadge}</td>
+                            <td class="p-5 text-right space-x-1">
+                                <button onclick="openEditAccountModal('${acc.username}')" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-700 hover:text-white transition-all" title="Xem / Sửa thông tin tài khoản"><i class="fas fa-edit"></i></button>
+                                ${deleteBtn}
+                            </td>
                         </tr>
                     `);
                 });
@@ -847,27 +1198,38 @@
                 }
             }
 
+            const isEditing = document.getElementById('acc-user').readOnly && !!cachedAccounts[u];
+            const existingAcc = cachedAccounts[u] || {};
+            const existingKeys = Array.isArray(existingAcc.assignedKeys) ? [...existingAcc.assignedKeys] : [];
+
             const accData = {
                 username: u,
                 password: p,
                 fullName: fn,
                 unit: unitSelect,
                 role: role,
-                keyPrefix: keyPrefix,
-                keyCount: countInput
+                keyPrefix: keyPrefix || existingAcc.keyPrefix || '',
+                keyCount: isEditing ? Math.max(existingKeys.length, existingAcc.keyCount || 0) : countInput,
+                assignedKeys: existingKeys
             };
 
             try {
-                // Save Account to Firebase
-                await set(ref(db, `Accounts/${u}`), accData);
+                // Save / Update Account in Firebase without losing assignedKeys
+                await update(ref(db, `Accounts/${u}`), accData);
 
                 // Auto Generate 9-character Keys if countInput > 0
                 if (countInput > 0 && keyPrefix) {
                     const generatedKeys = [];
                     const expiryTs = Date.now() + 365 * 24 * 3600 * 1000; // Default 1 year expiry
 
-                    for (let i = 1; i <= countInput; i++) {
-                        const suffix = String(i).padStart(3, '0');
+                    // Find starting index so we don't overwrite already-assigned keys with same prefix
+                    let startIdx = 1;
+                    while (cachedAllKeys[keyPrefix + String(startIdx).padStart(3, '0')]) {
+                        startIdx++;
+                    }
+
+                    for (let i = 0; i < countInput; i++) {
+                        const suffix = String(startIdx + i).padStart(3, '0');
                         const keyId = keyPrefix + suffix; // Exactly 9 chars (6 prefix + 3 suffix)
 
                         const keyObj = {
@@ -883,19 +1245,26 @@
 
                         await update(ref(db, `ActivationKeys/${keyId}`), keyObj);
                         generatedKeys.push(keyId);
+                        if (!existingKeys.includes(keyId)) existingKeys.push(keyId);
                     }
-                    alert(`Đã tạo tài khoản '${u}' thành công và tự động sinh ${countInput} Mã Key (Ví dụ: ${generatedKeys[0]} -> ${generatedKeys[generatedKeys.length - 1]})!`);
+                    await update(ref(db, `Accounts/${u}`), {
+                        assignedKeys: existingKeys,
+                        keyCount: existingKeys.length
+                    });
+                    alert(`Đã ${isEditing ? 'cập nhật' : 'tạo'} tài khoản '${u}' thành công và tự động sinh ${countInput} Mã Key (${generatedKeys[0]} -> ${generatedKeys[generatedKeys.length - 1]})!`);
                 } else {
-                    alert(`Đã lưu tài khoản '${u}' thành công!`);
+                    alert(`Đã ${isEditing ? 'cập nhật' : 'lưu'} tài khoản '${u}' thành công!`);
                 }
 
                 window.closeModal('modal-account');
+                document.getElementById('acc-user').readOnly = false;
                 document.getElementById('acc-user').value = '';
                 document.getElementById('acc-pass').value = '';
                 document.getElementById('acc-fullname').value = '';
                 document.getElementById('acc-key-prefix').value = '';
+                document.getElementById('acc-key-count').value = '0';
             } catch (err) {
-                alert("Lỗi khi tạo tài khoản: " + err.message);
+                alert("Lỗi khi lưu tài khoản: " + err.message);
             }
         };
 
@@ -907,55 +1276,329 @@
             }
         };
 
-        // Dashboard Stats
+        window.openAccountKeysModal = (username) => {
+            activeAccountForKeys = username;
+            document.getElementById('acc-keys-subtitle').innerText = `Tài khoản đơn vị: ${username}`;
+            window.openModal('modal-account-keys');
+            renderAccountKeysModal();
+        };
+
+        function renderAccountKeysModal() {
+            if (!activeAccountForKeys) return;
+            const listEl = document.getElementById('acc-keys-list');
+            const selectEl = document.getElementById('assign-existing-key-select');
+            const countEl = document.getElementById('acc-keys-count');
+
+            const assigned = [];
+            const available = [];
+            Object.entries(cachedAllKeys || {}).forEach(([kId, kObj]) => {
+                if (!kObj) return;
+                if (kObj.assignedAccount === activeAccountForKeys) {
+                    assigned.push([kId, kObj]);
+                } else {
+                    available.push([kId, kObj]);
+                }
+            });
+
+            countEl.innerText = assigned.length;
+            selectEl.innerHTML = available.length === 0
+                ? '<option value="">-- Không còn Key trống --</option>'
+                : available.map(([kId, kObj]) => `<option value="${kId}">${kId} ${kObj.assignedAccount ? '(Đang gán: ' + kObj.assignedAccount + ')' : '(Chưa gán)'}</option>`).join('');
+
+            if (assigned.length === 0) {
+                listEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-400 italic">Tài khoản này chưa được cấp mã Key nào.</div>';
+                return;
+            }
+            listEl.innerHTML = assigned.map(([kId, kObj]) => {
+                const hasDev = Boolean(kObj.deviceId && kObj.deviceId.trim() !== "");
+                return `
+                    <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50">
+                        <div>
+                            <p class="font-mono font-black text-emerald-700 text-sm">${kId}</p>
+                            <p class="text-[11px] text-slate-500">${kObj.registeredName || (hasDev ? 'Đã gắn máy' : 'Chưa kích hoạt')} · HSD: ${kObj.expiryTimestamp ? new Date(kObj.expiryTimestamp).toLocaleDateString('vi-VN') : '---'}</p>
+                        </div>
+                        <button onclick="removeKeyFromAccount('${kId}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white rounded-xl text-[10px] font-black uppercase transition">Gỡ Key</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function syncAccountAssignedKeysList(username) {
+            const snap = await get(ref(db, 'ActivationKeys'));
+            const keys = snap.val() || {};
+            const list = Object.entries(keys).filter(([, v]) => v && v.assignedAccount === username).map(([k]) => k);
+            await update(ref(db, `Accounts/${username}`), { assignedKeys: list, keyCount: list.length });
+        }
+
+        window.assignExistingKeyToAccount = async () => {
+            if (!activeAccountForKeys) return;
+            const kId = document.getElementById('assign-existing-key-select').value;
+            if (!kId) return alert("Vui lòng chọn mã Key để thêm!");
+            const accSnap = await get(ref(db, `Accounts/${activeAccountForKeys}`));
+            const acc = accSnap.val() || {};
+            await update(ref(db, `ActivationKeys/${kId}`), {
+                assignedAccount: activeAccountForKeys,
+                registeredUnit: acc.unit && acc.unit !== 'Tất cả' ? acc.unit : (cachedAllKeys[kId]?.registeredUnit || '')
+            });
+            await syncAccountAssignedKeysList(activeAccountForKeys);
+            setTimeout(renderAccountKeysModal, 200);
+        };
+
+        window.quickGenerateKeysForAccount = async () => {
+            if (!activeAccountForKeys) return;
+            let prefix = document.getElementById('quick-gen-prefix').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const count = parseInt(document.getElementById('quick-gen-count').value) || 1;
+            if (!prefix) return alert("Vui lòng nhập tiền tố 6 ký tự!");
+            prefix = prefix.padEnd(6, 'X').substring(0, 6);
+            const accSnap = await get(ref(db, `Accounts/${activeAccountForKeys}`));
+            const acc = accSnap.val() || {};
+            const expiryTs = Date.now() + 365 * 24 * 3600 * 1000;
+            const existingKeys = cachedAllKeys || {};
+            let idx = 1;
+            let created = 0;
+            while (created < count && idx < 999) {
+                const candidate = prefix + String(idx).padStart(3, '0');
+                idx++;
+                if (existingKeys[candidate]) continue;
+                await set(ref(db, `ActivationKeys/${candidate}`), {
+                    assignedAccount: activeAccountForKeys,
+                    registeredUnit: acc.unit && acc.unit !== 'Tất cả' ? acc.unit : '',
+                    expiryTimestamp: expiryTs,
+                    isActive: true,
+                    canSync: true,
+                    autoGpx: false,
+                    permissions: "FULL",
+                    deviceId: "",
+                    note: `Cấp cho tài khoản ${activeAccountForKeys}`
+                });
+                created++;
+            }
+            await syncAccountAssignedKeysList(activeAccountForKeys);
+            alert(`Đã sinh và cấp thêm ${created} mã Key cho tài khoản ${activeAccountForKeys}!`);
+            setTimeout(renderAccountKeysModal, 200);
+        };
+
+        window.removeKeyFromAccount = async (kId) => {
+            if (!activeAccountForKeys) return;
+            if (!confirm(`Gỡ mã Key ${kId} khỏi tài khoản ${activeAccountForKeys}?`)) return;
+            await update(ref(db, `ActivationKeys/${kId}`), { assignedAccount: null });
+            await syncAccountAssignedKeysList(activeAccountForKeys);
+            setTimeout(renderAccountKeysModal, 200);
+        };
+
+        // Dashboard Stats & GEOGIS Integration
+        let statsListenerAttached = false;
         function loadStats() {
-            onValue(ref(db, '/'), (snap) => {
-                const data = snap.val(); if (!data) return;
-                let keys = data.ActivationKeys || {};
-                let officers = data.GlobalOfficers || {};
+            const handleRootSnapshot = (data) => {
+                if (!data) return;
+                cachedRootData = data;
+                cachedAllKeys = data.ActivationKeys || {};
+                cachedAllOfficers = data.GlobalOfficers || {};
+
+                let keys = { ...cachedAllKeys };
+                let officers = { ...cachedAllOfficers };
                 let units = data.Units || {};
 
-                // Filter if user is restricted to a unit / account
                 if (currentUser && currentUser.role !== 'admin') {
                     const filteredKeys = {};
                     Object.entries(keys).forEach(([k, v]) => {
-                        if (v.assignedAccount === currentUser.username || v.registeredUnit === currentUser.unit) {
-                            filteredKeys[k] = v;
-                        }
+                        if (isKeyAllowedForCurrentUser(k, v)) filteredKeys[k] = v;
                     });
                     keys = filteredKeys;
 
                     const filteredOfficers = {};
                     Object.entries(officers).forEach(([k, o]) => {
-                        if (o.unit === currentUser.unit) filteredOfficers[k] = o;
+                        if (isOfficerAllowedForCurrentUser(o)) filteredOfficers[k] = o;
                     });
                     officers = filteredOfficers;
 
+                    const allowedSanitizedUnits = new Set();
+                    if (currentUser.unit && currentUser.unit !== 'Tất cả') {
+                        allowedSanitizedUnits.add(currentUser.unit);
+                        allowedSanitizedUnits.add(sanitizeKey(currentUser.unit));
+                    }
+                    Object.values(officers).forEach(o => {
+                        if (o.unit) { allowedSanitizedUnits.add(o.unit); allowedSanitizedUnits.add(sanitizeKey(o.unit)); }
+                    });
                     const filteredUnits = {};
-                    if (units[currentUser.unit]) filteredUnits[currentUser.unit] = units[currentUser.unit];
+                    Object.entries(units).forEach(([uKey, uVal]) => {
+                        if (allowedSanitizedUnits.has(uKey)) filteredUnits[uKey] = uVal;
+                    });
                     units = filteredUnits;
                 }
 
+                const boundCount = Object.values(keys).filter(k => k && k.deviceId && k.deviceId.trim() !== "").length;
                 document.getElementById('stat-keys').innerText = Object.keys(keys).length;
+                const keysSub = document.getElementById('stat-keys-sub');
+                if (keysSub) keysSub.innerText = `${boundCount} đã gắn thiết bị`;
                 document.getElementById('stat-officers').innerText = Object.keys(officers).length;
-                const unitNames = new Set(); Object.values(officers).forEach(o => { if(o.unit) unitNames.add(o.unit); });
+                const unitNames = new Set(); Object.values(officers).forEach(o => { if(o && o.unit) unitNames.add(o.unit); });
                 document.getElementById('stat-units').innerText = unitNames.size;
+
                 let syncs = 0;
-                Object.values(units).forEach(u => Object.values(u).forEach(off => {
-                    if (off.Surveys) { Object.values(off.Surveys).forEach(day => {
-                        if (day.Waypoints) syncs += Object.keys(day.Waypoints).length;
-                        if (day.Tracks) syncs += Object.keys(day.Tracks).length;
-                        if (day.Patrols) syncs += Object.keys(day.Patrols).length;
-                        if (day.FloraFauna) syncs += Object.keys(day.FloraFauna).length;
-                        if (day.NaturalImpacts) syncs += Object.keys(day.NaturalImpacts).length;
-                        if (day.Polygons) syncs += Object.keys(day.Polygons).length;
-                        if (day.MapExtracts) syncs += Object.keys(day.MapExtracts).length;
-                        if (day.DailyJournal) syncs += 1;
-                    }); }
-                }));
+                const allDates = new Set();
+                const unitFilterOpts = new Set();
+                Object.entries(units).forEach(([uKey, uVal]) => {
+                    unitFilterOpts.add(uKey);
+                    Object.values(uVal || {}).forEach(off => {
+                        if (off && off.Surveys) {
+                            Object.entries(off.Surveys).forEach(([dStr, day]) => {
+                                allDates.add(dStr);
+                                if (day.Waypoints) syncs += Object.keys(day.Waypoints).length;
+                                if (day.Tracks) syncs += Object.keys(day.Tracks).length;
+                                if (day.Patrols) syncs += Object.keys(day.Patrols).length;
+                                if (day.FloraFauna) syncs += Object.keys(day.FloraFauna).length;
+                                if (day.NaturalImpacts) syncs += Object.keys(day.NaturalImpacts).length;
+                                if (day.Polygons) syncs += Object.keys(day.Polygons).length;
+                                if (day.MapExtracts) syncs += Object.keys(day.MapExtracts).length;
+                                if (day.DailyJournal) syncs += 1;
+                            });
+                        }
+                    });
+                });
                 document.getElementById('stat-syncs').innerText = syncs;
-            });
+
+                // Update Home GeoGIS filters
+                const dateSel = document.getElementById('home-date-filter');
+                if (dateSel) {
+                    const prevDate = dateSel.value;
+                    const sortedDates = Array.from(allDates).sort().reverse();
+                    dateSel.innerHTML = '<option value="ALL">Tất cả ngày</option>' + sortedDates.map(d => `<option value="${d}">${d}</option>`).join('');
+                    if (prevDate && (prevDate === 'ALL' || sortedDates.includes(prevDate))) {
+                        dateSel.value = prevDate;
+                    } else if (sortedDates.length > 0) {
+                        dateSel.value = sortedDates[0];
+                    }
+                }
+                const unitSel = document.getElementById('home-unit-filter');
+                if (unitSel) {
+                    const prevUnit = unitSel.value;
+                    const sortedUnits = Array.from(unitFilterOpts).sort();
+                    unitSel.innerHTML = '<option value="ALL">Tất cả đơn vị</option>' + sortedUnits.map(u => `<option value="${u}">${u}</option>`).join('');
+                    if (prevUnit && (prevUnit === 'ALL' || sortedUnits.includes(prevUnit))) unitSel.value = prevUnit;
+                }
+
+                renderTree(officers);
+                window.pushSyncedDataToGeoGis(true);
+            };
+
+            if (!statsListenerAttached) {
+                statsListenerAttached = true;
+                onValue(ref(db, '/'), (snap) => handleRootSnapshot(snap.val()));
+            } else {
+                handleRootSnapshot(cachedRootData);
+            }
         }
+
+        window.pushSyncedDataToGeoGis = (silent = false) => {
+            const frame = document.getElementById('geogis-frame');
+            const summaryEl = document.getElementById('home-geogis-summary');
+            const dateFilter = document.getElementById('home-date-filter')?.value || 'ALL';
+            const unitFilter = document.getElementById('home-unit-filter')?.value || 'ALL';
+
+            let units = cachedRootData?.Units || {};
+            if (currentUser && currentUser.role !== 'admin') {
+                const allowedSanitizedUnits = new Set();
+                if (currentUser.unit && currentUser.unit !== 'Tất cả') {
+                    allowedSanitizedUnits.add(currentUser.unit);
+                    allowedSanitizedUnits.add(sanitizeKey(currentUser.unit));
+                }
+                Object.values(cachedAllOfficers || {}).forEach(o => {
+                    if (o && isOfficerAllowedForCurrentUser(o) && o.unit) {
+                        allowedSanitizedUnits.add(o.unit); allowedSanitizedUnits.add(sanitizeKey(o.unit));
+                    }
+                });
+                const scoped = {};
+                Object.entries(units).forEach(([uKey, uVal]) => {
+                    if (allowedSanitizedUnits.has(uKey)) scoped[uKey] = uVal;
+                });
+                units = scoped;
+            }
+
+            const wpFeatures = [], trkFeatures = [], lineFeatures = [], polyFeatures = [], patrolFeatures = [], ffFeatures = [], niFeatures = [], editedFeatures = [];
+
+            const parseJsonPts = (raw) => {
+                let arr = raw;
+                if (typeof raw === 'string') { try { arr = JSON.parse(raw); } catch { arr = []; } }
+                if (!Array.isArray(arr)) return [];
+                return arr.map(p => [Number(p.longitude ?? p.lon), Number(p.latitude ?? p.lat)]).filter(([lon, lat]) => Number.isFinite(lon) && Number.isFinite(lat));
+            };
+
+            Object.entries(units).forEach(([uKey, uVal]) => {
+                if (unitFilter !== 'ALL' && uKey !== unitFilter) return;
+                Object.entries(uVal || {}).forEach(([offKey, offVal]) => {
+                    Object.entries(offVal?.Surveys || {}).forEach(([dStr, day]) => {
+                        if (dateFilter !== 'ALL' && dStr !== dateFilter) return;
+                        const baseProps = { DonVi: uKey, CanBo: offKey, Ngay: dStr };
+
+                        Object.values(day.Waypoints || {}).forEach(w => {
+                            if (!Number.isFinite(w.longitude) || !Number.isFinite(w.latitude)) return;
+                            const isEd = (w.title && w.title.toLowerCase().includes('đã sửa')) || (w.description && w.description.toLowerCase().includes('đã sửa'));
+                            const feat = { type: 'Feature', geometry: { type: 'Point', coordinates: [w.longitude, w.latitude] }, properties: { ...baseProps, Loai: 'Điểm mốc', TieuDe: w.title, MoTa: w.description || '', VN2000_X: w.vn2000X, VN2000_Y: w.vn2000Y } };
+                            if (isEd) editedFeatures.push(feat); else wpFeatures.push(feat);
+                        });
+
+                        Object.values(day.Tracks || {}).forEach(t => {
+                            const coords = parseJsonPts(t.pointsJson || t.sampledPoints);
+                            if (coords.length < 2) return;
+                            const isEd = (t.title && (t.title.toLowerCase().includes('đã sửa') || t.title.startsWith('GIS_'))) || t.category === 'EDITED_LINE' || t.category === 'EDITED_GIS_LINE';
+                            const feat = { type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: { ...baseProps, Loai: t.category || 'GPX', TieuDe: t.title, ChieuDai_m: t.distance } };
+                            if (isEd) editedFeatures.push(feat);
+                            else if (t.category === 'LINE') lineFeatures.push(feat);
+                            else trkFeatures.push(feat);
+                        });
+
+                        Object.values(day.Polygons || {}).forEach(p => {
+                            const coords = parseJsonPts(p.pointsJson);
+                            if (coords.length < 3) return;
+                            const first = coords[0], last = coords[coords.length - 1];
+                            if (first[0] !== last[0] || first[1] !== last[1]) coords.push([...first]);
+                            const isEd = (p.title && (p.title.toLowerCase().includes('đã sửa') || p.title.startsWith('GIS_'))) || (p.description && (p.description.toLowerCase().includes('đã sửa') || p.description.toLowerCase().includes('dữ liệu sửa từ gis')));
+                            const feat = { type: 'Feature', geometry: { type: 'Polygon', coordinates: [coords] }, properties: { ...baseProps, Loai: 'Vùng', TieuDe: p.title, DienTich_ha: p.areaHa, TieuKhu: p.compartment || '', Khoanh: p.subCompartment || '', Lo: p.plot || '' } };
+                            if (isEd) editedFeatures.push(feat); else polyFeatures.push(feat);
+                        });
+
+                        Object.values(day.Patrols || {}).forEach(pl => {
+                            if (!Number.isFinite(pl.longitude) || !Number.isFinite(pl.latitude)) return;
+                            patrolFeatures.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [pl.longitude, pl.latitude] }, properties: { ...baseProps, Loai: 'Sự vụ', TieuDe: pl.incidentType, DoiTuong: pl.violatorName || '', DiaDiem: pl.location || '' } });
+                        });
+
+                        Object.values(day.FloraFauna || {}).forEach(ff => {
+                            if (!Number.isFinite(ff.longitude) || !Number.isFinite(ff.latitude)) return;
+                            ffFeatures.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [ff.longitude, ff.latitude] }, properties: { ...baseProps, Loai: 'Động thực vật', Ten: ff.vietnameseName || ff.scientificName || ff.appearanceDescription, SoLuong: ff.count } });
+                        });
+
+                        Object.values(day.NaturalImpacts || {}).forEach(ni => {
+                            if (!Number.isFinite(ni.longitude) || !Number.isFinite(ni.latitude)) return;
+                            niFeatures.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [ni.longitude, ni.latitude] }, properties: { ...baseProps, Loai: 'Tác động TN', NguyenNhan: ni.impactType || ni.cause, DienTich: ni.affectedAreaHa || ni.affectedArea || '' } });
+                        });
+                    });
+                });
+            });
+
+            if (summaryEl) {
+                summaryEl.innerText = `Ngày: ${dateFilter === 'ALL' ? 'Tất cả' : dateFilter} · Điểm: ${wpFeatures.length} · Tracklog: ${trkFeatures.length} · Đường: ${lineFeatures.length} · Vùng: ${polyFeatures.length} · Sự vụ: ${patrolFeatures.length} · ĐTV: ${ffFeatures.length} · TĐTN: ${niFeatures.length} · Đã sửa: ${editedFeatures.length}`;
+            }
+
+            lastSyncedLayers = [
+                { name: 'Vùng kiểm tra', color: '#0284c7', geojson: { type: 'FeatureCollection', features: polyFeatures } },
+                { name: 'Tracklog (GPX)', color: '#ff4d00', geojson: { type: 'FeatureCollection', features: trkFeatures } },
+                { name: 'Đường đo vẽ', color: '#10b981', geojson: { type: 'FeatureCollection', features: lineFeatures } },
+                { name: 'Điểm khảo sát', color: '#059669', geojson: { type: 'FeatureCollection', features: wpFeatures } },
+                { name: 'Sự vụ vi phạm', color: '#ef4444', geojson: { type: 'FeatureCollection', features: patrolFeatures } },
+                { name: 'Động thực vật', color: '#16a34a', geojson: { type: 'FeatureCollection', features: ffFeatures } },
+                { name: 'Tác động tự nhiên', color: '#f59e0b', geojson: { type: 'FeatureCollection', features: niFeatures } },
+                { name: 'Dữ liệu đã sửa', color: '#d97706', geojson: { type: 'FeatureCollection', features: editedFeatures } }
+            ];
+
+            if (frame && frame.contentWindow && geogisReady) {
+                frame.contentWindow.postMessage({
+                    type: 'BVR_LOAD_SYNCED_LAYERS',
+                    silent,
+                    layers: lastSyncedLayers
+                }, '*');
+            }
+        };
 
         window.clearAllData = () => {
             if (confirm("CẢNH BÁO NGUY HIỂM: Hành động này sẽ xóa vĩnh viễn TOÀN BỘ dữ liệu thực địa (Điểm, Hình ảnh, Tracklog, Nhật ký...) và hồ sơ Cán bộ trên hệ thống Web. Bạn có chắc chắn muốn thực hiện?")) {
@@ -967,51 +1610,105 @@
         };
 
         // Key Management
+        window.openNewKeyModal = () => {
+            window.openModal('modal-key');
+            document.getElementById('modal-title').innerText = "Tạo mã Key mới";
+            document.getElementById('key-id').value = '';
+            document.getElementById('key-id').readOnly = false;
+            const btnGen = document.getElementById('btn-generate-key');
+            if (btnGen) btnGen.classList.remove('hidden');
+            document.getElementById('key-perms').value = 'FULL';
+            document.getElementById('key-expiry').disabled = false;
+            document.getElementById('key-expiry').classList.remove('opacity-60', 'cursor-not-allowed');
+            document.getElementById('key-expiry').value = new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString().split('T')[0];
+            document.getElementById('key-note').value = '';
+            document.getElementById('key-auto-gpx').checked = false;
+            document.getElementById('key-can-sync').checked = true;
+            document.getElementById('registered-info-box').classList.add('hidden');
+            document.getElementById('device-info-box').classList.add('hidden');
+            window.generateRandomKey();
+        };
+
+        let keysListenerAttached = false;
         window.loadKeys = () => {
-            onValue(ref(db, 'ActivationKeys'), (snap) => {
-                const b = document.getElementById('key-table-body'); b.innerHTML = '';
-                const data = snap.val(); if (!data) return;
-
-                Object.keys(data).forEach(kId => {
-                    const i = data[kId];
-
-                    // Sub-account filtering: ONLY show keys assigned to this sub-account or unit
-                    if (currentUser && currentUser.role !== 'admin') {
-                        if (i.assignedAccount !== currentUser.username && i.registeredUnit !== currentUser.unit) {
-                            return;
-                        }
-                    }
-
-                    const isExp = Date.now() > i.expiryTimestamp;
-                    const statusClass = i.isActive ? (isExp ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-800') : 'bg-red-100 text-red-700';
-                    const statusText = i.isActive ? (isExp ? 'HẾT HẠN' : 'ĐANG BẬT') : 'ĐÃ KHÓA';
-
-                    const assignedInfo = i.assignedAccount
-                        ? `<span class="px-2.5 py-1 bg-emerald-50 text-emerald-800 rounded-lg text-[10px] font-black uppercase border border-emerald-200">${i.assignedAccount}</span>`
-                        : (i.registeredUnit ? `<span class="text-xs font-bold text-slate-600">${i.registeredUnit}</span>` : '<span class="text-slate-300 italic text-xs">Chưa gán</span>');
-
-                    const regInfo = i.registeredName ? `<p class="font-bold text-slate-800 text-xs">${i.registeredName}</p><p class="text-[10px] text-slate-400">${i.registeredUnit || ''} | ${i.registeredDept || ''}</p>` : '<span class="text-slate-300 italic text-xs">Chưa kích hoạt App</span>';
-
-                    b.insertAdjacentHTML('beforeend', `
-                        <tr class="hover:bg-slate-50 transition">
-                            <td class="p-6 font-mono font-black text-emerald-700 text-base">${kId}</td>
-                            <td class="p-6 font-bold text-slate-600 text-xs">${new Date(i.expiryTimestamp).toLocaleDateString('vi-VN')}</td>
-                            <td class="p-6">${assignedInfo}</td>
-                            <td class="p-6">${regInfo}</td>
-                            <td class="p-6 text-center">${i.autoGpx ? '<i class="fas fa-circle-check text-emerald-600 text-xl"></i>' : '<i class="fas fa-circle-xmark text-slate-200 text-xl"></i>'}</td>
-                            <td class="p-6"><span class="px-3 py-1 rounded-full text-[10px] font-black uppercase ${statusClass}">${statusText}</span></td>
-                            <td class="p-6 text-right space-x-1">
-                                <button onclick="openEditKey('${kId}')" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-700 hover:text-white transition-all"><i class="fas fa-edit"></i></button>
-                                ${currentUser && currentUser.role === 'admin' ? `<button onclick="deleteKey('${kId}')" class="w-8 h-8 rounded-lg bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all"><i class="fas fa-trash"></i></button>` : ''}
-                            </td>
-                        </tr>
-                    `);
+            if (!keysListenerAttached) {
+                keysListenerAttached = true;
+                onValue(ref(db, 'ActivationKeys'), (snap) => {
+                    cachedAllKeys = snap.val() || {};
+                    window.renderFilteredKeys();
                 });
+            } else {
+                window.renderFilteredKeys();
+            }
+        };
 
-                if (b.children.length === 0) {
-                    b.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-slate-400 italic">Không có mã Key nào được gán cho tài khoản này.</td></tr>';
+        window.renderFilteredKeys = () => {
+            const b = document.getElementById('key-table-body'); b.innerHTML = '';
+            const search = (document.getElementById('key-search')?.value || '').trim().toLowerCase();
+            const statusFilter = document.getElementById('key-status-filter')?.value || 'ALL';
+            const data = cachedAllKeys || {};
+
+            Object.keys(data).forEach(kId => {
+                const i = data[kId];
+                if (!isKeyAllowedForCurrentUser(kId, i)) return;
+
+                const isExp = Date.now() > i.expiryTimestamp;
+                const hasDevice = Boolean(i.deviceId && i.deviceId.trim() !== "");
+                const hasProfile = Boolean(i.registeredName && i.registeredName.trim() !== "" && i.registeredName !== "Khách");
+                let statusKey = 'ACTIVE', statusClass = 'bg-emerald-100 text-emerald-800', statusText = 'ĐÃ KÍCH HOẠT';
+                if (!i.isActive) {
+                    statusKey = 'LOCKED'; statusClass = 'bg-red-100 text-red-700'; statusText = 'ĐÃ KHÓA';
+                } else if (isExp) {
+                    statusKey = 'EXPIRED'; statusClass = 'bg-amber-100 text-amber-700'; statusText = 'HẾT HẠN';
+                } else if (!hasDevice) {
+                    statusKey = 'UNBOUND'; statusClass = 'bg-slate-100 text-slate-600'; statusText = 'CHƯA GẮN MÁY';
+                } else if (!hasProfile) {
+                    statusKey = 'WAIT_PROFILE'; statusClass = 'bg-sky-100 text-sky-800'; statusText = 'CHỜ ĐIỀN HỒ SƠ';
                 }
+
+                if (statusFilter !== 'ALL' && statusKey !== statusFilter) return;
+                if (search) {
+                    const hay = `${kId} ${i.registeredName || ''} ${i.registeredPhone || ''} ${i.registeredUnit || ''} ${i.assignedAccount || ''}`.toLowerCase();
+                    if (!hay.includes(search)) return;
+                }
+
+                const assignedInfo = i.assignedAccount
+                    ? `<span class="px-2.5 py-1 bg-emerald-50 text-emerald-800 rounded-lg text-[10px] font-black uppercase border border-emerald-200">${i.assignedAccount}</span>`
+                    : (i.registeredUnit ? `<span class="text-xs font-bold text-slate-600">${i.registeredUnit}</span>` : '<span class="text-slate-300 italic text-xs">Chưa gán</span>');
+
+                const deviceBadge = hasDevice ? `<p class="text-[10px] font-mono text-emerald-700 mt-0.5"><i class="fas fa-mobile-screen-button mr-1"></i>ID: ${i.deviceId}</p>` : '';
+                const regInfo = hasProfile
+                    ? `<p class="font-bold text-slate-800 text-xs">${i.registeredName}</p><p class="text-[10px] text-slate-500">${i.registeredEmail || ''} ${i.registeredPhone ? '• ' + i.registeredPhone : ''}</p><p class="text-[10px] text-slate-400">${i.registeredUnit || ''} | ${i.registeredDept || ''}</p>${deviceBadge}`
+                    : (hasDevice
+                        ? `<p class="font-bold text-sky-700 text-xs">Đã gắn thiết bị (Chưa nhập hồ sơ)</p>${deviceBadge}`
+                        : '<span class="text-slate-300 italic text-xs">Chưa kích hoạt App</span>');
+
+                const syncBadge = i.canSync !== false
+                    ? '<span class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 text-[10px] font-black">Đồng bộ: Bật</span>'
+                    : '<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 text-[10px] font-bold">Đồng bộ: Tắt</span>';
+                const gpxBadge = i.autoGpx
+                    ? '<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-black">GPX: Bật</span>'
+                    : '<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 text-[10px] font-bold">GPX: Tắt</span>';
+
+                b.insertAdjacentHTML('beforeend', `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="p-5 font-mono font-black text-emerald-700 text-base">${kId}</td>
+                        <td class="p-5 font-bold text-slate-600 text-xs">${new Date(i.expiryTimestamp).toLocaleDateString('vi-VN')}</td>
+                        <td class="p-5">${assignedInfo}</td>
+                        <td class="p-5">${regInfo}</td>
+                        <td class="p-5 text-center space-y-1"><div class="flex flex-col items-center gap-1">${syncBadge}${gpxBadge}</div></td>
+                        <td class="p-5"><span class="px-3 py-1 rounded-full text-[10px] font-black uppercase ${statusClass}">${statusText}</span></td>
+                        <td class="p-5 text-right space-x-1">
+                            <button onclick="openEditKey('${kId}')" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-700 hover:text-white transition-all"><i class="fas fa-edit"></i></button>
+                            ${currentUser && currentUser.role === 'admin' ? `<button onclick="deleteKey('${kId}')" class="w-8 h-8 rounded-lg bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all"><i class="fas fa-trash"></i></button>` : ''}
+                        </td>
+                    </tr>
+                `);
             });
+
+            if (b.children.length === 0) {
+                b.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-slate-400 italic">Không có mã Key phù hợp.</td></tr>';
+            }
         };
 
         window.openEditKey = (id) => {
@@ -1050,9 +1747,9 @@
                 document.getElementById('key-auto-gpx').checked = i.autoGpx || false;
                 document.getElementById('key-can-sync').checked = i.canSync !== false;
 
-                if (i.registeredName) {
+                if (i.registeredName || i.registeredEmail || i.registeredPhone || i.registeredUnit || i.registeredDept) {
                     document.getElementById('registered-info-box').classList.remove('hidden');
-                    document.getElementById('reg-name').innerText = i.registeredName;
+                    document.getElementById('reg-name').innerText = i.registeredName || 'Chưa cập nhật';
                     document.getElementById('reg-email').innerText = i.registeredEmail || '---';
                     document.getElementById('reg-phone').innerText = i.registeredPhone || '---';
                     document.getElementById('reg-unit').innerText = i.registeredUnit || '---';
@@ -1115,44 +1812,74 @@
         };
 
         // Officers Management
+        let officersListenerAttached = false;
         window.loadOfficers = () => {
-            onValue(ref(db, 'GlobalOfficers'), (snap) => {
-                const b = document.getElementById('officer-table-body'); b.innerHTML = '';
-                const data = snap.val(); if (!data) return;
-
-                const officerEntries = Object.entries(data);
-                officerEntries.sort((a,b) => ((a[1].unit||'')+(a[1].name||'')).localeCompare((b[1].unit||'')+(b[1].name||'')));
-
-                officerEntries.forEach(([kId, i]) => {
-                    // Filter if logged in as unit account
-                    if (currentUser && currentUser.role !== 'admin' && currentUser.unit && currentUser.unit !== 'Tất cả') {
-                        if (i.unit !== currentUser.unit) return;
-                    }
-
-                    const lastActive = i.lastActive ? new Date(i.lastActive).toLocaleString('vi-VN') : '---';
-                    b.insertAdjacentHTML('beforeend', `
-                        <tr class="hover:bg-slate-50 transition">
-                            <td class="p-6 font-black text-slate-800">${i.name}</td>
-                            <td class="p-6">
-                                <p class="font-bold text-slate-600 text-xs uppercase">${i.unit || '---'}</p>
-                                <p class="text-[10px] text-slate-400 font-medium">${i.department || 'Bộ phận tự do'}</p>
-                            </td>
-                            <td class="p-6">
-                                <p class="text-emerald-700 font-bold text-xs">${i.phone || '---'}</p>
-                                <p class="text-[10px] text-slate-400 truncate w-32">${i.email || '---'}</p>
-                            </td>
-                            <td class="p-6 font-mono text-xs text-emerald-600 font-black">${i.registrationKey || '---'}</td>
-                            <td class="p-6 text-slate-400 text-[11px] font-medium">${lastActive}</td>
-                            <td class="p-6 text-right space-x-1">
-                                <button onclick="viewOfficerData('${i.unit}', '${i.name}')" class="bg-emerald-700 text-white px-4 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-emerald-800 transition shadow-md shadow-emerald-100">Xem Hồ sơ</button>
-                                <button onclick="deleteAllOfficerData('${i.unit}', '${i.name}')" class="bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white px-3 py-2 rounded-xl font-bold text-[10px] uppercase transition shadow-sm" title="Xóa dữ liệu khảo sát của cán bộ này"><i class="fas fa-database mr-1"></i>Xóa Dữ liệu</button>
-                                <button onclick="deleteOfficer('${kId}', '${i.unit}', '${i.name}')" class="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white px-3 py-2 rounded-xl font-bold text-[10px] uppercase transition shadow-sm" title="Xóa cán bộ khỏi lực lượng BVR"><i class="fas fa-user-minus mr-1"></i>Xóa Cán bộ</button>
-                            </td>
-                        </tr>
-                    `);
+            if (!officersListenerAttached) {
+                officersListenerAttached = true;
+                onValue(ref(db, 'GlobalOfficers'), (snap) => {
+                    cachedAllOfficers = snap.val() || {};
+                    window.renderFilteredOfficers();
+                    renderTree(cachedAllOfficers);
                 });
-                renderTree(data);
+            } else {
+                window.renderFilteredOfficers();
+                renderTree(cachedAllOfficers);
+            }
+        };
+
+        window.renderFilteredOfficers = () => {
+            const b = document.getElementById('officer-table-body'); b.innerHTML = '';
+            const data = cachedAllOfficers || {};
+            const search = (document.getElementById('officer-search')?.value || '').trim().toLowerCase();
+            const unitSel = document.getElementById('officer-unit-filter');
+            const selectedUnitFilter = unitSel?.value || 'ALL';
+
+            const unitOptions = new Set();
+            const officerEntries = Object.entries(data).filter(([, i]) => i && isOfficerAllowedForCurrentUser(i));
+            officerEntries.forEach(([, i]) => { if (i.unit) unitOptions.add(i.unit); });
+
+            if (unitSel) {
+                const prev = unitSel.value;
+                unitSel.innerHTML = '<option value="ALL">Tất cả đơn vị</option>' + Array.from(unitOptions).sort().map(u => `<option value="${u}">${u}</option>`).join('');
+                if (prev && (prev === 'ALL' || unitOptions.has(prev))) unitSel.value = prev;
+            }
+
+            officerEntries.sort((a, b2) => ((a[1].unit || '') + (a[1].department || '') + (a[1].name || '')).localeCompare((b2[1].unit || '') + (b2[1].department || '') + (b2[1].name || '')));
+
+            officerEntries.forEach(([kId, i]) => {
+                if (selectedUnitFilter !== 'ALL' && i.unit !== selectedUnitFilter) return;
+                if (search) {
+                    const hay = `${i.name || ''} ${i.phone || ''} ${i.email || ''} ${i.unit || ''} ${i.department || ''} ${i.registrationKey || ''}`.toLowerCase();
+                    if (!hay.includes(search)) return;
+                }
+                const lastActive = i.lastActive ? new Date(i.lastActive).toLocaleString('vi-VN') : '---';
+                const uEsc = (i.unit || '').replace(/'/g, "\\'");
+                const nEsc = (i.name || '').replace(/'/g, "\\'");
+                b.insertAdjacentHTML('beforeend', `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="p-5 font-black text-slate-800">${i.name || '---'}</td>
+                        <td class="p-5">
+                            <p class="font-bold text-slate-700 text-xs uppercase">${i.unit || '---'}</p>
+                            <p class="text-[11px] text-slate-400 font-medium">${i.department || 'Chưa phân bộ phận'}</p>
+                        </td>
+                        <td class="p-5">
+                            <p class="text-emerald-700 font-bold text-xs">${i.phone || '---'}</p>
+                            <p class="text-[11px] text-slate-400 truncate max-w-[160px]">${i.email || '---'}</p>
+                        </td>
+                        <td class="p-5 font-mono text-xs text-emerald-600 font-black">${i.registrationKey || '---'}</td>
+                        <td class="p-5 text-slate-400 text-[11px] font-medium">${lastActive}</td>
+                        <td class="p-5 text-right space-x-1">
+                            <button onclick="viewOfficerData('${uEsc}', '${nEsc}')" class="bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-black text-[10px] uppercase tracking-wider hover:bg-emerald-800 transition shadow-sm">Xem Hồ sơ</button>
+                            <button onclick="deleteAllOfficerData('${uEsc}', '${nEsc}')" class="bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white px-3 py-2 rounded-xl font-bold text-[10px] uppercase transition shadow-sm" title="Xóa dữ liệu khảo sát của cán bộ này"><i class="fas fa-database mr-1"></i>Xóa DL</button>
+                            <button onclick="deleteOfficer('${kId}', '${uEsc}', '${nEsc}')" class="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white px-3 py-2 rounded-xl font-bold text-[10px] uppercase transition shadow-sm" title="Xóa cán bộ khỏi lực lượng BVR"><i class="fas fa-user-minus mr-1"></i>Xóa</button>
+                        </td>
+                    </tr>
+                `);
             });
+
+            if (b.children.length === 0) {
+                b.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-slate-400 italic">Không có cán bộ phù hợp.</td></tr>';
+            }
         };
 
         window.deleteOfficer = (kId, unit, name) => {
@@ -1169,10 +1896,7 @@
             const root = document.getElementById('tree-root'); root.innerHTML = ''; if (!officers) return;
             const tree = {};
             Object.values(officers).forEach(off => {
-                // Unit filtering for non-admin
-                if (currentUser && currentUser.role !== 'admin' && currentUser.unit && currentUser.unit !== 'Tất cả') {
-                    if (off.unit !== currentUser.unit) return;
-                }
+                if (!off || !isOfficerAllowedForCurrentUser(off)) return;
 
                 const u = off.unit || "Chưa phân đơn vị"; const d = off.department || "Chưa phân bộ phận";
                 if (!tree[u]) tree[u] = {}; if (!tree[u][d]) tree[u][d] = []; tree[u][d].push(off);
@@ -1205,34 +1929,55 @@
         }
 
         window.selectOfficerPath = (unit, name, el) => {
-            selectedOfficer = name; selectedUnit = unit;
+            selectedOfficer = name; selectedUnit = unit; selectedDate = "";
             const sUnit = sanitizeKey(unit) || 'DonVi';
             const sName = sanitizeKey(name) || 'CanBo';
             document.querySelectorAll('.tree-node-active').forEach(b => b.classList.remove('tree-node-active'));
             if (el) el.classList.add('tree-node-active');
-            else { const b = document.getElementById(`btn-off-${name.replace(/\s+/g, '')}`); if (b) b.classList.add('tree-node-active'); }
+            else { const b = document.getElementById(`btn-off-${(name || '').replace(/\s+/g, '')}`); if (b) b.classList.add('tree-node-active'); }
             document.getElementById('data-welcome').classList.add('hidden');
             document.getElementById('data-display').classList.remove('hidden');
-            document.getElementById('view-officer').innerText = name; document.getElementById('view-unit').innerText = unit;
-            onValue(ref(db, `Units/${sUnit}/${sName}/Surveys`), (snap) => {
-                const dateSel = document.getElementById('date-selector'); dateSel.innerHTML = ''; const dates = snap.val();
-                if (!dates) { dateSel.innerHTML = '<p class="text-xs text-slate-400 italic">Chưa có dữ liệu khảo sát</p>'; return; }
-                Object.keys(dates).sort().reverse().forEach(d => {
-                    const b = document.createElement('button'); b.className = "date-chip px-5 py-2.5 bg-white border-2 border-slate-100 rounded-2xl text-xs font-black text-slate-400 hover:border-emerald-600 transition-all";
-                    b.innerText = d; b.onclick = () => loadDayData(d, b); dateSel.appendChild(b);
-                    if (d === selectedDate || !selectedDate) { loadDayData(d, b); }
+            document.getElementById('view-officer').innerText = name || 'Cán bộ';
+            document.getElementById('view-unit').innerText = unit || 'Đơn vị';
+            setTimeout(() => { if (map) map.invalidateSize(); }, 150);
+
+            if (surveysListenerOff) { try { surveysListenerOff(); } catch (_) {} surveysListenerOff = null; }
+            surveysListenerOff = onValue(ref(db, `Units/${sUnit}/${sName}/Surveys`), (snap) => {
+                const dateSel = document.getElementById('date-selector'); dateSel.innerHTML = '';
+                const dates = snap.val();
+                if (!dates) {
+                    activeDayData = null;
+                    if (mapLayers) { mapLayers.markers.clearLayers(); mapLayers.paths.clearLayers(); mapLayers.polygons.clearLayers(); }
+                    dateSel.innerHTML = '<p class="text-xs text-slate-400 italic">Chưa có dữ liệu khảo sát đồng bộ</p>';
+                    document.getElementById('tab-data-container').innerHTML = '<p class="text-center py-20 text-slate-300 font-bold uppercase">CHƯA CÓ DỮ LIỆU ĐỒNG BỘ CHO CÁN BỘ NÀY</p>';
+                    return;
+                }
+                const sorted = Object.keys(dates).sort().reverse();
+                sorted.forEach((d, idx) => {
+                    const b = document.createElement('button');
+                    b.className = "date-chip px-4 py-2 bg-white border-2 border-slate-100 rounded-xl text-xs font-black text-slate-400 hover:border-emerald-600 transition-all";
+                    b.innerText = d;
+                    b.onclick = () => loadDayData(d, b);
+                    dateSel.appendChild(b);
+                    if ((selectedDate && d === selectedDate) || (!selectedDate && idx === 0)) {
+                        loadDayData(d, b);
+                    }
                 });
             });
         };
 
         function loadDayData(date, btn) {
-            selectedDate = date; document.querySelectorAll('.date-chip').forEach(b => b.classList.remove('active')); if (btn) btn.classList.add('active');
+            selectedDate = date;
+            document.querySelectorAll('.date-chip').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
             const sUnit = sanitizeKey(selectedUnit) || 'DonVi';
             const sName = sanitizeKey(selectedOfficer) || 'CanBo';
-            onValue(ref(db, `Units/${sUnit}/${sName}/Surveys/${date}`), (snap) => {
-                activeDayData = snap.val() || { Waypoints:{}, Patrols:{}, Tracks:{}, Polygons:{}, FloraFauna:{}, NaturalImpacts:{}, DailyJournal:null };
+            if (dayListenerOff) { try { dayListenerOff(); } catch (_) {} dayListenerOff = null; }
+            dayListenerOff = onValue(ref(db, `Units/${sUnit}/${sName}/Surveys/${date}`), (snap) => {
+                activeDayData = snap.val() || { Waypoints:{}, Patrols:{}, Tracks:{}, Polygons:{}, FloraFauna:{}, NaturalImpacts:{}, MapExtracts:{}, DailyJournal:null };
                 mapLayers.markers.clearLayers(); mapLayers.paths.clearLayers(); mapLayers.polygons.clearLayers();
-                updateMapData(); switchTab('img');
+                updateMapData();
+                switchTab('img');
             });
         }
 
@@ -1722,9 +2467,19 @@ ${i.photoUrl.split('|').filter(Boolean).map((u, idx) => `<a href="${u}" target="
                 container.innerHTML = h + '</div>';
             } else if (t === 'edited') {
                 let h = '<div class="space-y-6">';
-                const editedPolys = Object.values(activeDayData.Polygons || {}).filter(p => (p.title && p.title.includes('[ĐÃ SỬA]')) || (p.description && p.description.includes('[ĐÃ SỬA]')));
-                const editedTracks = Object.values(activeDayData.Tracks || {}).filter(trk => (trk.title && trk.title.includes('[ĐÃ SỬA]')) || trk.category === 'EDITED_LINE');
-                const editedWps = Object.values(activeDayData.Waypoints || {}).filter(w => (w.title && w.title.includes('[ĐÃ SỬA]')) || (w.description && w.description.includes('[ĐÃ SỬA]')));
+                const editedPolys = Object.values(activeDayData.Polygons || {}).filter(p =>
+                    (p.title && (p.title.toLowerCase().includes('đã sửa') || p.title.startsWith('GIS_'))) ||
+                    (p.description && (p.description.toLowerCase().includes('đã sửa') || p.description.toLowerCase().includes('dữ liệu sửa từ gis')))
+                );
+                const editedTracks = Object.values(activeDayData.Tracks || {}).filter(trk =>
+                    (trk.title && (trk.title.toLowerCase().includes('đã sửa') || trk.title.startsWith('GIS_'))) ||
+                    trk.category === 'EDITED_LINE' ||
+                    trk.category === 'EDITED_GIS_LINE'
+                );
+                const editedWps = Object.values(activeDayData.Waypoints || {}).filter(w =>
+                    (w.title && w.title.toLowerCase().includes('đã sửa')) ||
+                    (w.description && w.description.toLowerCase().includes('đã sửa'))
+                );
                 
                 const totalEdited = editedPolys.length + editedTracks.length + editedWps.length;
                 if (totalEdited === 0) {
@@ -1971,7 +2726,7 @@ ${i.photoUrl.split('|').filter(Boolean).map((u, idx) => `<a href="${u}" target="
                 currentUser = JSON.parse(savedSession);
                 document.getElementById('login-overlay').classList.add('hidden');
                 applyUserPermissions();
-                window.showPage(currentUser.role === 'admin' ? 'dashboard' : 'keys');
+                window.showPage('dashboard');
             } catch(e) {
                 localStorage.removeItem('admin_user_session');
             }

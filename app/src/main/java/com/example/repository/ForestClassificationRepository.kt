@@ -5,6 +5,7 @@ import android.util.Log
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.util.zip.ZipInputStream
 
@@ -108,18 +109,34 @@ object ForestClassificationRepository {
         }
     }
 
+    private fun normalizeColorHex(hex: String): String {
+        return when (hex.trim().uppercase()) {
+            "\$DT1" -> "#E6DC96"
+            "\$DT2" -> "#C8F064"
+            "\$DKH" -> "#DCDCDC"
+            else -> if (hex.startsWith("#")) hex else "#$hex"
+        }
+    }
+
     private fun loadForestTypes(context: Context) {
         try {
             val jsonString = readAssetContent(context, "bvr_forest_types.json")
             if (jsonString.isNotBlank()) {
                 val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
                 val listType = Types.newParameterizedType(List::class.java, ForestTypeInfo::class.java)
-                val list = moshi.adapter<List<ForestTypeInfo>>(listType).fromJson(jsonString)
+                val trimmed = jsonString.trim()
+                val arrayJson = if (trimmed.startsWith("{")) {
+                    JSONObject(trimmed).optJSONArray("value")?.toString() ?: trimmed
+                } else {
+                    trimmed
+                }
+                val list = moshi.adapter<List<ForestTypeInfo>>(listType).fromJson(arrayJson)
                 if (list != null) {
                     forestTypes.clear()
-                    forestTypes.addAll(list)
                     forestMap.clear()
-                    list.forEach { item ->
+                    list.forEach { rawItem ->
+                        val item = rawItem.copy(hex = normalizeColorHex(rawItem.hex))
+                        forestTypes.add(item)
                         if (item.code.isNotBlank()) {
                             forestMap[item.code.uppercase()] = item
                         }
@@ -145,12 +162,19 @@ object ForestClassificationRepository {
             if (jsonString.isNotBlank()) {
                 val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
                 val listType = Types.newParameterizedType(List::class.java, LandTypeInfo::class.java)
-                val list = moshi.adapter<List<LandTypeInfo>>(listType).fromJson(jsonString)
+                val trimmed = jsonString.trim()
+                val arrayJson = if (trimmed.startsWith("{")) {
+                    JSONObject(trimmed).optJSONArray("value")?.toString() ?: trimmed
+                } else {
+                    trimmed
+                }
+                val list = moshi.adapter<List<LandTypeInfo>>(listType).fromJson(arrayJson)
                 if (list != null) {
                     landTypes.clear()
-                    landTypes.addAll(list)
                     landMap.clear()
-                    list.forEach { item ->
+                    list.forEach { rawItem ->
+                        val item = rawItem.copy(hex = normalizeColorHex(rawItem.hex))
+                        landTypes.add(item)
                         if (item.code.isNotBlank()) {
                             landMap[item.code.uppercase()] = item
                         }
@@ -210,10 +234,48 @@ object ForestClassificationRepository {
     fun getForestTypeByCode(code: String): ForestTypeInfo? {
         val clean = code.trim().uppercase().replace(Regex("\\.0$"), "")
         val nonAccent = removeAccents(clean)
-        return forestMap[clean] 
+
+        // Tra cứu theo bảng mã chính
+        val direct = forestMap[clean] 
             ?: forestMap[clean.padStart(2, '0')]
             ?: forestMap[nonAccent]
-            ?: forestMap.entries.find { it.key.contains(clean) || clean.contains(it.key) }?.value
+        if (direct != null) return direct
+
+        // Tra cứu mã tương đương (Bảng mã mới & cũ song song)
+        val aliasCode = when (clean) {
+            "TXG1" -> "TXG"
+            "TXB1" -> "TXB"
+            "TXN1" -> "TXN"
+            "TXK1" -> "TXK"
+            "TXP1" -> "TXP"
+            "TXG2" -> "NRLG"
+            "TXB2" -> "NRLB"
+            "TXN2" -> "NRLN"
+            "TXK2" -> "NRLK"
+            "TXP2" -> "NRLP"
+            "RLG1" -> "RLG"
+            "RLB1" -> "RLB"
+            "LKG1" -> "LKG"
+            "LKB1" -> "LKB"
+            "RKG1" -> "RKG"
+            "RKB1" -> "RKB"
+            "TXDG1" -> "TXDG"
+            "TXDB1" -> "TXDB"
+            "RNM1" -> "RNM"
+            "RNP1" -> "RNP"
+            "RNN1" -> "RNN"
+            "HG1" -> "HG1"
+            "RT" -> "RTG"
+            "DTTS" -> "DT2"
+            "DKH" -> "DTK"
+            "DTK" -> "DKH"
+            else -> null
+        }
+        if (aliasCode != null) {
+            forestMap[aliasCode]?.let { return it }
+        }
+
+        return forestMap.entries.find { it.key.contains(clean) || clean.contains(it.key) }?.value
             ?: forestTypes.find { it.vn.contains(code, ignoreCase = true) }
     }
 
@@ -228,9 +290,9 @@ object ForestClassificationRepository {
     }
 
     /**
-     * Finds matching HEX color for Circular 16/2023 / BNNPTNT forest classification code.
+     * Finds matching HEX color for Forestry classification code (gộp TT16/2023 & TT33/2018).
      */
-    fun getTT16Color(code: String): String? {
+    fun getForestryColor(code: String): String? {
         val cleanCode = code.trim().uppercase()
         val ft = getForestTypeByCode(cleanCode)
         if (ft != null) return ft.hex
@@ -240,16 +302,14 @@ object ForestClassificationRepository {
     }
 
     /**
+     * Finds matching HEX color for Circular 16/2023 / BNNPTNT forest classification code.
+     */
+    fun getTT16Color(code: String): String? = getForestryColor(code)
+
+    /**
      * Finds matching HEX color for Circular 33/2018 / BNNPTNT forest classification code.
      */
-    fun getTT33Color(code: String): String? {
-        val cleanCode = code.trim().uppercase()
-        val ft = getForestTypeByCode(cleanCode)
-        if (ft != null) return ft.hex
-        val lt = getLandTypeByCode(cleanCode)
-        if (lt != null) return lt.hex
-        return null
-    }
+    fun getTT33Color(code: String): String? = getForestryColor(code)
 
     /**
      * Finds matching HEX color for a forest or land classification code (TT 16/2023 & TT 33/2018).

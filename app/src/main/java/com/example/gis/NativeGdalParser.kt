@@ -148,6 +148,8 @@ object NativeGdalParser {
 
             
 
+            "bvr_cad",
+            "bvr_dgn",
             "gdal",
 
             "gdalalljni",
@@ -698,7 +700,13 @@ object NativeGdalParser {
                 }
             }
 
-            normalizeFeatureCoordinates(decodedFeatures, centralMeridian, zoneDegrees)
+            val tabShift = if (ext == "tab" && file.exists()) {
+                try {
+                    CoordinateSystemConverter.extractVn2000Metadata(file.readText())?.datumShift
+                } catch (_: Throwable) { null }
+            } else null
+
+            normalizeFeatureCoordinates(decodedFeatures, centralMeridian, zoneDegrees, tabShift)
 
         } catch (e: Throwable) {
 
@@ -798,7 +806,9 @@ object NativeGdalParser {
 
         cm: Double,
 
-        zd: Int
+        zd: Int,
+
+        datumShift: DatumShift? = null
 
     ): List<GisFeature> {
 
@@ -838,7 +848,7 @@ object NativeGdalParser {
 
         // 2. Chọn MỘT phép biến đổi duy nhất cho cả file
 
-        val transform = CadCoordinateResolver.resolve(xs.toDoubleArray(), ys.toDoubleArray(), cm, zd)
+        val transform = CadCoordinateResolver.resolve(xs.toDoubleArray(), ys.toDoubleArray(), cm, zd, datumShift)
 
         Log.i(TAG, "Coordinate transform for layer: $transform (${features.size} features, $totalPts points)")
 

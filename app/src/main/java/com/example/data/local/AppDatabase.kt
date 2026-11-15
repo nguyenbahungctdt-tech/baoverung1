@@ -20,7 +20,7 @@ import com.baoverung.app.data.local.entity.*
         FloraFaunaLogEntity::class,
         NaturalImpactLogEntity::class
     ],
-    version = 20,
+    version = 21,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -46,11 +46,19 @@ abstract class AppDatabase : RoomDatabase() {
                 if (false) {
                     
                 }
+                val MIGRATION_20_21 = object : androidx.room.migration.Migration(20, 21) {
+                    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        try {
+                            db.execSQL("ALTER TABLE daily_journals ADD COLUMN mapExtractPdfPath TEXT NOT NULL DEFAULT ''")
+                        } catch (_: Throwable) {}
+                    }
+                }
+
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "baoverung_survey_gis.db"
-                ).fallbackToDestructiveMigration().build()
+                ).addMigrations(MIGRATION_20_21).fallbackToDestructiveMigration().build()
                 INSTANCE = instance
                 instance
             }

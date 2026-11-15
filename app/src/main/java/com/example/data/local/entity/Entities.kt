@@ -107,7 +107,8 @@ data class DailyJournalEntity(
     val commune: String = "",
     val forestOwner: String = "",
     val patrolRoute: String = "",
-    val fireRiskLevel: String = "Cấp I" // Cấp dự báo cháy rừng (Cấp I đến Cấp V)
+    val fireRiskLevel: String = "Cấp I", // Cấp dự báo cháy rừng (Cấp I đến Cấp V)
+    val mapExtractPdfPath: String = "" // Đường dẫn tệp PDF Sơ đồ trích lục bản đồ đính kèm
 )
 
 @Entity(tableName = "email_queue")

@@ -227,6 +227,8 @@ object KmlParser {
                         val eX = kotlin.math.min(kotlin.math.abs(latCandidate), kotlin.math.abs(lonCandidate))
                         val nY = kotlin.math.max(kotlin.math.abs(latCandidate), kotlin.math.abs(lonCandidate))
                         CoordinateSystemConverter.vn2000ToWgs84(eX, nY, 107.75, 3)
+                    } else if (kotlin.math.abs(latCandidate) > 90.0 && kotlin.math.abs(lonCandidate) <= 90.0) {
+                        Pair(lonCandidate, latCandidate)
                     } else {
                         Pair(latCandidate, lonCandidate)
                     }

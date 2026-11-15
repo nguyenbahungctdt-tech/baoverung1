@@ -2,32 +2,40 @@ package com.baoverung.app.ui.converter
 
 import android.content.Context
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.baoverung.app.gis.CoordinateSystem
 import com.baoverung.app.gis.CoordinateSystemConverter
 import com.baoverung.app.ui.components.SystemSelector
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
 import java.io.BufferedReader
 import java.io.File
 import java.io.FileOutputStream
@@ -39,32 +47,91 @@ import java.util.Locale
 fun CoordinateConverterScreen(
     onBack: () -> Unit
 ) {
-    var selectedTabIndex by remember { mutableStateOf(0) }
-    val tabs = listOf("Nhập tay", "Danh sách", "Tệp (CSV/Excel)")
+    var selectedTabIndex by remember { mutableIntStateOf(0) }
+    val tabs = listOf(
+        "Nhập tay" to Icons.Default.EditLocationAlt,
+        "Danh sách" to Icons.Default.FormatListNumbered,
+        "Tệp CSV" to Icons.Default.UploadFile
+    )
 
     Scaffold(
+        containerColor = Color(0xFF0B1120),
         topBar = {
-            TopAppBar(
-                title = { Text("CHUYỂN ĐỔI HỆ CHIẾU", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Quay lại")
+            Surface(color = Color(0xFF0F172A), shadowElevation = 4.dp) {
+                Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại", tint = Color.White)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "CHUYỂN ĐỔI TỌA ĐỘ",
+                                fontWeight = FontWeight.Black,
+                                fontSize = 16.sp,
+                                color = Color.White
+                            )
+                            Text(
+                                "Quy đổi chuẩn VN-2000 ↔ WGS-84 (DD & DMS)",
+                                fontSize = 11.sp,
+                                color = Color(0xFF94A3B8)
+                            )
+                        }
+                    }
+
+                    // Segmented Pill Tab Bar
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFF1E293B),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            tabs.forEachIndexed { index, (title, icon) ->
+                                val selected = selectedTabIndex == index
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) Color(0xFF10B981) else Color.Transparent,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { selectedTabIndex = index }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            icon,
+                                            contentDescription = null,
+                                            tint = if (selected) Color.White else Color(0xFF94A3B8),
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(Modifier.width(5.dp))
+                                        Text(
+                                            text = title,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) Color.White else Color(0xFFCBD5E1)
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-            )
+            }
         }
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-            TabRow(selectedTabIndex = selectedTabIndex) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTabIndex == index,
-                        onClick = { selectedTabIndex = index },
-                        text = { Text(title, fontSize = 12.sp) }
-                    )
-                }
-            }
-
+        Box(modifier = Modifier.padding(padding).fillMaxSize()) {
             when (selectedTabIndex) {
                 0 -> ManualConverter()
                 1 -> ListConverter()
@@ -76,124 +143,226 @@ fun CoordinateConverterScreen(
 
 @Composable
 fun ManualConverter() {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+
     var inputX by remember { mutableStateOf("") }
     var inputY by remember { mutableStateOf("") }
     var sourceSystem by remember { mutableStateOf(CoordinateSystemConverter.SYSTEMS[1]) }
     var targetSystem by remember { mutableStateOf(CoordinateSystemConverter.SYSTEMS[0]) }
-    
+
     var resultLat by remember { mutableStateOf("") }
     var resultLon by remember { mutableStateOf("") }
     var resultX by remember { mutableStateOf("") }
     var resultY by remember { mutableStateOf("") }
-    
-    // Store raw WGS84 results for DMS display
     var rawWgs84Lat by remember { mutableDoubleStateOf(0.0) }
     var rawWgs84Lon by remember { mutableDoubleStateOf(0.0) }
+
+    fun performConvert() {
+        val x = inputX.replace(",", ".").trim().toDoubleOrNull()
+        val y = inputY.replace(",", ".").trim().toDoubleOrNull()
+        if (x == null || y == null) {
+            Toast.makeText(context, "Vui lòng nhập đầy đủ giá trị tọa độ hợp lệ", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val (lat, lon) = if (sourceSystem.projection == "WGS84") Pair(y, x)
+        else CoordinateSystemConverter.toWgs84(x, y, sourceSystem)
+
+        val (tx, ty) = CoordinateSystemConverter.fromWgs84(lat, lon, targetSystem)
+        rawWgs84Lat = lat
+        rawWgs84Lon = lon
+
+        if (targetSystem.projection == "WGS84") {
+            if (targetSystem.id == "WGS84_DMS") {
+                resultLon = CoordinateSystemConverter.formatDecimalToDms(tx)
+                resultLat = CoordinateSystemConverter.formatDecimalToDms(ty)
+            } else {
+                resultLon = String.format(Locale.US, "%.6f", tx)
+                resultLat = String.format(Locale.US, "%.6f", ty)
+            }
+            resultX = ""; resultY = ""
+        } else {
+            resultX = String.format(Locale.US, "%.2f", tx)
+            resultY = String.format(Locale.US, "%.2f", ty)
+            resultLon = ""; resultLat = ""
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("HỆ CHIẾU NGUỒN", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        // Card Hệ chiếu nguồn + Nhập liệu
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = Color(0xFF0F172A),
+            border = BorderStroke(1.dp, Color(0xFF1E293B))
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    Text("HỆ CHIẾU NGUỒN (ĐẦU VÀO)", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Color(0xFF38BDF8), letterSpacing = 0.5.sp)
+                    if (inputX.isNotEmpty() || inputY.isNotEmpty()) {
+                        Text(
+                            "Xóa",
+                            fontSize = 11.sp,
+                            color = Color(0xFFF87171),
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable {
+                                inputX = ""; inputY = ""; resultLat = ""; resultX = ""
+                            }
+                        )
+                    }
+                }
                 SystemSelector(selected = sourceSystem, onSelect = { sourceSystem = it })
-                
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = inputX,
                         onValueChange = { inputX = it },
-                        label = { Text(if (sourceSystem.projection == "WGS84") "Longitude" else "Kinh độ X / Easting") },
+                        label = { Text(if (sourceSystem.projection == "WGS84") "Kinh độ (Lon)" else "Tọa độ X (Easting)", fontSize = 11.sp) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color(0xFF38BDF8),
+                            unfocusedBorderColor = Color(0xFF334155),
+                            focusedLabelColor = Color(0xFF38BDF8),
+                            unfocusedLabelColor = Color(0xFF94A3B8)
+                        ),
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = inputY,
                         onValueChange = { inputY = it },
-                        label = { Text(if (sourceSystem.projection == "WGS84") "Latitude" else "Vĩ độ Y / Northing") },
+                        label = { Text(if (sourceSystem.projection == "WGS84") "Vĩ độ (Lat)" else "Tọa độ Y (Northing)", fontSize = 11.sp) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color(0xFF38BDF8),
+                            unfocusedBorderColor = Color(0xFF334155),
+                            focusedLabelColor = Color(0xFF38BDF8),
+                            unfocusedLabelColor = Color(0xFF94A3B8)
+                        ),
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
 
-        Icon(Icons.Default.SyncAlt, contentDescription = null, modifier = Modifier.align(Alignment.CenterHorizontally).size(32.dp))
+        // Nút Hoán đổi Hệ Nguồn <-> Hệ Đích
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            HorizontalDivider(color = Color(0xFF1E293B))
+            Surface(
+                shape = CircleShape,
+                color = Color(0xFF10B981),
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .clickable {
+                        val tmp = sourceSystem
+                        sourceSystem = targetSystem
+                        targetSystem = tmp
+                    }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.SwapVert, contentDescription = "Hoán đổi hệ chiếu", tint = Color.White, modifier = Modifier.size(22.dp))
+                }
+            }
+        }
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("HỆ CHIẾU ĐÍCH", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+        // Card Hệ chiếu đích
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = Color(0xFF0F172A),
+            border = BorderStroke(1.dp, Color(0xFF1E293B))
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("HỆ CHIẾU ĐÍCH (ĐẦU RA)", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Color(0xFF34D399), letterSpacing = 0.5.sp)
                 SystemSelector(selected = targetSystem, onSelect = { targetSystem = it })
             }
         }
 
+        // Nút Chuyển đổi nổi bật
         Button(
-            onClick = {
-                val x = inputX.toDoubleOrNull() ?: 0.0
-                val y = inputY.toDoubleOrNull() ?: 0.0
-                
-                // Convert source to WGS84 first
-                val (lat, lon) = if (sourceSystem.projection == "WGS84") Pair(y, x) 
-                                 else CoordinateSystemConverter.toWgs84(x, y, sourceSystem)
-                
-                // Convert WGS84 to target
-                val (tx, ty) = CoordinateSystemConverter.fromWgs84(lat, lon, targetSystem)
-                
-                if (targetSystem.projection == "WGS84") {
-                    rawWgs84Lat = ty
-                    rawWgs84Lon = tx
-                    if (targetSystem.id == "WGS84_DMS") {
-                        resultLon = CoordinateSystemConverter.formatDecimalToDms(tx)
-                        resultLat = CoordinateSystemConverter.formatDecimalToDms(ty)
-                    } else {
-                        resultLon = String.format(Locale.getDefault(), "%.6f", tx)
-                        resultLat = String.format(Locale.getDefault(), "%.6f", ty)
-                    }
-                    resultX = ""; resultY = ""
-                } else {
-                    resultX = String.format(Locale.getDefault(), "%.2f", tx)
-                    resultY = String.format(Locale.getDefault(), "%.2f", ty)
-                    resultLon = ""; resultLat = ""
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
+            onClick = { performConvert() },
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
         ) {
-            Text("CHUYỂN ĐỔI")
+            Icon(Icons.Default.Transform, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("CHUYỂN ĐỔI TỌA ĐỘ", fontWeight = FontWeight.Black, fontSize = 13.5.sp)
         }
 
+        // Thẻ Kết quả
         if (resultLat.isNotEmpty() || resultX.isNotEmpty()) {
-            Card(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                shape = RoundedCornerShape(18.dp),
+                color = Color(0xFF064E3B).copy(alpha = 0.4f),
+                border = BorderStroke(1.5.dp, Color(0xFF10B981).copy(alpha = 0.5f))
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("KẾT QUẢ CHUYỂN ĐỔI:", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                    
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("KẾT QUẢ CHUYỂN ĐỔI", fontWeight = FontWeight.Black, fontSize = 12.sp, color = Color(0xFF34D399))
+                        val copyStr = if (resultLat.isNotEmpty()) "$rawWgs84Lat, $rawWgs84Lon" else "$resultX, $resultY"
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xFF10B981).copy(alpha = 0.2f),
+                            modifier = Modifier.clickable {
+                                clipboard.setText(AnnotatedString(copyStr))
+                                Toast.makeText(context, "Đã sao chép tọa độ: $copyStr", Toast.LENGTH_SHORT).show()
+                            }
+                        ) {
+                            Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.ContentCopy, contentDescription = null, tint = Color(0xFF34D399), modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Sao chép", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF34D399))
+                            }
+                        }
+                    }
+
                     if (resultLat.isNotEmpty()) {
-                        val decimalLon = String.format(Locale.getDefault(), "%.6f", rawWgs84Lon)
-                        val decimalLat = String.format(Locale.getDefault(), "%.6f", rawWgs84Lat)
+                        val decimalLon = String.format(Locale.US, "%.6f", rawWgs84Lon)
+                        val decimalLat = String.format(Locale.US, "%.6f", rawWgs84Lat)
                         val dmsLonStr = CoordinateSystemConverter.formatDecimalToDms(rawWgs84Lon)
                         val dmsLatStr = CoordinateSystemConverter.formatDecimalToDms(rawWgs84Lat)
-                        
-                        Column {
-                            Text("Tọa độ Thập phân (Decimal):", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            Text("Kinh độ (Lon): $decimalLon", fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                            Text("Vĩ độ (Lat): $decimalLat", fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                        }
-                        
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp).alpha(0.3f))
 
-                        Column {
-                            Text("Tọa độ Độ Phút Giây (DMS):", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            Text("Lon: $dmsLonStr", fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                            Text("Lat: $dmsLatStr", fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFF0F172A).copy(alpha = 0.7f)) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("THẬP PHÂN (DECIMAL DEGREES)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF94A3B8))
+                                Text("Vĩ độ (Lat):  $decimalLat", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White, fontFamily = FontFamily.Monospace)
+                                Text("Kinh độ (Lon): $decimalLon", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White, fontFamily = FontFamily.Monospace)
+                            }
+                        }
+
+                        Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFF0F172A).copy(alpha = 0.7f)) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("ĐỘ - PHÚT - GIÂY (DMS)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF94A3B8))
+                                Text("Lat: $dmsLatStr", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF38BDF8), fontFamily = FontFamily.Monospace)
+                                Text("Lon: $dmsLonStr", fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF38BDF8), fontFamily = FontFamily.Monospace)
+                            }
                         }
                     } else {
-                        Column {
-                            Text("Tọa độ ${targetSystem.name}:", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            Text("x: $resultX", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text("y: $resultY", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFF0F172A).copy(alpha = 0.7f)) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(targetSystem.name.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF94A3B8))
+                                Text("X (Đông): $resultX m", fontSize = 17.sp, fontWeight = FontWeight.Black, color = Color.White, fontFamily = FontFamily.Monospace)
+                                Text("Y (Bắc):  $resultY m", fontSize = 17.sp, fontWeight = FontWeight.Black, color = Color.White, fontFamily = FontFamily.Monospace)
+                            }
                         }
                     }
                 }
@@ -204,30 +373,48 @@ fun ManualConverter() {
 
 @Composable
 fun ListConverter() {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     var inputText by remember { mutableStateOf("") }
     var sourceSystem by remember { mutableStateOf(CoordinateSystemConverter.SYSTEMS[1]) }
     var targetSystem by remember { mutableStateOf(CoordinateSystemConverter.SYSTEMS[0]) }
     var results by remember { mutableStateOf<List<String>>(emptyList()) }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Nhập danh sách tọa độ (mỗi dòng một cặp X, Y hoặc X Y):", fontSize = 13.sp)
-        OutlinedTextField(
-            value = inputText,
-            onValueChange = { inputText = it },
-            modifier = Modifier.fillMaxWidth().height(150.dp),
-            placeholder = { Text("Ví dụ:\n543210 1234567\n543220 1234570") }
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Từ:", fontSize = 11.sp)
-                SystemSelector(sourceSystem) { sourceSystem = it }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Sang:", fontSize = 11.sp)
-                SystemSelector(targetSystem) { targetSystem = it }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFF0F172A),
+            border = BorderStroke(1.dp, Color(0xFF1E293B))
+        ) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("NHẬP DANH SÁCH TỌA ĐỘ (MỖI DÒNG 1 CẶP X, Y)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF38BDF8))
+                OutlinedTextField(
+                    value = inputText,
+                    onValueChange = { inputText = it },
+                    modifier = Modifier.fillMaxWidth().height(130.dp),
+                    placeholder = { Text("Ví dụ:\n543210 1234567\n543220, 1234570", color = Color(0xFF64748B)) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = Color(0xFF38BDF8),
+                        unfocusedBorderColor = Color(0xFF334155)
+                    )
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Từ hệ:", fontSize = 11.sp, color = Color(0xFF94A3B8))
+                        SystemSelector(sourceSystem) { sourceSystem = it }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Sang hệ:", fontSize = 11.sp, color = Color(0xFF94A3B8))
+                        SystemSelector(targetSystem) { targetSystem = it }
+                    }
+                }
             }
         }
 
@@ -238,35 +425,72 @@ fun ListConverter() {
                 lines.forEach { line ->
                     val parts = line.trim().split(Regex("[,\\s\\t]+"))
                     if (parts.size >= 2) {
-                        val x = parts[0].toDoubleOrNull() ?: 0.0
-                        val y = parts[1].toDoubleOrNull() ?: 0.0
-                        val (lat, lon) = if (sourceSystem.projection == "WGS84") Pair(y, x) 
-                                         else CoordinateSystemConverter.toWgs84(x, y, sourceSystem)
+                        val x = parts[0].toDoubleOrNull() ?: return@forEach
+                        val y = parts[1].toDoubleOrNull() ?: return@forEach
+                        val (lat, lon) = if (sourceSystem.projection == "WGS84") Pair(y, x)
+                        else CoordinateSystemConverter.toWgs84(x, y, sourceSystem)
                         val (tx, ty) = CoordinateSystemConverter.fromWgs84(lat, lon, targetSystem)
                         val formatted = if (targetSystem.projection == "WGS84") {
                             if (targetSystem.id == "WGS84_DMS") {
                                 "${CoordinateSystemConverter.formatDecimalToDms(tx)}, ${CoordinateSystemConverter.formatDecimalToDms(ty)}"
                             } else {
-                                "${String.format(Locale.getDefault(), "%.6f", tx)}, ${String.format(Locale.getDefault(), "%.6f", ty)}"
+                                "${String.format(Locale.US, "%.6f", tx)}, ${String.format(Locale.US, "%.6f", ty)}"
                             }
                         } else {
-                            "${String.format("%.2f", tx)}, ${String.format("%.2f", ty)}"
+                            "${String.format(Locale.US, "%.2f", tx)}, ${String.format(Locale.US, "%.2f", ty)}"
                         }
                         res.add(formatted)
                     }
                 }
                 results = res
             },
-            modifier = Modifier.padding(vertical = 16.dp).fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().height(46.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
         ) {
-            Text("CHUYỂN ĐỔI HÀNG LOẠT")
+            Text("CHUYỂN ĐỔI HÀNG LOẠT", fontWeight = FontWeight.Bold)
         }
 
         if (results.isNotEmpty()) {
-            Text("Kết quả (${results.size}):", fontWeight = FontWeight.Bold)
-            LazyColumn(modifier = Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)).padding(8.dp)) {
-                items(results) { item ->
-                    Text(item, fontSize = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
+            Surface(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFF0F172A),
+                border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.4f))
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("KẾT QUẢ (${results.size} ĐIỂM)", fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = Color(0xFF34D399))
+                        Text(
+                            "Sao chép tất cả",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF38BDF8),
+                            modifier = Modifier.clickable {
+                                clipboard.setText(AnnotatedString(results.joinToString("\n")))
+                                Toast.makeText(context, "Đã sao chép ${results.size} dòng kết quả", Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        itemsIndexed(results) { idx, item ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color(0xFF1E293B), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("#${idx + 1}", fontSize = 11.sp, color = Color(0xFF94A3B8), modifier = Modifier.width(30.dp))
+                                Text(item, fontSize = 13.sp, color = Color.White, fontFamily = FontFamily.Monospace)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -280,7 +504,7 @@ fun FileConverter() {
     var fileName by remember { mutableStateOf("") }
     var sourceSystem by remember { mutableStateOf(CoordinateSystemConverter.SYSTEMS[1]) }
     var targetSystem by remember { mutableStateOf(CoordinateSystemConverter.SYSTEMS[0]) }
-    var processedCount by remember { mutableStateOf(0) }
+    var processedCount by remember { mutableIntStateOf(0) }
     var exportPath by remember { mutableStateOf("") }
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -290,23 +514,43 @@ fun FileConverter() {
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Chọn tệp CSV hoặc Excel (dạng CSV) có chứa cột tọa độ để chuyển đổi và xuất tệp mới.", fontSize = 14.sp)
-        
-        OutlinedButton(onClick = { filePicker.launch("*/*") }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.UploadFile, null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(if (fileName.isEmpty()) "CHỌN TỆP TIN" else fileName)
-        }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = Color(0xFF0F172A),
+            border = BorderStroke(1.dp, Color(0xFF1E293B))
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Chọn tệp CSV / TXT chứa cột tọa độ để chuyển đổi hàng loạt và xuất thành tệp mới.",
+                    fontSize = 12.5.sp,
+                    color = Color(0xFFCBD5E1)
+                )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Nguồn:", fontSize = 11.sp)
-                SystemSelector(sourceSystem) { sourceSystem = it }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Đích:", fontSize = 11.sp)
-                SystemSelector(targetSystem) { targetSystem = it }
+                OutlinedButton(
+                    onClick = { filePicker.launch("*/*") },
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.6f))
+                ) {
+                    Icon(Icons.Default.UploadFile, null, tint = Color(0xFF38BDF8))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(if (fileName.isEmpty()) "CHỌN TỆP TỪ BỘ NHỚ" else fileName, color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Hệ nguồn:", fontSize = 11.sp, color = Color(0xFF94A3B8))
+                        SystemSelector(sourceSystem) { sourceSystem = it }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Hệ đích:", fontSize = 11.sp, color = Color(0xFF94A3B8))
+                        SystemSelector(targetSystem) { targetSystem = it }
+                    }
+                }
             }
         }
 
@@ -319,19 +563,24 @@ fun FileConverter() {
                 }
             },
             enabled = selectedFileUri != null,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
         ) {
-            Text("CHUYỂN ĐỔI VÀ XUẤT FILE")
+            Text("CHUYỂN ĐỔI VÀ XUẤT FILE CSV", fontWeight = FontWeight.Black)
         }
 
         if (processedCount > 0) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("THÀNH CÔNG!", fontWeight = FontWeight.Bold)
-                    Text("Đã xử lý $processedCount điểm tọa độ.")
-                    Text("Tệp kết quả: ${exportPath.substringAfterLast("/")}", fontSize = 12.sp)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Tệp đã được lưu trong bộ nhớ máy (Download/BaoVeRung_Converted)", fontSize = 11.sp)
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFF064E3B).copy(alpha = 0.45f),
+                border = BorderStroke(1.dp, Color(0xFF10B981))
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("XUẤT FILE THÀNH CÔNG!", fontWeight = FontWeight.Black, color = Color(0xFF34D399), fontSize = 13.sp)
+                    Text("Đã xử lý $processedCount điểm tọa độ.", color = Color.White, fontSize = 13.sp)
+                    Text("Tên tệp: ${exportPath.substringAfterLast("/")}", fontSize = 12.sp, color = Color(0xFFCBD5E1))
+                    Text("Đã lưu tại thư mục Download/BaoVeRung_Converted", fontSize = 11.sp, color = Color(0xFF94A3B8))
                 }
             }
         }
@@ -351,41 +600,57 @@ private fun processFile(context: Context, uri: Uri, source: CoordinateSystem, ta
     var count = 0
     val outputDir = File(context.getExternalFilesDir(null), "Converted")
     outputDir.mkdirs()
-    val outputFile = File(outputDir, "Converted_${System.currentTimeMillis()}.csv")
-    
+    val outFileName = "Converted_${System.currentTimeMillis()}.csv"
+    val outputFile = File(outputDir, outFileName)
+
     try {
         val inputStream = context.contentResolver.openInputStream(uri)
         val reader = BufferedReader(InputStreamReader(inputStream))
         val writer = FileOutputStream(outputFile).bufferedWriter()
-        
+
         val header = reader.readLine()
         if (header != null) {
             writer.write("$header,Converted_X,Converted_Y\n")
         }
-        
+
         reader.forEachLine { line ->
             val parts = line.split(Regex("[,\\t]"))
             if (parts.size >= 2) {
-                // Heuristic to find X/Y: look for numbers that look like coords
-                val x = parts.find { it.toDoubleOrNull() != null }?.toDouble() ?: 0.0
-                val y = parts.findLast { it.toDoubleOrNull() != null }?.toDouble() ?: 0.0
-                
-                val (lat, lon) = if (source.projection == "WGS84") Pair(y, x) 
-                                 else CoordinateSystemConverter.toWgs84(x, y, source)
+                val x = parts.find { it.trim().toDoubleOrNull() != null }?.trim()?.toDouble() ?: return@forEachLine
+                val y = parts.findLast { it.trim().toDoubleOrNull() != null }?.trim()?.toDouble() ?: return@forEachLine
+
+                val (lat, lon) = if (source.projection == "WGS84") Pair(y, x)
+                else CoordinateSystemConverter.toWgs84(x, y, source)
                 val (tx, ty) = CoordinateSystemConverter.fromWgs84(lat, lon, target)
-                
-                val formattedX = if (target.id == "WGS84_DMS") CoordinateSystemConverter.formatDecimalToDms(tx) 
-                                 else String.format(Locale.getDefault(), "%.6f", tx)
-                val formattedY = if (target.id == "WGS84_DMS") CoordinateSystemConverter.formatDecimalToDms(ty) 
-                                 else String.format(Locale.getDefault(), "%.6f", ty)
-                                 
+
+                val formattedX = if (target.id == "WGS84_DMS") CoordinateSystemConverter.formatDecimalToDms(tx)
+                else String.format(Locale.US, "%.6f", tx)
+                val formattedY = if (target.id == "WGS84_DMS") CoordinateSystemConverter.formatDecimalToDms(ty)
+                else String.format(Locale.US, "%.6f", ty)
+
                 writer.write("$line,$formattedX,$formattedY\n")
                 count++
             }
         }
         writer.close()
         reader.close()
-    } catch (e: Exception) { e.printStackTrace() }
-    
+
+        // Đồng bộ sang thư mục công khai Download/BaoVeRung_Converted
+        if (count > 0 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Downloads.DISPLAY_NAME, outFileName)
+                put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/csv")
+                put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/BaoVeRung_Converted")
+            }
+            context.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)?.let { outUri ->
+                context.contentResolver.openOutputStream(outUri)?.use { os ->
+                    outputFile.inputStream().use { ins -> ins.copyTo(os) }
+                }
+            }
+        }
+    } catch (e: Exception) {
+        e.printStackTrace()
+    }
+
     return Pair(count, outputFile.absolutePath)
 }

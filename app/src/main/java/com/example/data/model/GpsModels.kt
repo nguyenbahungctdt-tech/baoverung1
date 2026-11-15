@@ -40,6 +40,14 @@ data class GisFeature(
     val centroidLon: Double = 0.0
 )
 
+data class GisStreamingProgress(
+    val layerId: Long = 0L,
+    val layerName: String = "",
+    val renderedCount: Int = 0,
+    val totalCount: Int = 0,
+    val isFinished: Boolean = false
+)
+
 data class TrackLogUiModel(
     val id: Long,
     val title: String,
@@ -76,4 +84,20 @@ data class PolygonUiModel(
     val forestCategory: String = "",
     val landTypeCode: String = "",
     val forestOwner: String = ""
+)
+
+data class AttributeTableData(
+    val layerId: Long = 0L,
+    val layerName: String = "",
+    val fileType: String = "",
+    val coordinateSystem: String = "",
+    val columns: List<String> = emptyList(),
+    val rows: List<FeatureRowItem> = emptyList()
+)
+
+data class FeatureRowItem(
+    val id: String,
+    val centroidLat: Double,
+    val centroidLon: Double,
+    val attributes: Map<String, String>
 )

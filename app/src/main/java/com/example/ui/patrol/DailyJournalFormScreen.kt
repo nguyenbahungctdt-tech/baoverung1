@@ -1,5 +1,6 @@
 package com.baoverung.app.ui.patrol
 
+import android.content.Intent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
@@ -111,43 +112,30 @@ fun DailyJournalFormScreen(
         displayColorHex = displayColorHex
     )
 
+    val accentColor = Color(0xFF059669)
+
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(if (editJournalId != null) "CHỈNH SỬA NHẬT KÝ" else "LẬP NHẬT KÝ TUẦN TRA", fontWeight = FontWeight.Black, fontSize = 17.sp) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Quay lại")
-                    }
+            JournalFormTopBar(
+                title = if (editJournalId != null) "CHỈNH SỬA NHẬT KÝ" else "NHẬT KÝ TUẦN TRA HẰNG NGÀY",
+                subtitle = "$displayDate • Người lập: $userName",
+                accentColor = Color(0xFF34D399),
+                onBack = onBack
+            )
+        },
+        bottomBar = {
+            JournalStickyBottomBar(
+                accentColor = accentColor,
+                onSaveLocal = {
+                    onSaveJournal(dateStr, content, notes, weather, patrolTeam, patrolCompartment, displayColorHex)
+                    onBack()
                 },
-                actions = {
-                    TextButton(
-                        onClick = {
-                            onSaveJournal(dateStr, content, notes, weather, patrolTeam, patrolCompartment, displayColorHex)
-                            onBack()
-                        },
-                        modifier = Modifier.padding(end = 4.dp)
-                    ) {
-                        Text("LƯU MÁY", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Button(
-                        onClick = {
-                            onSaveJournal(dateStr, content, notes, weather, patrolTeam, patrolCompartment, displayColorHex)
-                            onSendGmail(currentJournalEntity)
-                            onBack()
-                        },
-                        modifier = Modifier.padding(end = 8.dp),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("BÁO CÁO", fontSize = 12.sp, fontWeight = FontWeight.Black)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.primary
-                )
+                onSaveAndReport = {
+                    onSaveJournal(dateStr, content, notes, weather, patrolTeam, patrolCompartment, displayColorHex)
+                    onSendGmail(currentJournalEntity)
+                    onBack()
+                }
             )
         }
     ) { paddingValues ->
@@ -157,102 +145,80 @@ fun DailyJournalFormScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp)
                 .verticalScroll(scrollState),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            
-            // Header Info Card
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
+            Spacer(modifier = Modifier.height(6.dp))
+
+            JournalSectionCard(
+                title = "THÔNG TIN CHUNG & THỜI TIẾT",
+                icon = Icons.Default.Cloud,
+                accentColor = accentColor
             ) {
-                Row(
-                    modifier = Modifier.padding(18.dp).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text("PHIẾU NHẬT KÝ CÔNG TÁC TUẦN TRA", fontWeight = FontWeight.Black, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
-                        Text(displayDate, fontWeight = FontWeight.Black, fontSize = 20.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text("Người lập: $userName", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                // Weather & Fire Risk
+                OutlinedTextField(
+                    value = weather,
+                    onValueChange = { weather = it },
+                    label = { Text("Tình hình thời tiết & Nhiệt độ") },
+                    modifier = Modifier.fillMaxWidth(),
+                    leadingIcon = { Icon(Icons.Default.Cloud, contentDescription = null) },
+                    shape = RoundedCornerShape(12.dp),
+                    trailingIcon = {
+                        IconButton(onClick = { weather = onGetAutoWeather() }) {
+                            Icon(Icons.Default.Refresh, contentDescription = "Cập nhật")
+                        }
                     }
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = CircleShape,
-                        modifier = Modifier.size(48.dp)
+                )
+
+                ExposedDropdownMenuBox(
+                    expanded = showRiskDropdown,
+                    onExpandedChange = { showRiskDropdown = !showRiskDropdown }
+                ) {
+                    OutlinedTextField(
+                        value = fireRiskLevel,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Cấp dự báo cháy rừng (PCCR)") },
+                        leadingIcon = { Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = Color(0xFFD32F2F)) },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showRiskDropdown) },
+                        modifier = Modifier.fillMaxWidth().menuAnchor(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    ExposedDropdownMenu(
+                        expanded = showRiskDropdown,
+                        onDismissRequest = { showRiskDropdown = false }
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.EditCalendar, contentDescription = null, tint = Color.White)
+                        ForestClassificationRepository.FIRE_RISK_LEVELS.forEach { level ->
+                            DropdownMenuItem(
+                                text = { Text(level) },
+                                onClick = {
+                                    fireRiskLevel = level
+                                    showRiskDropdown = false
+                                }
+                            )
                         }
                     }
                 }
-            }
 
-            // Weather & Fire Risk
-            OutlinedTextField(
-                value = weather,
-                onValueChange = { weather = it },
-                label = { Text("Tình hình thời tiết & Nhiệt độ") },
-                modifier = Modifier.fillMaxWidth(),
-                leadingIcon = { Icon(Icons.Default.Cloud, contentDescription = null) },
-                shape = RoundedCornerShape(12.dp),
-                trailingIcon = {
-                    IconButton(onClick = { weather = onGetAutoWeather() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Cập nhật")
-                    }
-                }
-            )
-
-            ExposedDropdownMenuBox(
-                expanded = showRiskDropdown,
-                onExpandedChange = { showRiskDropdown = !showRiskDropdown }
-            ) {
                 OutlinedTextField(
-                    value = fireRiskLevel,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Cấp dự báo cháy rừng (PCCR)") },
-                    leadingIcon = { Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = Color(0xFFD32F2F)) },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showRiskDropdown) },
-                    modifier = Modifier.fillMaxWidth().menuAnchor(),
+                    value = patrolTeam,
+                    onValueChange = { patrolTeam = it },
+                    label = { Text("Thành phần đoàn tuần tra") },
+                    placeholder = { Text("Ví dụ: Hạt kiểm lâm, Trạm BVR số 1...") },
+                    modifier = Modifier.fillMaxWidth(),
+                    leadingIcon = { Icon(Icons.Default.Group, contentDescription = null) },
                     shape = RoundedCornerShape(12.dp)
                 )
-                ExposedDropdownMenu(
-                    expanded = showRiskDropdown,
-                    onDismissRequest = { showRiskDropdown = false }
-                ) {
-                    ForestClassificationRepository.FIRE_RISK_LEVELS.forEach { level ->
-                        DropdownMenuItem(
-                            text = { Text(level) },
-                            onClick = {
-                                fireRiskLevel = level
-                                showRiskDropdown = false
-                            }
-                        )
-                    }
-                }
+
+                OutlinedTextField(
+                    value = patrolCompartment,
+                    onValueChange = { patrolCompartment = it },
+                    label = { Text("Địa bàn (Tiểu khu / Khoảnh / Lô)") },
+                    placeholder = { Text("Ví dụ: TK 120, Khoảnh 2, Lô 1, 2, 3...") },
+                    modifier = Modifier.fillMaxWidth(),
+                    leadingIcon = { Icon(Icons.Default.Map, contentDescription = null) },
+                    shape = RoundedCornerShape(12.dp)
+                )
             }
-
-            OutlinedTextField(
-                value = patrolTeam,
-                onValueChange = { patrolTeam = it },
-                label = { Text("Thành phần đoàn tuần tra") },
-                placeholder = { Text("Ví dụ: Hạt kiểm lâm, Trạm BVR số 1...") },
-                modifier = Modifier.fillMaxWidth(),
-                leadingIcon = { Icon(Icons.Default.Group, contentDescription = null) },
-                shape = RoundedCornerShape(12.dp)
-            )
-
-            OutlinedTextField(
-                value = patrolCompartment,
-                onValueChange = { patrolCompartment = it },
-                label = { Text("Địa bàn (Tiểu khu / Khoảnh / Lô)") },
-                placeholder = { Text("Ví dụ: TK 120, Khoảnh 2, Lô 1, 2, 3...") },
-                modifier = Modifier.fillMaxWidth(),
-                leadingIcon = { Icon(Icons.Default.Map, contentDescription = null) },
-                shape = RoundedCornerShape(12.dp)
-            )
 
             // Linked Data Auto-Summary
             Card(
@@ -317,6 +283,54 @@ fun DailyJournalFormScreen(
                         }
                     }
                 }
+            }
+
+            // Sơ đồ trích lục bản đồ (PDF) đính kèm
+            val exportDir = remember(context) {
+                val dir = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS), "BaoVeRung")
+                if (!dir.exists()) dir.mkdirs()
+                dir
+            }
+            val mapExtractPdfs = remember(exportDir) {
+                exportDir.listFiles { f -> f.name.startsWith("So_Do_Trich_Luc_") && f.extension.equals("pdf", ignoreCase = true) }?.sortedByDescending { it.lastModified() } ?: emptyList()
+            }
+            val activeExtractPdf = mapExtractPdfs.firstOrNull()
+
+            if (activeExtractPdf != null) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color(0xFFC62828), modifier = Modifier.size(28.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("SƠ ĐỒ TRÍCH LỤC ĐÍNH KÈM", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                            Text(activeExtractPdf.name, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                        IconButton(
+                            onClick = {
+                                try {
+                                    val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", activeExtractPdf)
+                                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                                        setDataAndType(uri, "application/pdf")
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(Intent.createChooser(intent, "Xem sơ đồ trích lục"))
+                                } catch (_: Exception) {
+                                    android.widget.Toast.makeText(context, "Không có ứng dụng đọc PDF phù hợp", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        ) {
+                            Icon(Icons.Default.Visibility, contentDescription = "Xem", tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
             }
 
             // Quick Actions: Export and Share

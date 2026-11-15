@@ -1,0 +1,67 @@
+<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="GIS Việt Nam — Dữ liệu không gian">
+  <defs>
+    <!-- 1. Outer Rim Gradient: GIS.VN Amber Gold to Sky Blue -->
+    <linearGradient id="gisBadgeRim" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="32%" stop-color="#FBBF24"/>
+      <stop offset="68%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+
+    <!-- 2. Deep Slate Studio Background Gradient -->
+    <linearGradient id="gisSlateBg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22334A"/>
+      <stop offset="52%" stop-color="#182538"/>
+      <stop offset="100%" stop-color="#111B2A"/>
+    </linearGradient>
+
+    <!-- 3. Radial Ambient Inner Glow -->
+    <radialGradient id="gisInnerGlow" cx="18" cy="14" r="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.12"/>
+      <stop offset="55%" stop-color="#FDE68A" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#111B2A" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 4. Glass Sheen Inner Rim -->
+    <linearGradient id="gisGlassSheen" x1="32" y1="4" x2="32" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- 5. GIS.VN Concentric Gold "G" Mark -->
+    <linearGradient id="gisGoldMark" x1="10" y1="14" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="50%" stop-color="#FACC15"/>
+      <stop offset="100%" stop-color="#EAB308"/>
+    </linearGradient>
+
+    <!-- 6. Spatial Location Pin Gradient (Amber Gold) -->
+    <linearGradient id="gisSpatialPin" x1="43" y1="10.5" x2="52.5" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+
+    <!-- 7. Isometric Spatial Map Layer Gradient (Sky Blue) -->
+    <linearGradient id="gisSpatialLayer" x1="41.5" y1="23" x2="54" y2="28.8" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BAE6FD"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Badge Shell -->
+  <rect x="2.5" y="2.5" width="59" height="59" rx="15" fill="url(#gisBadgeRim)"/>
+  <rect x="4.2" y="4.2" width="55.6" height="55.6" rx="13.4" fill="url(#gisSlateBg)"/>
+  <rect x="4.2" y="4.2" width="55.6" height="55.6" rx="13.4" fill="url(#gisInnerGlow)"/>
+  <rect x="4.55" y="4.55" width="54.9" height="54.9" rx="13.05" stroke="url(#gisGlassSheen)" stroke-width="0.6"/>
+
+  <!-- GIS.VN Concentric Double-"G" Emblem -->
+  <path d="M 39.83 19.43 A 19.02 19.02 0 1 0 40.93 47.57 L 45.24 52.42 L 48.18 34 L 40.92 34 A 13.32 13.32 0 1 1 36.16 23.8 Z" fill="url(#gisGoldMark)"/>
+  <path d="M 35.04 25.13 A 11.58 11.58 0 1 0 39.18 34 L 28.32 34 L 31.97 37.93 A 5.88 5.88 0 1 1 31.38 29.5 Z" fill="url(#gisGoldMark)"/>
+
+  <!-- Spatial Coordinate Pin -->
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M 43.73 18.26 A 4.85 4.85 0 1 1 51.77 18.26 L 48.22 23.32 C 47.96 23.72 47.54 23.72 47.28 23.32 Z M 47.75 13.57 A 1.98 1.98 0 1 0 47.75 17.53 A 1.98 1.98 0 1 0 47.75 13.57 Z" fill="url(#gisSpatialPin)"/>
+
+  <!-- Isometric Spatial Map Layer Base -->
+  <path d="M 44.45 23.25 L 47.75 25.35 L 51.05 23.25 L 53.75 24.82 C 54.22 25.10 54.22 25.34 53.75 25.62 L 48.25 28.65 C 47.92 28.84 47.58 28.84 47.25 28.65 L 41.75 25.62 C 41.28 25.34 41.28 25.10 41.75 24.82 Z" fill="url(#gisSpatialLayer)"/>
+</svg>

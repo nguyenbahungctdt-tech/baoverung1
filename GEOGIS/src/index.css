@@ -1,0 +1,75 @@
+@import 'maplibre-gl/dist/maplibre-gl.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-width: 320px;
+    height: 100%;
+  }
+
+  body {
+    font-family: 'Be Vietnam Pro', Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  button:focus-visible {
+    outline: 2px solid rgba(251, 191, 36, 0.9);
+    outline-offset: 2px;
+  }
+
+  button:focus-visible[class*="border"] {
+    outline: none;
+    filter: brightness(1.08);
+  }
+}
+
+@layer utilities {
+  /* gis.vn Studio Header Surface in deep navy */
+  .gis-header-bg {
+    background: #1b3449;
+  }
+
+  /* gis.vn Studio Sidebar Surface */
+  .gis-sidebar-bg {
+    background: #1b3449;
+  }
+
+  /* gis.vn Studio Floating HUD Card */
+  .gis-hud-glass {
+    background:
+      linear-gradient(155deg, rgba(35, 61, 83, 0.97) 0%, rgba(27, 52, 73, 0.98) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  /* Subtle Warm Gold Coordinate Grid Texture */
+  .gis-coord-grid {
+    background-image:
+      linear-gradient(to right, rgba(251, 191, 36, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(251, 191, 36, 0.045) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+}
+
+/* Custom Dark Studio Scrollbar with Warm Amber Hover */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1b2c40;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #425872;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #f59e0b;
+}

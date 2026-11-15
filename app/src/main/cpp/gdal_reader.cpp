@@ -5,6 +5,9 @@
 #include <strings.h>
 #include <cstring>
 #include <zlib.h>
+#include <dlfcn.h>
+#include <link.h>
+#include <elf.h>
 
 #define LOG_TAG "NativeGdalParser"
 #define LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, LOG_TAG, __VA_ARGS__)
@@ -615,6 +618,68 @@ Java_com_baoverung_app_gis_NativeGdalParser_getRasterMetadataNative(JNIEnv *env,
 // BVR Native CAD & DGN V8 Engine (com.baoverung.app.gis.BvrCadDgnNative)
 // =========================================================================================
 
+struct BvrSymLookupCtx {
+    const char* libName;
+    const char* symName;
+    void* foundAddr;
+};
+
+static int bvrPhdrCallback(struct dl_phdr_info *info, size_t size, void *data) {
+    BvrSymLookupCtx* ctx = static_cast<BvrSymLookupCtx*>(data);
+    if (!info || !info->dlpi_name || !strstr(info->dlpi_name, ctx->libName)) {
+        return 0;
+    }
+
+    const ElfW(Dyn)* dyn = nullptr;
+    for (int i = 0; i < info->dlpi_phnum; i++) {
+        if (info->dlpi_phdr[i].p_type == PT_DYNAMIC) {
+            dyn = reinterpret_cast<const ElfW(Dyn)*>(info->dlpi_addr + info->dlpi_phdr[i].p_vaddr);
+            break;
+        }
+    }
+    if (!dyn) return 0;
+
+    const ElfW(Sym)* symtab = nullptr;
+    const char* strtab = nullptr;
+    uint32_t symCount = 0;
+
+    for (; dyn->d_tag != DT_NULL; ++dyn) {
+        uintptr_t ptr = (dyn->d_un.d_ptr < info->dlpi_addr)
+            ? (info->dlpi_addr + dyn->d_un.d_ptr)
+            : dyn->d_un.d_ptr;
+        if (dyn->d_tag == DT_SYMTAB) {
+            symtab = reinterpret_cast<const ElfW(Sym)*>(ptr);
+        } else if (dyn->d_tag == DT_STRTAB) {
+            strtab = reinterpret_cast<const char*>(ptr);
+        } else if (dyn->d_tag == DT_HASH) {
+            const uint32_t* hashTable = reinterpret_cast<const uint32_t*>(ptr);
+            symCount = hashTable[1]; // nchain == number of dynsym entries
+        }
+    }
+
+    if (symtab && strtab && symCount > 0 && symCount < 65536) {
+        for (uint32_t i = 0; i < symCount; i++) {
+            if (symtab[i].st_value != 0 && symtab[i].st_name != 0) {
+                const char* sName = strtab + symtab[i].st_name;
+                if (strcmp(sName, ctx->symName) == 0) {
+                    ctx->foundAddr = reinterpret_cast<void*>(info->dlpi_addr + symtab[i].st_value);
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+static void* resolveBvrNativeSymbol(const char* libSoName, const char* symName) {
+    void* handle = dlopen(libSoName, RTLD_NOW | RTLD_LOCAL);
+    BvrSymLookupCtx ctx{libSoName, symName, nullptr};
+    dl_iterate_phdr(bvrPhdrCallback, &ctx);
+    if (ctx.foundAddr) return ctx.foundAddr;
+    if (handle) return dlsym(handle, symName);
+    return nullptr;
+}
+
 static std::string convertCadFileViaGdal(const char* srcPath, const char* dstPath) {
     if (!srcPath || !dstPath) return "ERR_NULL_PATH";
     GDALAllRegister();
@@ -657,12 +722,23 @@ static std::string convertCadFileViaGdal(const char* srcPath, const char* dstPat
 extern "C"
 JNIEXPORT jstring JNICALL
 Java_com_baoverung_app_gis_BvrCadDgnNative_coreVersion(JNIEnv *env, jclass clazz) {
+    typedef jstring (*FnType)(JNIEnv*, jclass);
+    static FnType fn = reinterpret_cast<FnType>(
+        resolveBvrNativeSymbol("libbvr_dgn.so", "BvrDgnV8NativeEntryPtr_coreVersion")
+    );
+    if (fn) return fn(env, clazz);
     return env->NewStringUTF("BVR-GIS-Core-2.0");
 }
 
 extern "C"
 JNIEXPORT jstring JNICALL
 Java_com_baoverung_app_gis_BvrCadDgnNative_detectFormat(JNIEnv *env, jclass clazz, jobject byteBuffer) {
+    typedef jstring (*FnType)(JNIEnv*, jclass, jobject);
+    static FnType fn = reinterpret_cast<FnType>(
+        resolveBvrNativeSymbol("libbvr_dgn.so", "BvrDgnV8NativeEntryPtr_detectFormat")
+    );
+    if (fn) return fn(env, clazz, byteBuffer);
+
     if (!byteBuffer) return env->NewStringUTF("UNKNOWN");
     const unsigned char* data = (const unsigned char*)env->GetDirectBufferAddress(byteBuffer);
     jlong cap = env->GetDirectBufferCapacity(byteBuffer);
@@ -688,30 +764,13 @@ Java_com_baoverung_app_gis_BvrCadDgnNative_readV8Streaming(
     jboolean includeLinkages,
     jobject visitor
 ) {
-    if (!byteBuffer || !visitor) return;
-    const unsigned char* data = (const unsigned char*)env->GetDirectBufferAddress(byteBuffer);
-    jlong len = env->GetDirectBufferCapacity(byteBuffer);
-    if (!data || len < 512) return;
-
-    // Verify OLE2 CFBF signature
-    if (data[0] != 0xD0 || data[1] != 0xCF || data[2] != 0x11 || data[3] != 0xE0) return;
-
-    jclass visitorClass = env->GetObjectClass(visitor);
-    if (!visitorClass) return;
-    jmethodID onModelStart = env->GetMethodID(visitorClass, "onModelStart", "(Ljava/lang/String;)Z");
-    jmethodID onModelEnd = env->GetMethodID(visitorClass, "onModelEnd", "()V");
-    if (!onModelStart || !onModelEnd) return;
-
-    jstring modelJson = env->NewStringUTF("{\"name\":\"Default\",\"uor_per_master\":1000.0}");
-    env->CallBooleanMethod(visitor, onModelStart, modelJson);
-    env->DeleteLocalRef(modelJson);
-    if (env->ExceptionCheck()) {
-        env->ExceptionClear();
+    typedef void (*FnType)(JNIEnv*, jclass, jobject, jintArray, jboolean, jboolean, jobject);
+    static FnType fn = reinterpret_cast<FnType>(
+        resolveBvrNativeSymbol("libbvr_dgn.so", "BvrDgnV8NativeEntryPtr_readV8Streaming")
+    );
+    if (fn) {
+        fn(env, clazz, byteBuffer, limits, includeRawBytes, includeLinkages, visitor);
         return;
-    }
-    env->CallVoidMethod(visitor, onModelEnd);
-    if (env->ExceptionCheck()) {
-        env->ExceptionClear();
     }
 }
 
@@ -720,6 +779,14 @@ JNIEXPORT jstring JNICALL
 Java_com_baoverung_app_gis_BvrCadDgnNative_convertDwgToDxfAscii(
     JNIEnv *env, jclass clazz, jstring src, jstring dest, jint flag
 ) {
+    typedef jstring (*FnType)(JNIEnv*, jclass, jstring, jstring, jint);
+    static FnType fn = reinterpret_cast<FnType>(
+        resolveBvrNativeSymbol("libbvr_cad.so", "BvrCadNativeEntry_convertDwgToDxfAscii")
+    );
+    if (fn) {
+        return fn(env, clazz, src, dest, flag);
+    }
+
     const char* s = src ? env->GetStringUTFChars(src, nullptr) : nullptr;
     const char* d = dest ? env->GetStringUTFChars(dest, nullptr) : nullptr;
     std::string res = convertCadFileViaGdal(s, d);
@@ -733,6 +800,14 @@ JNIEXPORT jstring JNICALL
 Java_com_baoverung_app_gis_BvrCadDgnNative_convertAnyToBinaryDxfR2004(
     JNIEnv *env, jclass clazz, jstring src, jstring dest, jint coordFilter, jint hatchMode, jboolean skipPaperSpace
 ) {
+    typedef jstring (*FnType)(JNIEnv*, jclass, jstring, jstring, jint, jint, jboolean);
+    static FnType fn = reinterpret_cast<FnType>(
+        resolveBvrNativeSymbol("libbvr_cad.so", "BvrCadNativeEntry_convertAnyToBinaryDxfR2004")
+    );
+    if (fn) {
+        return fn(env, clazz, src, dest, coordFilter, hatchMode, skipPaperSpace);
+    }
+
     const char* s = src ? env->GetStringUTFChars(src, nullptr) : nullptr;
     const char* d = dest ? env->GetStringUTFChars(dest, nullptr) : nullptr;
     std::string res = convertCadFileViaGdal(s, d);
@@ -746,6 +821,14 @@ JNIEXPORT jstring JNICALL
 Java_com_baoverung_app_gis_BvrCadDgnNative_convertDwgToDxfBinary(
     JNIEnv *env, jclass clazz, jstring src, jstring dest, jint flag
 ) {
+    typedef jstring (*FnType)(JNIEnv*, jclass, jstring, jstring, jint);
+    static FnType fn = reinterpret_cast<FnType>(
+        resolveBvrNativeSymbol("libbvr_cad.so", "BvrCadNativeEntry_convertDwgToDxfBinary")
+    );
+    if (fn) {
+        return fn(env, clazz, src, dest, flag);
+    }
+
     const char* s = src ? env->GetStringUTFChars(src, nullptr) : nullptr;
     const char* d = dest ? env->GetStringUTFChars(dest, nullptr) : nullptr;
     std::string res = convertCadFileViaGdal(s, d);

@@ -23,7 +23,11 @@ object WatermarkHelper {
         val imageQuality: Int = 90,
         val maxDimension: Int = 2400,
         val showSeparateStamp: Boolean = false,
-        val separateStampPosition: String = "TOP_LEFT"
+        val separateStampPosition: String = "TOP_LEFT",
+        val showLogo: Boolean = true,
+        val logoType: String = "DEFAULT", // "DEFAULT", "SHIELD", "PINE", "STAR", "CUSTOM", "NONE"
+        val customLogoPath: String = "",
+        val customLogoText: String = "Ứng dụng Bảo vệ rừng"
     ) : java.io.Serializable
 
     fun formatCompassDirection(deg: Float): String {
@@ -94,205 +98,305 @@ object WatermarkHelper {
             source.copy(Bitmap.Config.ARGB_8888, true)
         }
 
-        if (!settings.showInfo) return workingBitmap
+        if (!settings.showInfo && !settings.showSeparateStamp) return workingBitmap
 
         val finalBitmap = workingBitmap
-        
         val canvas = Canvas(finalBitmap)
         val width = finalBitmap.width.toFloat()
         val height = finalBitmap.height.toFloat()
-        
-        val baseTextSize = width / (40f - (settings.labelSize - 11f)) // Adjust based on labelSize
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = baseTextSize
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        }
+        val baseTextSize = width / (38f - (settings.labelSize - 11f).coerceIn(-4f, 12f))
 
-        val headerPaint = Paint(paint).apply {
-            color = Color.parseColor("#4ade80") // Greenish
-            textSize = baseTextSize * 1.1f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        
-        val boldPaint = Paint(paint).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            color = settings.labelColor // Use custom color
-        }
-
-                val unitPaint = Paint(paint).apply {
-            color = Color.parseColor("#E0E0E0")
-            textSize = baseTextSize * 0.95f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        }
-
-val bgPaint = Paint().apply {
-            color = Color.parseColor("#99000000") // Semi-transparent black
-        }
-
-        val margin = width / 40f
-        val lineSpacing = baseTextSize * 0.6f
-        val rowHeight = baseTextSize + lineSpacing
-        val iconOffset = baseTextSize * 1.2f
-        val logoSize = baseTextSize * 1.8f
-        
-        // Count visible lines and calculate maximum row width
-        var visibleLines = 0
-        val lineWidths = mutableListOf<Float>()
-
-        if (settings.showOfficer) {
-            visibleLines++
-            lineWidths.add(headerPaint.measureText(userName.uppercase()))
-        }
-        if (settings.showDepartmentUnit && unitName.isNotBlank()) {
-            visibleLines++
-            lineWidths.add(unitPaint.measureText(unitName))
-        }
-        if (settings.showTime) {
-            visibleLines++
-            lineWidths.add(iconOffset + paint.measureText(time))
-        }
-        if (settings.showAddress) {
-            visibleLines++
-            lineWidths.add(iconOffset + paint.measureText(address))
-        }
-        if (settings.showWgs84) {
-            visibleLines++
-            lineWidths.add(iconOffset + paint.measureText(wgs84))
-        }
-        if (settings.showVn2000) {
-            visibleLines++
-            lineWidths.add(iconOffset + boldPaint.measureText("$localCoord, $systemName"))
-        }
-                if (settings.showAccuracy || settings.showAltitude || settings.showDirection) {
-            visibleLines++
-            var accAltWidth = 0f
-            if (settings.showAccuracy) {
-                accAltWidth += iconOffset + boldPaint.measureText("±${String.format("%.1f", accuracy)} m")
+        if (settings.showInfo) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#F8FAFC")
+                textSize = baseTextSize
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
             }
-            if (settings.showAltitude) {
+
+            val headerPaint = Paint(paint).apply {
+                color = Color.parseColor("#4ADE80")
+                textSize = baseTextSize * 1.12f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+
+            val boldPaint = Paint(paint).apply {
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                color = settings.labelColor
+            }
+
+            val unitPaint = Paint(paint).apply {
+                color = Color.parseColor("#CBD5E1")
+                textSize = baseTextSize * 0.92f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+
+            val brandPaint = Paint(paint).apply {
+                color = Color.parseColor("#E2E8F0")
+                textSize = baseTextSize * 0.92f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+
+            val outerMargin = width * 0.025f
+            val padX = width * 0.024f
+            val padY = width * 0.020f
+            val accentW = (width * 0.007f).coerceAtLeast(4f)
+            val contentOffsetLeft = padX + accentW + baseTextSize * 0.45f
+            val lineSpacing = baseTextSize * 0.55f
+            val rowHeight = baseTextSize + lineSpacing
+            val iconOffset = baseTextSize * 1.3f
+            val logoSize = baseTextSize * 1.75f
+
+            val customLogoBmp: Bitmap? = if (settings.logoType == "CUSTOM" && settings.customLogoPath.isNotBlank()) {
+                try {
+                    val f = java.io.File(settings.customLogoPath)
+                    if (f.exists()) BitmapFactory.decodeFile(f.absolutePath) else logo
+                } catch (_: Exception) { logo }
+            } else logo
+
+            val hasLogoIcon = settings.showLogo && settings.logoType != "NONE"
+            val brandLabel = settings.customLogoText.trim()
+            val showBrandRow = settings.showLogo && (hasLogoIcon || brandLabel.isNotBlank())
+
+            var visibleLines = 0f
+            val lineWidths = mutableListOf<Float>()
+
+            if (settings.showOfficer) {
+                visibleLines += 1.05f
+                lineWidths.add(headerPaint.measureText(userName.uppercase()))
+            }
+            if (settings.showDepartmentUnit && unitName.isNotBlank()) {
+                visibleLines += 0.95f
+                lineWidths.add(unitPaint.measureText(unitName))
+            }
+            if (settings.showTime) {
+                visibleLines += 1f
+                lineWidths.add(iconOffset + paint.measureText(time))
+            }
+
+            val hasHeaderSection = settings.showOfficer || (settings.showDepartmentUnit && unitName.isNotBlank()) || settings.showTime
+            val hasBodySection = settings.showAddress || settings.showWgs84 || settings.showVn2000 || settings.showAccuracy || settings.showAltitude || settings.showDirection
+            if (hasHeaderSection && hasBodySection) {
+                visibleLines += 0.35f
+            }
+
+            val maxAllowedCardWidth = width - outerMargin * 2f
+            val maxTextWidth = maxAllowedCardWidth - contentOffsetLeft - padX
+            val displayAddress = if (settings.showAddress && address.isNotBlank()) {
+                android.text.TextUtils.ellipsize(
+                    address,
+                    android.text.TextPaint(paint),
+                    maxTextWidth - iconOffset,
+                    android.text.TextUtils.TruncateAt.END
+                ).toString()
+            } else address
+
+            if (settings.showAddress) {
+                visibleLines += 1f
+                lineWidths.add(iconOffset + paint.measureText(displayAddress))
+            }
+            if (settings.showWgs84) {
+                visibleLines += 1f
+                lineWidths.add(iconOffset + paint.measureText(wgs84))
+            }
+            if (settings.showVn2000) {
+                visibleLines += 1f
+                lineWidths.add(iconOffset + boldPaint.measureText("$localCoord ($systemName)"))
+            }
+            if (settings.showAccuracy || settings.showAltitude || settings.showDirection) {
+                visibleLines += 1.05f
+                var accAltWidth = 0f
                 if (settings.showAccuracy) {
-                    accAltWidth += baseTextSize * 1.5f + baseTextSize
+                    accAltWidth += iconOffset + boldPaint.measureText("±${String.format(Locale.US, "%.1f", accuracy)} m")
                 }
-                accAltWidth += iconOffset + boldPaint.measureText("${String.format("%.0f", altitude)} m")
-            }
-            if (settings.showDirection) {
-                if (settings.showAccuracy || settings.showAltitude) {
-                    accAltWidth += baseTextSize * 1.5f + baseTextSize
+                if (settings.showAltitude) {
+                    if (accAltWidth > 0f) accAltWidth += baseTextSize * 1.1f
+                    accAltWidth += iconOffset + boldPaint.measureText("${String.format(Locale.US, "%.0f", altitude)} m")
                 }
-                accAltWidth += iconOffset + boldPaint.measureText(formatCompassDirection(direction))
-            }
-            lineWidths.add(accAltWidth)
-        }
-        visibleLines++ // Logo footer
-        val footerWidth = if (logo != null) {
-            logoSize + baseTextSize * 0.5f + paint.measureText("Ứng dụng Bảo vệ rừng")
-        } else {
-            paint.measureText("Ứng dụng Bảo vệ rừng")
-        }
-        lineWidths.add(footerWidth)
-
-        val maxLineWidth = lineWidths.maxOrNull() ?: (width * 0.5f)
-        val calculatedBoxWidth = maxLineWidth + margin * 2f
-        val boxWidth = Math.min(width, calculatedBoxWidth)
-
-        val boxHeight = (rowHeight * (visibleLines + 0.5f)) + margin * 2
-
-        val startX = if (settings.position.endsWith("RIGHT")) width - boxWidth else 0f
-        val startY = if (settings.position.startsWith("TOP")) 0f else height - boxHeight
-
-        // 1. Draw Background
-        canvas.drawRect(startX, startY, startX + boxWidth, startY + boxHeight, bgPaint)
-
-        var currentY = startY + margin + baseTextSize
-
-        // 2. Top Header: OFFICER NAME & DEPARTMENT/UNIT
-        if (settings.showOfficer) {
-            canvas.drawText(userName.uppercase(), startX + margin, currentY, headerPaint)
-            currentY += rowHeight
-        }
-        if (settings.showDepartmentUnit && unitName.isNotBlank()) {
-            canvas.drawText(unitName, startX + margin, currentY, unitPaint)
-            currentY += rowHeight
-        }
-
-        // 3. Time row with clock icon
-        if (settings.showTime) {
-            drawClockIcon(canvas, startX + margin, currentY - baseTextSize/2, baseTextSize * 0.8f)
-            canvas.drawText(time, startX + margin + baseTextSize * 1.2f, currentY, paint)
-            currentY += rowHeight
-        }
-
-        // 4. Separator Line (Centered horizontal line between Time and Location)
-        val linePaint = Paint().apply {
-            color = Color.parseColor("#4ade80")
-            strokeWidth = width / 500f
-            alpha = 180
-        }
-        val hasLocation = settings.showAddress || settings.showWgs84 || settings.showVn2000
-        if (settings.showTime && hasLocation) {
-            val lineWidth = boxWidth * 0.9f
-            val lineStartX = startX + (boxWidth - lineWidth) / 2f
-            val lineY = currentY - rowHeight * 0.5f
-            canvas.drawLine(lineStartX, lineY, lineStartX + lineWidth, lineY, linePaint)
-        }
-
-        // 5. Address Row
-        if (settings.showAddress) {
-            drawLocationIcon(canvas, startX + margin, currentY - baseTextSize/2, baseTextSize * 0.8f)
-            canvas.drawText(address, startX + margin + baseTextSize * 1.2f, currentY, paint)
-            currentY += rowHeight
-        }
-
-        // 6. WGS84 Row
-        if (settings.showWgs84) {
-            drawGlobeIcon(canvas, startX + margin, currentY - baseTextSize/2, baseTextSize * 0.8f)
-            canvas.drawText(wgs84, startX + margin + baseTextSize * 1.2f, currentY, paint)
-            currentY += rowHeight
-        }
-
-        // 7. Local Coordinate Row (formerly VN2000)
-        if (settings.showVn2000) {
-            drawHashIcon(canvas, startX + margin, currentY - baseTextSize/2, baseTextSize * 0.8f)
-            canvas.drawText("$localCoord, $systemName", startX + margin + baseTextSize * 1.2f, currentY, boldPaint)
-            currentY += rowHeight
-        }
-
-        // 8. Accuracy, Altitude & Direction Row
-        if (settings.showAccuracy || settings.showAltitude || settings.showDirection) {
-            var iconX = startX + margin
-            if (settings.showAccuracy) {
-                drawTargetIcon(canvas, iconX, currentY - baseTextSize/2, baseTextSize * 0.8f)
-                val accText = "±${String.format("%.1f", accuracy)} m"
-                canvas.drawText(accText, iconX + baseTextSize * 1.2f, currentY, boldPaint)
-                iconX += baseTextSize * 1.5f + boldPaint.measureText(accText) + baseTextSize
-            }
-            
-            if (settings.showAltitude) {
-                drawAltIcon(canvas, iconX, currentY - baseTextSize/2, baseTextSize * 0.8f)
-                val altText = "${String.format("%.0f", altitude)} m"
-                canvas.drawText(altText, iconX + baseTextSize * 1.2f, currentY, boldPaint)
-                iconX += baseTextSize * 1.5f + boldPaint.measureText(altText) + baseTextSize
+                if (settings.showDirection) {
+                    if (accAltWidth > 0f) accAltWidth += baseTextSize * 1.1f
+                    accAltWidth += iconOffset + boldPaint.measureText(formatCompassDirection(direction))
+                }
+                lineWidths.add(accAltWidth)
             }
 
-            if (settings.showDirection) {
-                drawCompassIcon(canvas, iconX, currentY - baseTextSize/2, baseTextSize * 0.8f)
-                val dirText = formatCompassDirection(direction)
-                canvas.drawText(dirText, iconX + baseTextSize * 1.2f, currentY, boldPaint)
+            if (showBrandRow) {
+                visibleLines += 1.35f
+                val footerW = (if (hasLogoIcon) logoSize + baseTextSize * 0.55f else 0f) +
+                    (if (brandLabel.isNotBlank()) brandPaint.measureText(brandLabel) else 0f)
+                lineWidths.add(footerW)
             }
-            currentY += rowHeight
+
+            if (visibleLines > 0f) {
+                val maxLineWidth = lineWidths.maxOrNull() ?: (width * 0.45f)
+                val calculatedBoxWidth = contentOffsetLeft + maxLineWidth + padX
+                val boxWidth = calculatedBoxWidth.coerceIn(width * 0.42f, maxAllowedCardWidth)
+                val boxHeight = (rowHeight * visibleLines) + padY * 2f
+
+                val startX = if (settings.position.endsWith("RIGHT")) width - boxWidth - outerMargin else outerMargin
+                val startY = if (settings.position.startsWith("TOP")) outerMargin else height - boxHeight - outerMargin
+                val cornerRadius = baseTextSize * 0.75f
+                val cardRect = RectF(startX, startY, startX + boxWidth, startY + boxHeight)
+
+                // 1. Soft Shadow + Rounded Slate Glass Card + Border
+                val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.parseColor("#55000000")
+                    style = Paint.Style.FILL
+                }
+                canvas.drawRoundRect(
+                    RectF(startX - 2f, startY + 2f, startX + boxWidth + 2f, startY + boxHeight + 6f),
+                    cornerRadius + 2f, cornerRadius + 2f, shadowPaint
+                )
+
+                val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.parseColor("#D90F172A")
+                    style = Paint.Style.FILL
+                }
+                canvas.drawRoundRect(cardRect, cornerRadius, cornerRadius, bgPaint)
+
+                val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.parseColor("#6638BDF8")
+                    style = Paint.Style.STROKE
+                    strokeWidth = (width / 600f).coerceAtLeast(2f)
+                }
+                canvas.drawRoundRect(cardRect, cornerRadius, cornerRadius, borderPaint)
+
+                // 2. Vertical Accent Bar on the Left
+                val accentRect = RectF(
+                    startX + padX * 0.65f,
+                    startY + padY * 0.85f,
+                    startX + padX * 0.65f + accentW,
+                    startY + boxHeight - padY * 0.85f
+                )
+                val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = LinearGradient(
+                        accentRect.left, accentRect.top,
+                        accentRect.left, accentRect.bottom,
+                        intArrayOf(Color.parseColor("#4ADE80"), settings.labelColor, Color.parseColor("#38BDF8")),
+                        null,
+                        Shader.TileMode.CLAMP
+                    )
+                    style = Paint.Style.FILL
+                }
+                canvas.drawRoundRect(accentRect, accentW / 2f, accentW / 2f, accentPaint)
+
+                val textStartX = startX + contentOffsetLeft
+                var currentY = startY + padY + baseTextSize
+
+                // 3. Header: Officer & Department/Unit
+                if (settings.showOfficer) {
+                    canvas.drawText(userName.uppercase(), textStartX, currentY, headerPaint)
+                    currentY += rowHeight * 1.02f
+                }
+                if (settings.showDepartmentUnit && unitName.isNotBlank()) {
+                    canvas.drawText(unitName, textStartX, currentY, unitPaint)
+                    currentY += rowHeight * 0.95f
+                }
+
+                // 4. Time row
+                if (settings.showTime) {
+                    drawClockIcon(canvas, textStartX, currentY - baseTextSize * 0.36f, baseTextSize * 0.82f)
+                    canvas.drawText(time, textStartX + iconOffset, currentY, paint)
+                    currentY += rowHeight
+                }
+
+                // 5. Separator Line
+                if (hasHeaderSection && hasBodySection) {
+                    val divY = currentY - rowHeight * 0.55f
+                    val divPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = Color.parseColor("#554ADE80")
+                        strokeWidth = (width / 550f).coerceAtLeast(1.5f)
+                    }
+                    canvas.drawLine(textStartX, divY, startX + boxWidth - padX, divY, divPaint)
+                    currentY += rowHeight * 0.35f
+                }
+
+                // 6. Address Row
+                if (settings.showAddress) {
+                    drawLocationIcon(canvas, textStartX, currentY - baseTextSize * 0.36f, baseTextSize * 0.82f)
+                    canvas.drawText(displayAddress, textStartX + iconOffset, currentY, paint)
+                    currentY += rowHeight
+                }
+
+                // 7. WGS84 Row
+                if (settings.showWgs84) {
+                    drawGlobeIcon(canvas, textStartX, currentY - baseTextSize * 0.36f, baseTextSize * 0.82f)
+                    canvas.drawText(wgs84, textStartX + iconOffset, currentY, paint)
+                    currentY += rowHeight
+                }
+
+                // 8. Local Coordinate Row (VN2000 / Active System)
+                if (settings.showVn2000) {
+                    drawHashIcon(canvas, textStartX, currentY - baseTextSize * 0.36f, baseTextSize * 0.82f)
+                    canvas.drawText("$localCoord ($systemName)", textStartX + iconOffset, currentY, boldPaint)
+                    currentY += rowHeight
+                }
+
+                // 9. Accuracy, Altitude & Direction Row
+                if (settings.showAccuracy || settings.showAltitude || settings.showDirection) {
+                    var iconX = textStartX
+                    if (settings.showAccuracy) {
+                        drawTargetIcon(canvas, iconX, currentY - baseTextSize * 0.36f, baseTextSize * 0.82f)
+                        val accText = "±${String.format(Locale.US, "%.1f", accuracy)} m"
+                        canvas.drawText(accText, iconX + iconOffset, currentY, boldPaint)
+                        iconX += iconOffset + boldPaint.measureText(accText) + baseTextSize * 1.1f
+                    }
+                    if (settings.showAltitude) {
+                        drawAltIcon(canvas, iconX, currentY - baseTextSize * 0.36f, baseTextSize * 0.82f)
+                        val altText = "${String.format(Locale.US, "%.0f", altitude)} m"
+                        canvas.drawText(altText, iconX + iconOffset, currentY, boldPaint)
+                        iconX += iconOffset + boldPaint.measureText(altText) + baseTextSize * 1.1f
+                    }
+                    if (settings.showDirection) {
+                        drawCompassIcon(canvas, iconX, currentY - baseTextSize * 0.36f, baseTextSize * 0.82f)
+                        val dirText = formatCompassDirection(direction)
+                        canvas.drawText(dirText, iconX + iconOffset, currentY, boldPaint)
+                    }
+                    currentY += rowHeight * 1.05f
+                }
+
+                // 10. Brand / Logo Footer
+                if (showBrandRow) {
+                    val footerDivY = currentY - rowHeight * 0.58f
+                    val footerDivPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = Color.parseColor("#33FFFFFF")
+                        strokeWidth = (width / 650f).coerceAtLeast(1f)
+                    }
+                    canvas.drawLine(textStartX, footerDivY, startX + boxWidth - padX, footerDivY, footerDivPaint)
+                    currentY += rowHeight * 0.25f
+
+                    var brandTextX = textStartX
+                    if (hasLogoIcon) {
+                        val iconTop = currentY - baseTextSize * 0.95f
+                        val iconRect = RectF(textStartX, iconTop, textStartX + logoSize, iconTop + logoSize)
+                        when (settings.logoType) {
+                            "SHIELD" -> drawShieldLogo(canvas, iconRect)
+                            "PINE" -> drawPineLogo(canvas, iconRect)
+                            "STAR" -> drawStarLogo(canvas, iconRect)
+                            else -> {
+                                if (customLogoBmp != null) {
+                                    canvas.save()
+                                    val clipPath = Path().apply {
+                                        addRoundRect(iconRect, logoSize * 0.22f, logoSize * 0.22f, Path.Direction.CW)
+                                    }
+                                    canvas.clipPath(clipPath)
+                                    val src = Rect(0, 0, customLogoBmp.width, customLogoBmp.height)
+                                    canvas.drawBitmap(customLogoBmp, src, iconRect, Paint(Paint.FILTER_BITMAP_FLAG))
+                                    canvas.restore()
+                                } else {
+                                    drawShieldLogo(canvas, iconRect)
+                                }
+                            }
+                        }
+                        brandTextX += logoSize + baseTextSize * 0.55f
+                    }
+                    if (brandLabel.isNotBlank()) {
+                        canvas.drawText(brandLabel, brandTextX, currentY + baseTextSize * 0.1f, brandPaint)
+                    }
+                }
+            }
         }
 
-        // 9. Logo & Footer
-        if (logo != null) {
-            val scaledLogo = Bitmap.createScaledBitmap(logo, logoSize.toInt(), logoSize.toInt(), true)
-            canvas.drawBitmap(scaledLogo, startX + margin, currentY - baseTextSize * 0.8f, null)
-            canvas.drawText("Ứng dụng Bảo vệ rừng", startX + margin + logoSize + baseTextSize * 0.5f, currentY + baseTextSize * 0.4f, paint)
-        } else {
-            canvas.drawText("Ứng dụng Bảo vệ rừng", startX + margin, currentY + baseTextSize * 0.4f, paint)
-        }
-
-        // 10. Separate Top Google Map Stamp (Square)
+        // 11. Separate Top Google Map Stamp (Square)
         if (settings.showSeparateStamp) {
             drawSeparateMapStamp(
                 canvas = canvas,
@@ -311,6 +415,98 @@ val bgPaint = Paint().apply {
         }
 
         return finalBitmap
+    }
+
+    private fun drawShieldLogo(canvas: Canvas, rect: RectF) {
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#166534")
+            style = Paint.Style.FILL
+        }
+        canvas.drawRoundRect(rect, rect.width() * 0.22f, rect.height() * 0.22f, bgPaint)
+        val shieldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#4ADE80")
+            style = Paint.Style.FILL
+        }
+        val cx = rect.centerX()
+        val top = rect.top + rect.height() * 0.16f
+        val bottom = rect.bottom - rect.height() * 0.14f
+        val left = rect.left + rect.width() * 0.22f
+        val right = rect.right - rect.width() * 0.22f
+        val midY = rect.top + rect.height() * 0.52f
+        val path = Path().apply {
+            moveTo(cx, top)
+            lineTo(right, top + rect.height() * 0.12f)
+            lineTo(right, midY)
+            quadTo(right, bottom - rect.height() * 0.1f, cx, bottom)
+            quadTo(left, bottom - rect.height() * 0.1f, left, midY)
+            lineTo(left, top + rect.height() * 0.12f)
+            close()
+        }
+        canvas.drawPath(path, shieldPaint)
+    }
+
+    private fun drawPineLogo(canvas: Canvas, rect: RectF) {
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#14532D")
+            style = Paint.Style.FILL
+        }
+        canvas.drawRoundRect(rect, rect.width() * 0.22f, rect.height() * 0.22f, bgPaint)
+        val treePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#4ADE80")
+            style = Paint.Style.FILL
+        }
+        val cx = rect.centerX()
+        val w = rect.width()
+        val h = rect.height()
+        val top1 = rect.top + h * 0.15f
+        val bot1 = rect.top + h * 0.48f
+        val top2 = rect.top + h * 0.36f
+        val bot2 = rect.top + h * 0.74f
+        val p1 = Path().apply {
+            moveTo(cx, top1)
+            lineTo(cx + w * 0.26f, bot1)
+            lineTo(cx - w * 0.26f, bot1)
+            close()
+        }
+        val p2 = Path().apply {
+            moveTo(cx, top2)
+            lineTo(cx + w * 0.34f, bot2)
+            lineTo(cx - w * 0.34f, bot2)
+            close()
+        }
+        canvas.drawPath(p1, treePaint)
+        canvas.drawPath(p2, treePaint)
+        val trunkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#FBBF24")
+            style = Paint.Style.FILL
+        }
+        canvas.drawRect(cx - w * 0.07f, bot2, cx + w * 0.07f, rect.bottom - h * 0.12f, trunkPaint)
+    }
+
+    private fun drawStarLogo(canvas: Canvas, rect: RectF) {
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#991B1B")
+            style = Paint.Style.FILL
+        }
+        canvas.drawRoundRect(rect, rect.width() * 0.22f, rect.height() * 0.22f, bgPaint)
+        val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#FFD700")
+            style = Paint.Style.FILL
+        }
+        val cx = rect.centerX()
+        val cy = rect.centerY()
+        val outerR = rect.width() * 0.36f
+        val innerR = outerR * 0.42f
+        val path = Path()
+        for (i in 0 until 10) {
+            val angle = Math.toRadians((i * 36.0) - 90.0)
+            val r = if (i % 2 == 0) outerR else innerR
+            val px = (cx + r * Math.cos(angle)).toFloat()
+            val py = (cy + r * Math.sin(angle)).toFloat()
+            if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+        }
+        path.close()
+        canvas.drawPath(path, starPaint)
     }
 
 

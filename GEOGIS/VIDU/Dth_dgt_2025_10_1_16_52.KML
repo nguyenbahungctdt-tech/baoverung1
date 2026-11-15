@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?><kml xmlns="http://earth.google.com/kml/2.1"><Folder><description><![CDATA[2 Items from Layer Dth_dgt]]></description><Placemark><name><![CDATA[MapInfo Saved Objects]]></name><description><![CDATA[<br><br><br>
+    <table border="1" padding="0">
+      <tr><td>NAME</td><td></td></tr>
+      <tr><td>LAYER</td><td>0</td></tr>
+      <tr><td>Type</td><td>0</td></tr>
+        ]]></description><visibility>1</visibility><open>0</open><Style><LineStyle><color>FF000000</color><width>  2</width></LineStyle></Style><LineString><extrude>1</extrude><altitudeMode>relativeToGround</altitudeMode><tessellate>0</tessellate><coordinates>
+          107.628055295747,12.5606721375,0
+          107.632976371849,12.618385527158,0
+      </coordinates></LineString></Placemark><Placemark><name><![CDATA[MapInfo Saved Objects]]></name><description><![CDATA[<br><br><br>
+    <table border="1" padding="0">
+      <tr><td>NAME</td><td></td></tr>
+      <tr><td>LAYER</td><td></td></tr>
+      <tr><td>Type</td><td></td></tr>
+        ]]></description><visibility>1</visibility><open>0</open><Style><LineStyle><color>FF000000</color><width>  2</width></LineStyle></Style><LineString><extrude>1</extrude><altitudeMode>relativeToGround</altitudeMode><tessellate>0</tessellate><coordinates>
+          107.638168108053,12.53297440113,0
+          107.59488095802,12.600341991961,0
+      </coordinates></LineString></Placemark></Folder></kml>

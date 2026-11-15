@@ -69,6 +69,12 @@
 -keep @androidx.room.Database class * { *; }
 -keep class com.baoverung.app.data.local.AppDatabase_Impl { *; }
 -keep class com.baoverung.app.data.local.dao.** { *; }
+-keep class com.example.data.local.AppDatabase_Impl { *; }
+-keep class com.example.data.local.dao.** { *; }
+-keep class com.example.data.local.** { *; }
+-keepclassmembers class com.example.data.local.** { *; }
+-keep class com.example.data.model.** { *; }
+-keepclassmembers class com.example.data.model.** { *; }
 
 # --- Firebase & Play Services Rules ---
 -keep class com.google.firebase.** { *; }
@@ -129,3 +135,18 @@
 -keepclassmembers,allowshrinking,allowobfuscation interface * {
     @retrofit2.http.* <methods>;
 }
+
+# --- Forestry Report Helpers, Word & Zip Exporters ---
+-keep class com.baoverung.app.util.** { *; }
+-keepclassmembers class com.baoverung.app.util.** { *; }
+-keep class com.example.util.** { *; }
+-keepclassmembers class com.example.util.** { *; }
+-keep class com.baoverung.app.gis.ZipExporter { *; }
+-keep class com.baoverung.app.gis.GpxExporter { *; }
+-keep class com.example.gis.ZipExporter { *; }
+-keep class com.example.gis.GpxExporter { *; }
+-keep class com.baoverung.app.repository.** { *; }
+-keepclassmembers class com.baoverung.app.repository.** { *; }
+-keep class com.example.repository.** { *; }
+-keepclassmembers class com.example.repository.** { *; }
+

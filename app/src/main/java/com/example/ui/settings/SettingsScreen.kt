@@ -1,5 +1,9 @@
 package com.baoverung.app.ui.settings
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,38 +17,38 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.drawscope.Stroke
-import kotlin.math.*
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import android.net.Uri
-import android.widget.Toast
-import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import com.baoverung.app.data.local.UserPreferencesManager
-import com.baoverung.app.gis.CoordinateSystem
 import com.baoverung.app.gis.CoordinateSystemConverter
 import com.baoverung.app.ui.components.SystemSelector
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     prefs: UserPreferencesManager,
     emailQueueSize: Int,
+    isActivated: Boolean = true,
+    onRequireActivation: (String) -> Unit = {},
     activeCoordSystemId: String,
-    
+
     // Visibility States
     showDataLabelsGlobal: Boolean = prefs.showDataLabelsGlobal,
     showGisLabelsGlobal: Boolean = prefs.showGisLabelsGlobal,
@@ -58,6 +62,7 @@ fun SettingsScreen(
     showDailyJournalsGlobal: Boolean,
     showFloraFaunaGlobal: Boolean,
     showNaturalImpactGlobal: Boolean,
+    showEditedDataGlobal: Boolean = prefs.showEditedDataGlobal,
 
     // Detailed Category Values
     imageColor: String,
@@ -126,7 +131,7 @@ fun SettingsScreen(
     fixMbTilesDisplay: Boolean,
     defaultIncidentLeader: String,
     defaultIncidentField: String,
-    
+
     onSaveVn2000Settings: (province: String, cm: Double, zone: Int) -> Unit,
     onSetActiveCoordSystem: (String) -> Unit,
     onSendPendingEmails: (android.content.Context) -> Unit,
@@ -145,6 +150,7 @@ fun SettingsScreen(
     onUpdateShowDailyJournalsGlobal: (Boolean) -> Unit,
     onUpdateShowFloraFaunaGlobal: (Boolean) -> Unit,
     onUpdateShowNaturalImpactGlobal: (Boolean) -> Unit,
+    onUpdateShowEditedDataGlobal: (Boolean) -> Unit = {},
 
     onUpdateImageColor: (String) -> Unit,
     onUpdateImageIconType: (String) -> Unit,
@@ -215,7 +221,7 @@ fun SettingsScreen(
     onUpdateDefaultIncidentLeader: (String) -> Unit,
     onUpdateDefaultIncidentField: (String) -> Unit,
 
-    // Map UI (Keep existing)
+    // Map UI
     showViewAngle: Boolean,
     showViewLine: Boolean,
     showMoveDirection: Boolean,
@@ -237,10 +243,12 @@ fun SettingsScreen(
     onUpdateShowZoomLevel: (Boolean) -> Unit,
     onUpdateShowMapCenter: (Boolean) -> Unit,
 
+    settingsMode: String = "MAP",
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+    val isSurveyMode = settingsMode.equals("SURVEY", ignoreCase = true)
 
     val currentCoordSystem = remember(activeCoordSystemId, prefs.vn2000CentralMeridian, prefs.vn2000ZoneDegrees, prefs.vn2000ProvinceName) {
         CoordinateSystemConverter.getActiveSystem(activeCoordSystemId, prefs.vn2000CentralMeridian, prefs.vn2000ZoneDegrees, prefs.vn2000ProvinceName)
@@ -249,286 +257,1134 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("CẤU HÌNH HỆ THỐNG", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+                title = {
+                    Column {
+                        Text(
+                            if (isSurveyMode) "CÀI ĐẶT DỮ LIỆU KHẢO SÁT" else "CÀI ĐẶT BẢN ĐỒ & HỆ THỐNG",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp
+                        )
+                        Text(
+                            if (isSurveyMode) "Đồng bộ màu sắc, biểu tượng & nhãn hiển thị chung"
+                            else "Hệ chiếu, lớp hiển thị, công cụ bản đồ & cảm biến GPS",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Quay lại")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
             )
         }
     ) { paddingValues ->
-        var selectedSettingsTab by remember { mutableIntStateOf(0) }
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.surface)
-        ) {
-            PrimaryTabRow(
-                selectedTabIndex = selectedSettingsTab,
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.primary
-            ) {
-                Tab(
-                    selected = selectedSettingsTab == 0,
-                    onClick = { selectedSettingsTab = 0 },
-                    text = { Text("CÀI ĐẶT CHUNG", fontWeight = FontWeight.Bold, fontSize = 12.sp) },
-                    icon = { Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                .background(MaterialTheme.colorScheme.background)
+                .verticalScroll(scrollState)
+                .then(
+                    if (!isActivated) {
+                        Modifier.pointerInput(isActivated) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                                if (up != null && (up.position - down.position).getDistance() < 20f) {
+                                    up.consume()
+                                    onRequireActivation("Chế độ cơ bản khóa thay đổi cài đặt & mail báo cáo. Nhập mã Key để mở khóa.")
+                                }
+                            }
+                        }
+                    } else Modifier
                 )
-                Tab(
-                    selected = selectedSettingsTab == 1,
-                    onClick = { selectedSettingsTab = 1 },
-                    text = { Text("DỮ LIỆU KHẢO SÁT", fontWeight = FontWeight.Bold, fontSize = 12.sp) },
-                    icon = { Icon(Icons.Default.FolderShared, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (!isActivated) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0x22F59E0B),
+                    border = BorderStroke(1.dp, Color(0xFFF59E0B)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFFF59E0B))
+                        Text(
+                            text = "Chế độ cơ bản: Cài đặt & mail báo cáo đang bị khóa. Chạm vào mục bất kỳ để nhập mã Key mở khóa.",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+            if (!isSurveyMode) {
+                // =========================================================
+                // CHẾ ĐỘ 1: CÀI ĐẶT BẢN ĐỒ & HỆ THỐNG (TINH GỌN, KHOA HỌC)
+                // =========================================================
+
+                // 1. HỆ CHIẾU HIỂN THỊ CHÍNH
+                SettingGroupCard(
+                    title = "HỆ CHIẾU HIỂN THỊ CHÍNH",
+                    subtitle = "Áp dụng cho thanh tọa độ, thông tin đối tượng & đo đạc",
+                    icon = Icons.Default.Public
+                ) {
+                    SystemSelector(
+                        selected = currentCoordSystem,
+                        onSelect = { sys ->
+                            onSetActiveCoordSystem(sys.id)
+                            if (sys.projection == "VN2000") {
+                                val provName = if (sys.name.contains("(") && sys.name.contains(")"))
+                                    sys.name.substringAfterLast("(").substringBeforeLast(")")
+                                else prefs.vn2000ProvinceName
+                                onSaveVn2000Settings(provName, sys.centralMeridian, sys.zoneDegrees)
+                            }
+                        }
+                    )
+                }
+
+                // 2. HIỂN THỊ LỚP DỮ LIỆU & NHÃN BẢN ĐỒ
+                SettingGroupCard(
+                    title = "LỚP HIỂN THỊ & PHÔNG CHỮ",
+                    subtitle = "Bật/tắt nhanh nhãn và các nhóm dữ liệu trên bản đồ",
+                    icon = Icons.Default.Layers
+                ) {
+                    DropdownItem(
+                        title = "Bảng mã hóa phông chữ GIS",
+                        currentValue = prefs.fontEncoding,
+                        onSelect = { onUpdateFontEncoding(it) }
+                    )
+
+                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                    Text(
+                        "Nhãn hiển thị tổng",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    CompactSwitchGrid(
+                        items = listOf(
+                            CompactToggleOption("Nhãn dữ liệu khảo sát", showDataLabelsGlobal, onUpdateShowDataLabelsGlobal),
+                            CompactToggleOption("Nhãn lớp bản đồ GIS", showGisLabelsGlobal, onUpdateShowGisLabelsGlobal)
+                        )
+                    )
+
+                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                    Text(
+                        "Lớp dữ liệu thực địa trên bản đồ",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    CompactSwitchGrid(
+                        items = listOf(
+                            CompactToggleOption("Hình ảnh chụp", showImagesGlobal, onUpdateShowImagesGlobal),
+                            CompactToggleOption("Điểm mốc (Waypoint)", showPointsGlobal, onUpdateShowPointsGlobal),
+                            CompactToggleOption("Quỹ đạo Tracklog", showTracklogsGlobal, onUpdateShowTracklogsGlobal),
+                            CompactToggleOption("Đường đo (Vệt)", showLinesGlobal, onUpdateShowLinesGlobal),
+                            CompactToggleOption("Vùng đo (Lô rừng)", showPolygonsGlobal, onUpdateShowPolygonsGlobal),
+                            CompactToggleOption("Nhật ký sự vụ", showIncidentsGlobal, onUpdateShowIncidentsGlobal),
+                            CompactToggleOption("Động thực vật", showFloraFaunaGlobal, onUpdateShowFloraFaunaGlobal),
+                            CompactToggleOption("Tác động tự nhiên", showNaturalImpactGlobal, onUpdateShowNaturalImpactGlobal),
+                            CompactToggleOption("Nhật ký hằng ngày", showDailyJournalsGlobal, onUpdateShowDailyJournalsGlobal),
+                            CompactToggleOption("Dữ liệu đã sửa", showEditedDataGlobal, onUpdateShowEditedDataGlobal)
+                        )
+                    )
+                }
+
+                // 3. CÔNG CỤ & GIAO DIỆN BẢN ĐỒ
+                SettingGroupCard(
+                    title = "GIAO DIỆN & LA BÀN BẢN ĐỒ",
+                    subtitle = "Tùy chỉnh các công cụ điều hướng hiển thị trên màn hình bản đồ",
+                    icon = Icons.Default.Explore
+                ) {
+                    CompactSwitchGrid(
+                        items = listOf(
+                            CompactToggleOption("Quạt góc nhìn (45°)", showViewAngle, onUpdateShowViewAngle),
+                            CompactToggleOption("Tia hướng nhìn", showViewLine, onUpdateShowViewLine),
+                            CompactToggleOption("Tia hướng di chuyển", showMoveLine, onUpdateShowMoveLine),
+                            CompactToggleOption("Radar di chuyển", showMoveDirection, onUpdateShowMoveDirection),
+                            CompactToggleOption("La bàn chỉ hướng", showCompass, onUpdateShowCompass),
+                            CompactToggleOption("Thông số vệ tinh", showSatelliteInfo, onUpdateShowSatelliteInfo),
+                            CompactToggleOption("Nút thu phóng (+/-)", showZoomControls, onUpdateShowZoomControls),
+                            CompactToggleOption("Nút xoay bản đồ", showRotationControls, onUpdateShowRotationControls),
+                            CompactToggleOption("Chỉ số mức Zoom", showZoomLevel, onUpdateShowZoomLevel),
+                            CompactToggleOption("Tâm bản đồ (+)", showMapCenter, onUpdateShowMapCenter)
+                        )
+                    )
+                }
+
+                // 4. ĐƠN VỊ ĐO & CẢM BIẾN GPS
+                SettingGroupCard(
+                    title = "THÔNG SỐ ĐO ĐẠC & CẢM BIẾN GPS",
+                    subtitle = "Đơn vị tính toán và bộ lọc thu nhận tín hiệu vệ tinh",
+                    icon = Icons.Default.GpsFixed
+                ) {
+                    DropdownItem(title = "Đơn vị đo chiều dài", currentValue = distanceUnit, onSelect = { onUpdateDistanceUnit(it) })
+                    DropdownItem(title = "Đơn vị đo diện tích", currentValue = areaUnit, onSelect = { onUpdateAreaUnit(it) })
+
+                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CompactMetricBox(
+                            modifier = Modifier.weight(1f),
+                            label = "Lọc GPS (m)",
+                            value = "${gpsFilterDistance.toInt()}m",
+                            onClick = {
+                                showNumberDialog(context, "Khoảng cách lọc GPS (m)", gpsFilterDistance.toInt(), 0, 10) {
+                                    onUpdateGpsFilterDistance(it.toFloat())
+                                }
+                            }
+                        )
+                        CompactMetricBox(
+                            modifier = Modifier.weight(1f),
+                            label = "Chu kỳ ghi (s)",
+                            value = "${trackingIntervalSeconds}s",
+                            onClick = {
+                                showNumberDialog(context, "Khoảng thời gian ghi (giây)", trackingIntervalSeconds, 1, 60) {
+                                    onUpdateTrackingIntervalSeconds(it)
+                                }
+                            }
+                        )
+                        CompactMetricBox(
+                            modifier = Modifier.weight(1f),
+                            label = "Cao ăng-ten",
+                            value = "${antennaHeight}m",
+                            onClick = {
+                                showNumberDialog(context, "Chiều cao Antenna (m)", antennaHeight.toInt(), 0, 50) {
+                                    onUpdateAntennaHeight(it.toFloat())
+                                }
+                            }
+                        )
+                    }
+
+                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                    CompactSwitchGrid(
+                        items = listOf(
+                            CompactToggleOption("Hỗ trợ A-GPS", useAGps, onUpdateUseAGps),
+                            CompactToggleOption("Lắc máy tìm vị trí", shakeToMoveMap, onUpdateShakeToMoveMap),
+                            CompactToggleOption("Luôn sáng màn hình", keepScreenOn, onUpdateKeepScreenOn),
+                            CompactToggleOption("Tương thích MBTiles", fixMbTilesDisplay, onUpdateFixMbTilesDisplay)
+                        )
+                    )
+                }
+            } else {
+                // =========================================================
+                // CHẾ ĐỘ 2: CÀI ĐẶT DỮ LIỆU KHẢO SÁT (ĐỒNG BỘ, CHUYÊN NGHIỆP)
+                // =========================================================
+
+                // 1. HÌNH ẢNH CHỤP
+                SurveyPointCategoryCard(
+                    title = "HÌNH ẢNH THỰC ĐỊA",
+                    icon = Icons.Default.CameraAlt,
+                    colorHex = imageColor,
+                    iconType = imageIconType,
+                    iconSize = imageIconSize,
+                    showLabels = showImageLabels,
+                    fontSize = imageLabelSize,
+                    dialogKey = "biểu tượng (Hình ảnh)",
+                    onColorSelected = onUpdateImageColor,
+                    onIconTypeSelected = onUpdateImageIconType,
+                    onIconSizeChanged = {
+                        showNumberDialog(context, "Kích thước biểu tượng ảnh", imageIconSize, 20, 100, onUpdateImageIconSize)
+                    },
+                    onShowLabelsChanged = onUpdateShowImageLabels,
+                    onFontSizeChanged = {
+                        showNumberDialog(context, "Cỡ chữ nhãn ảnh", imageLabelSize, 8, 30, onUpdateImageLabelSize)
+                    }
+                )
+
+                // 2. ĐIỂM MỐC (WAYPOINT)
+                SurveyPointCategoryCard(
+                    title = "ĐIỂM ĐÁNH DẤU (WAYPOINT)",
+                    icon = Icons.Default.LocationOn,
+                    colorHex = pointColor,
+                    iconType = pointIconType,
+                    iconSize = pointIconSize,
+                    showLabels = showPointLabels,
+                    fontSize = pointLabelSize,
+                    dialogKey = "biểu tượng (Điểm)",
+                    onColorSelected = onUpdatePointColor,
+                    onIconTypeSelected = onUpdatePointIconType,
+                    onIconSizeChanged = {
+                        showNumberDialog(context, "Kích thước biểu tượng điểm", pointIconSize, 20, 100, onUpdatePointIconSize)
+                    },
+                    onShowLabelsChanged = onUpdateShowPointLabels,
+                    onFontSizeChanged = {
+                        showNumberDialog(context, "Cỡ chữ nhãn điểm", pointLabelSize, 8, 30, onUpdatePointLabelSize)
+                    }
+                )
+
+                // 3. QUỸ ĐẠO TRACKLOG
+                SurveyLineCategoryCard(
+                    title = "QUỸ ĐẠO TUẦN TRA (TRACKLOG)",
+                    icon = Icons.Default.DirectionsRun,
+                    colorHex = tracklogColor,
+                    lineWidth = tracklogWidth,
+                    lineStyle = tracklogStyle,
+                    showLabels = showTracklogLabels,
+                    showMeasureValue = showTracklogValue,
+                    measureLabel = "Hiện chiều dài",
+                    fontSize = tracklogFontSize,
+                    dialogKey = "Kiểu nét vẽ (Tracklog)",
+                    onColorSelected = onUpdateTracklogColor,
+                    onLineStyleSelected = onUpdateTracklogStyle,
+                    onLineWidthChanged = {
+                        showNumberDialog(context, "Độ rộng nét vẽ Tracklog", tracklogWidth.toInt(), 1, 15) {
+                            onUpdateTracklogWidth(it.toFloat())
+                        }
+                    },
+                    onShowLabelsChanged = onUpdateShowTracklogLabels,
+                    onShowMeasureChanged = onUpdateShowTracklogValue,
+                    onFontSizeChanged = {
+                        showNumberDialog(context, "Cỡ chữ nhãn Tracklog", tracklogFontSize, 8, 30, onUpdateTracklogFontSize)
+                    }
+                )
+
+                // 4. ĐƯỜNG ĐO (VỆT)
+                SurveyLineCategoryCard(
+                    title = "ĐƯỜNG ĐO KHOẢNG CÁCH (VỆT)",
+                    icon = Icons.Default.Timeline,
+                    colorHex = lineColor,
+                    lineWidth = lineWidth,
+                    lineStyle = lineStyle,
+                    showLabels = showLineLabels,
+                    showMeasureValue = showLineValue,
+                    measureLabel = "Hiện chiều dài",
+                    fontSize = lineFontSize,
+                    dialogKey = "Kiểu nét vẽ (Đường)",
+                    onColorSelected = onUpdateLineColor,
+                    onLineStyleSelected = onUpdateLineStyle,
+                    onLineWidthChanged = {
+                        showNumberDialog(context, "Độ rộng nét Đường đo", lineWidth.toInt(), 1, 15) {
+                            onUpdateLineWidth(it.toFloat())
+                        }
+                    },
+                    onShowLabelsChanged = onUpdateShowLineLabels,
+                    onShowMeasureChanged = onUpdateShowLineValue,
+                    onFontSizeChanged = {
+                        showNumberDialog(context, "Cỡ chữ nhãn Đường đo", lineFontSize, 8, 30, onUpdateLineFontSize)
+                    }
+                )
+
+                // 5. VÙNG ĐO (LÔ RỪNG)
+                SurveyPolygonCategoryCard(
+                    title = "VÙNG ĐO DIỆN TÍCH (LÔ RỪNG)",
+                    icon = Icons.Default.Hexagon,
+                    boundaryColorHex = polygonBoundaryColor,
+                    fillColorHex = polygonFillColor,
+                    lineWidth = polygonWidth,
+                    lineStyle = polygonStyle,
+                    showLabels = showPolygonLabels,
+                    showAreaValue = showPolygonValue,
+                    fontSize = polygonFontSize,
+                    onBoundaryColorSelected = onUpdatePolygonBoundaryColor,
+                    onFillColorSelected = onUpdatePolygonFillColor,
+                    onLineStyleSelected = onUpdatePolygonStyle,
+                    onLineWidthChanged = {
+                        showNumberDialog(context, "Độ rộng viền Vùng đo", polygonWidth.toInt(), 1, 15) {
+                            onUpdatePolygonWidth(it.toFloat())
+                        }
+                    },
+                    onShowLabelsChanged = onUpdateShowPolygonLabels,
+                    onShowAreaChanged = onUpdateShowPolygonValue,
+                    onFontSizeChanged = {
+                        showNumberDialog(context, "Cỡ chữ nhãn Vùng đo", polygonFontSize, 8, 30, onUpdatePolygonFontSize)
+                    }
+                )
+
+                // 6. NHẬT KÝ SỰ VỤ
+                SurveyPointCategoryCard(
+                    title = "NHẬT KÝ SỰ VỤ VI PHẠM",
+                    icon = Icons.Default.Assignment,
+                    colorHex = incidentColor,
+                    iconType = incidentIconType,
+                    iconSize = incidentIconSize,
+                    showLabels = showIncidentLabels,
+                    fontSize = incidentFontSize,
+                    dialogKey = "biểu tượng (Sự vụ)",
+                    onColorSelected = onUpdateIncidentColor,
+                    onIconTypeSelected = onUpdateIncidentIconType,
+                    onIconSizeChanged = {
+                        showNumberDialog(context, "Kích thước biểu tượng Sự vụ", incidentIconSize, 20, 100, onUpdateIncidentIconSize)
+                    },
+                    onShowLabelsChanged = onUpdateShowIncidentLabels,
+                    onFontSizeChanged = {
+                        showNumberDialog(context, "Cỡ chữ nhãn Sự vụ", incidentFontSize, 8, 30, onUpdateIncidentFontSize)
+                    },
+                    extraContent = {
+                        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        var leaderInput by remember { mutableStateOf(defaultIncidentLeader) }
+                        OutlinedTextField(
+                            value = leaderInput,
+                            onValueChange = { leaderInput = it; onUpdateDefaultIncidentLeader(it) },
+                            label = { Text("Tổ trưởng kiểm tra mặc định") },
+                            leadingIcon = { Icon(Icons.Default.Person, null, modifier = Modifier.size(18.dp)) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        DropdownItem(
+                            title = "Lĩnh vực mặc định",
+                            currentValue = defaultIncidentField,
+                            onSelect = { onUpdateDefaultIncidentField(it) }
+                        )
+                    }
+                )
+
+                // 7. ĐỘNG THỰC VẬT
+                SurveyPointCategoryCard(
+                    title = "ĐIỀU TRA ĐỘNG THỰC VẬT",
+                    icon = Icons.Default.Eco,
+                    colorHex = floraFaunaColor,
+                    iconType = floraFaunaIconType,
+                    iconSize = floraFaunaIconSize,
+                    showLabels = showFloraFaunaLabels,
+                    fontSize = floraFaunaFontSize,
+                    dialogKey = "biểu tượng (Động thực vật)",
+                    onColorSelected = onUpdateFloraFaunaColor,
+                    onIconTypeSelected = onUpdateFloraFaunaIconType,
+                    onIconSizeChanged = {
+                        showNumberDialog(context, "Kích thước biểu tượng Động thực vật", floraFaunaIconSize, 20, 100, onUpdateFloraFaunaIconSize)
+                    },
+                    onShowLabelsChanged = onUpdateShowFloraFaunaLabels,
+                    onFontSizeChanged = {
+                        showNumberDialog(context, "Cỡ chữ nhãn Động thực vật", floraFaunaFontSize, 8, 30, onUpdateFloraFaunaFontSize)
+                    }
+                )
+
+                // 8. TÁC ĐỘNG TỰ NHIÊN
+                SurveyPointCategoryCard(
+                    title = "TÁC ĐỘNG TỰ NHIÊN & CHÁY RỪNG",
+                    icon = Icons.Default.Warning,
+                    colorHex = naturalImpactColor,
+                    iconType = naturalImpactIconType,
+                    iconSize = naturalImpactIconSize,
+                    showLabels = showNaturalImpactLabels,
+                    fontSize = naturalImpactFontSize,
+                    dialogKey = "biểu tượng (Tác động TN)",
+                    onColorSelected = onUpdateNaturalImpactColor,
+                    onIconTypeSelected = onUpdateNaturalImpactIconType,
+                    onIconSizeChanged = {
+                        showNumberDialog(context, "Kích thước biểu tượng Tác động TN", naturalImpactIconSize, 20, 100, onUpdateNaturalImpactIconSize)
+                    },
+                    onShowLabelsChanged = onUpdateShowNaturalImpactLabels,
+                    onFontSizeChanged = {
+                        showNumberDialog(context, "Cỡ chữ nhãn Tác động TN", naturalImpactFontSize, 8, 30, onUpdateNaturalImpactFontSize)
+                    }
                 )
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .weight(1f)
-                    .verticalScroll(scrollState)
-                    .background(MaterialTheme.colorScheme.surface),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Spacer(modifier = Modifier.height(4.dp))
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
 
-                if (selectedSettingsTab == 0) {
-                    // ==========================================
-                    // TAB 1: CÀI ĐẶT CHUNG
-                    // ==========================================
-            // --- SECTION: HỆ CHIẾU ---
-            SettingGroupCard(title = "HỆ CHIẾU HIỂN THỊ CHÍNH", icon = Icons.Default.Public) {
-                SystemSelector(
-                    selected = currentCoordSystem,
-                    onSelect = { sys ->
-                        onSetActiveCoordSystem(sys.id)
-                        if (sys.projection == "VN2000") {
-                            val provName = if (sys.name.contains("(") && sys.name.contains(")")) 
-                                sys.name.substringAfterLast("(").substringBeforeLast(")") 
-                                else prefs.vn2000ProvinceName
-                            onSaveVn2000Settings(provName, sys.centralMeridian, sys.zoneDegrees)
+private data class CompactToggleOption(
+    val label: String,
+    val checked: Boolean,
+    val onCheckedChange: (Boolean) -> Unit
+)
+
+@Composable
+private fun CompactSwitchGrid(items: List<CompactToggleOption>) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        items.chunked(2).forEach { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                pair.forEach { item ->
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { item.onCheckedChange(!item.checked) },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (item.checked) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        border = BorderStroke(
+                            0.7.dp,
+                            if (item.checked) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = item.label,
+                                fontSize = 12.sp,
+                                fontWeight = if (item.checked) FontWeight.Bold else FontWeight.Medium,
+                                color = if (item.checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Switch(
+                                checked = item.checked,
+                                onCheckedChange = item.onCheckedChange,
+                                modifier = Modifier.scale(0.68f).height(26.dp)
+                            )
                         }
                     }
-                )
+                }
+                if (pair.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
             }
+        }
+    }
+}
 
+@Composable
+private fun CompactMetricBox(
+    modifier: Modifier = Modifier,
+    label: String,
+    value: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable { onClick() },
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = label,
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = value,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
 
-            // --- PHÔNG CHỮ & HIỂN THỊ CHUNG ---
-            SettingGroupCard(title = "PHÔNG CHỮ & HIỂN THỊ CHUNG", icon = Icons.Default.FontDownload) {
-                DropdownItem(
-                    title = "Bảng mã hóa font",
-                    currentValue = prefs.fontEncoding,
-                    onSelect = { onUpdateFontEncoding(it) }
-                )
-                SwitchItem(title = "Hiển thị nhãn dữ liệu", checked = showDataLabelsGlobal, onCheckedChange = { onUpdateShowDataLabelsGlobal(it) })
-                SwitchItem(title = "Hiển thị nhãn lớp Gis", checked = showGisLabelsGlobal, onCheckedChange = { onUpdateShowGisLabelsGlobal(it) })
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                SwitchItem(title = "Hiển thị Hình ảnh", checked = showImagesGlobal, onCheckedChange = { onUpdateShowImagesGlobal(it) })
-                SwitchItem(title = "Hiển thị Điểm", checked = showPointsGlobal, onCheckedChange = { onUpdateShowPointsGlobal(it) })
-                SwitchItem(title = "Hiển thị Tracklog", checked = showTracklogsGlobal, onCheckedChange = { onUpdateShowTracklogsGlobal(it) })
-                SwitchItem(title = "Hiển thị Đường (vệt)", checked = showLinesGlobal, onCheckedChange = { onUpdateShowLinesGlobal(it) })
-                SwitchItem(title = "Hiển thị Vùng", checked = showPolygonsGlobal, onCheckedChange = { onUpdateShowPolygonsGlobal(it) })
-                SwitchItem(title = "Hiển thị Nhật ký sự vụ", checked = showIncidentsGlobal, onCheckedChange = { onUpdateShowIncidentsGlobal(it) })
-                SwitchItem(title = "Hiển thị Động thực vật", checked = showFloraFaunaGlobal, onCheckedChange = { onUpdateShowFloraFaunaGlobal(it) })
-                SwitchItem(title = "Hiển thị Tác động tự nhiên", checked = showNaturalImpactGlobal, onCheckedChange = { onUpdateShowNaturalImpactGlobal(it) })
-                SwitchItem(title = "Hiển thị Nhật ký hằng ngày", checked = showDailyJournalsGlobal, onCheckedChange = { onUpdateShowDailyJournalsGlobal(it) })
-            }
+@Composable
+private fun SurveyPointCategoryCard(
+    title: String,
+    icon: ImageVector,
+    colorHex: String,
+    iconType: String,
+    iconSize: Int,
+    showLabels: Boolean,
+    fontSize: Int,
+    dialogKey: String,
+    onColorSelected: (String) -> Unit,
+    onIconTypeSelected: (String) -> Unit,
+    onIconSizeChanged: () -> Unit,
+    onShowLabelsChanged: (Boolean) -> Unit,
+    onFontSizeChanged: () -> Unit,
+    extraContent: (@Composable ColumnScope.() -> Unit)? = null
+) {
+    var showColorPicker by remember { mutableStateOf(false) }
+    var showIconDialog by remember { mutableStateOf(false) }
+    val parsedColor = remember(colorHex) {
+        try { Color(android.graphics.Color.parseColor(colorHex)) } catch (_: Exception) { Color(0xFF1976D2) }
+    }
 
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Header Row with Live Preview Badge
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        modifier = Modifier.size(32.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        color = parsedColor.copy(alpha = 0.14f)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(icon, null, modifier = Modifier.size(18.dp), tint = parsedColor)
+                        }
+                    }
+                    Text(
+                        text = title,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
 
-            SettingGroupCard(title = "CÀI ĐẶT BẢN ĐỒ", icon = Icons.Default.Map) {
-                SwitchItem(title = "Vị trí góc hướng nhìn", description = "Hiển thị quạt quét 45 độ theo hướng nhìn", checked = showViewAngle, onCheckedChange = { onUpdateShowViewAngle(it) })
-                SwitchItem(title = "Vị trí đường hướng nhìn", checked = showViewLine, onCheckedChange = { onUpdateShowViewLine(it) })
-                SwitchItem(title = "Đường hướng di chuyển", checked = showMoveLine, onCheckedChange = { onUpdateShowMoveLine(it) })
-                SwitchItem(title = "Vị trí hướng di chuyển (Radar)", checked = showMoveDirection, onCheckedChange = { onUpdateShowMoveDirection(it) })
-                SwitchItem(title = "La bàn chỉ hướng", checked = showCompass, onCheckedChange = { onUpdateShowCompass(it) })
-                SwitchItem(title = "Thông số vệ tinh", checked = showSatelliteInfo, onCheckedChange = { onUpdateShowSatelliteInfo(it) })
-                SwitchItem(title = "Công cụ thu phóng (+/-)", checked = showZoomControls, onCheckedChange = { onUpdateShowZoomControls(it) })
-                SwitchItem(title = "Công cụ xoay bản đồ", checked = showRotationControls, onCheckedChange = { onUpdateShowRotationControls(it) })
-                SwitchItem(title = "Hiển thị mức Zoom", checked = showZoomLevel, onCheckedChange = { onUpdateShowZoomLevel(it) })
-                SwitchItem(title = "Tâm bản đồ (+)", checked = showMapCenter, onCheckedChange = { onUpdateShowMapCenter(it) })
-            }
-
-            // --- THÔNG SỐ KỸ THUẬT & CẢM BIẾN ---
-
-            SettingGroupCard(title = "THÔNG SỐ KỸ THUẬT & CẢM BIẾN", icon = Icons.Default.Build) {
-                DropdownItem(title = "Đơn vị đo độ dài", currentValue = distanceUnit, onSelect = { onUpdateDistanceUnit(it) })
-                DropdownItem(title = "Đơn vị đo diện tích", currentValue = areaUnit, onSelect = { onUpdateAreaUnit(it) })
-                ValueItem(title = "Khoảng cách lọc GPS (m)", value = "$gpsFilterDistance", onValueClick = { showNumberDialog(context, "Lọc GPS", gpsFilterDistance.toInt(), 0, 10) { onUpdateGpsFilterDistance(it.toFloat()) } })
-                ValueItem(title = "Khoảng thời gian ghi (giây)", value = "$trackingIntervalSeconds", onValueClick = { showNumberDialog(context, "Khoảng thời gian", trackingIntervalSeconds, 1, 60) { onUpdateTrackingIntervalSeconds(it) } })
-                ValueItem(title = "Chiều cao Antenna (m)", value = "$antennaHeight", onValueClick = { showNumberDialog(context, "Chiều cao", antennaHeight.toInt(), 0, 50) { onUpdateAntennaHeight(it.toFloat()) } })
-                SwitchItem(title = "Sử dụng A-GPS", checked = useAGps, onCheckedChange = { onUpdateUseAGps(it) })
-                SwitchItem(title = "Lắc máy để di chuyển bản đồ", checked = shakeToMoveMap, onCheckedChange = { onUpdateShakeToMoveMap(it) })
-                SwitchItem(title = "Màn hình luôn sáng", checked = keepScreenOn, onCheckedChange = { onUpdateKeepScreenOn(it) })
-                SwitchItem(title = "Sửa lỗi nạp MBTiles", checked = fixMbTilesDisplay, onCheckedChange = { onUpdateFixMbTilesDisplay(it) })
-            }
-
-            // --- BÁO CÁO & THÔNG TIN ---
-
-            SettingGroupCard(title = "ĐỊA CHỈ NHẬN BÁO CÁO", icon = Icons.Default.Email) {
-                var emailInput by remember { mutableStateOf(prefs.defaultRecipientEmail) }
-                OutlinedTextField(
-                    value = emailInput,
-                    onValueChange = { emailInput = it; prefs.defaultRecipientEmail = it },
-                    label = { Text("Email nhận báo cáo thực địa") },
-                    leadingIcon = { Icon(Icons.Default.Email, null) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Đang chờ gửi: $emailQueueSize", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Button(onClick = { onSendPendingEmails(context) }) {
-                        Icon(Icons.Default.Send, null); Spacer(Modifier.width(4.dp)); Text("GỬI NGAY")
+                // Live Preview Pill
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        IconPreview(iconType, modifier = Modifier.size(18.dp), colorHex = colorHex)
+                        Text(
+                            text = "${iconSize}px • Cỡ $fontSize",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
 
-
-
-            // Software Info
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            // Compact 4-Chip Action Strip: Màu sắc | Biểu tượng | Cỡ Icon | Cỡ chữ
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("PHẦN MỀM CHUYÊN NGÀNH LÂM NGHIỆP", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                    Text("Hệ thống quản lý tuần tra Bảo vệ rừng", fontSize = 12.sp)
-                    Text("Phiên bản v1.11 (Cập nhật 05/11/2026)", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                    Text("Tác giả: Nguyễn Bá Hưng - 0983.407.464", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                // 1. Color Chip
+                Surface(
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { showColorPicker = true },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Màu sắc", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Surface(
+                            modifier = Modifier.size(22.dp),
+                            shape = CircleShape,
+                            color = parsedColor,
+                            border = BorderStroke(1.5.dp, Color.White),
+                            shadowElevation = 2.dp
+                        ) {}
+                    }
+                }
+
+                // 2. Icon Style Chip
+                Surface(
+                    modifier = Modifier.weight(1.3f).clip(RoundedCornerShape(10.dp)).clickable { showIconDialog = true },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Biểu tượng", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            IconPreview(iconType, modifier = Modifier.size(20.dp), colorHex = colorHex)
+                            Text(iconType, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+
+                // 3. Icon Size Chip
+                Surface(
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { onIconSizeChanged() },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Cỡ icon", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${iconSize}px", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+
+                // 4. Font Size Chip
+                Surface(
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { onFontSizeChanged() },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Cỡ nhãn", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${fontSize}sp", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
 
-            Spacer(Modifier.height(32.dp))
-
-                } else {
-                    // ==========================================
-                    // TAB 2: DỮ LIỆU KHẢO SÁT
-                    // ==========================================
-            SettingGroupCard(title = "CÀI ĐẶT HÌNH ẢNH", icon = Icons.Default.CameraAlt) {
-                ColorItem(title = "Màu sắc biểu tượng", colorHex = imageColor, onColorSelected = { onUpdateImageColor(it) })
-                DropdownItem(title = "Kiểu biểu tượng (Hình ảnh)", currentValue = imageIconType, onSelect = { onUpdateImageIconType(it) }, colorHex = imageColor)
-                ValueItem(title = "Kích thước biểu tượng", value = "${imageIconSize.toInt()}", onValueClick = { showNumberDialog(context, "Kích thước", imageIconSize.toInt(), 20, 100) { onUpdateImageIconSize(it) } })
-                SwitchItem(title = "Hiển thị nhãn tên", checked = showImageLabels, onCheckedChange = { onUpdateShowImageLabels(it) })
-                ValueItem(title = "Cỡ chữ nhãn", value = "$imageLabelSize", onValueClick = { showNumberDialog(context, "Cỡ chữ", imageLabelSize, 8, 30) { onUpdateImageLabelSize(it) } })
-                
+            // Label Visibility Row
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onShowLabelsChanged(!showLabels) }
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Hiển thị nhãn tên trên bản đồ", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Switch(checked = showLabels, onCheckedChange = onShowLabelsChanged, modifier = Modifier.scale(0.75f).height(26.dp))
             }
 
-
-            // --- 2. CÀI ĐẶT ĐIỂM ---
-            SettingGroupCard(title = "CÀI ĐẶT ĐIỂM", icon = Icons.Default.LocationOn) {
-                ColorItem(title = "Màu sắc biểu tượng", colorHex = pointColor, onColorSelected = { onUpdatePointColor(it) })
-                DropdownItem(title = "Kiểu biểu tượng (Điểm)", currentValue = pointIconType, onSelect = { onUpdatePointIconType(it) }, colorHex = pointColor)
-                ValueItem(title = "Kích thước biểu tượng", value = "${pointIconSize.toInt()}", onValueClick = { showNumberDialog(context, "Kích thước", pointIconSize.toInt(), 20, 100) { onUpdatePointIconSize(it) } })
-                SwitchItem(title = "Hiển thị nhãn tên", checked = showPointLabels, onCheckedChange = { onUpdateShowPointLabels(it) })
-                ValueItem(title = "Cỡ chữ nhãn", value = "$pointLabelSize", onValueClick = { showNumberDialog(context, "Cỡ chữ", pointLabelSize, 8, 30) { onUpdatePointLabelSize(it) } })
+            if (extraContent != null) {
+                extraContent()
             }
-
-            // --- 3. CÀI ĐẶT TRACKLOG ---
-
-            SettingGroupCard(title = "CÀI ĐẶT TRACKLOG", icon = Icons.Default.DirectionsRun) {
-                ColorItem(title = "Màu sắc đường", colorHex = tracklogColor, onColorSelected = { onUpdateTracklogColor(it) })
-                ValueItem(title = "Độ rộng đường", value = "${tracklogWidth.toInt()}", onValueClick = { showNumberDialog(context, "Độ rộng", tracklogWidth.toInt(), 1, 15) { onUpdateTracklogWidth(it.toFloat()) } })
-                DropdownItem(title = "Kiểu nét vẽ (Tracklog)", currentValue = tracklogStyle, onSelect = { onUpdateTracklogStyle(it) }, colorHex = tracklogColor)
-                SwitchItem(title = "Hiển thị nhãn tên", checked = showTracklogLabels, onCheckedChange = { onUpdateShowTracklogLabels(it) })
-                SwitchItem(title = "Hiển thị chiều dài", checked = showTracklogValue, onCheckedChange = { onUpdateShowTracklogValue(it) })
-                ValueItem(title = "Cỡ chữ nhãn", value = "$tracklogFontSize", onValueClick = { showNumberDialog(context, "Cỡ chữ", tracklogFontSize, 8, 30) { onUpdateTracklogFontSize(it) } })
-            }
-
-            // --- 4. CÀI ĐẶT ĐƯỜNG (VỆT) ---
-
-            SettingGroupCard(title = "CÀI ĐẶT ĐƯỜNG (VỆT)", icon = Icons.Default.Timeline) {
-                ColorItem(title = "Màu sắc đường", colorHex = lineColor, onColorSelected = { onUpdateLineColor(it) })
-                ValueItem(title = "Độ rộng đường", value = "${lineWidth.toInt()}", onValueClick = { showNumberDialog(context, "Độ rộng", lineWidth.toInt(), 1, 15) { onUpdateLineWidth(it.toFloat()) } })
-                DropdownItem(title = "Kiểu nét vẽ (Đường)", currentValue = lineStyle, onSelect = { onUpdateLineStyle(it) }, colorHex = lineColor)
-                SwitchItem(title = "Hiển thị nhãn tên", checked = showLineLabels, onCheckedChange = { onUpdateShowLineLabels(it) })
-                SwitchItem(title = "Hiển thị chiều dài", checked = showLineValue, onCheckedChange = { onUpdateShowLineValue(it) })
-                ValueItem(title = "Cỡ chữ nhãn", value = "$lineFontSize", onValueClick = { showNumberDialog(context, "Cỡ chữ", lineFontSize, 8, 30) { onUpdateLineFontSize(it) } })
-            }
-
-            // --- 5. CÀI ĐẶT VÙNG ---
-
-            SettingGroupCard(title = "CÀI ĐẶT VÙNG (LÔ RỪNG)", icon = Icons.Default.Hexagon) {
-                ColorItem(title = "Màu sắc ranh giới", colorHex = polygonBoundaryColor, onColorSelected = { onUpdatePolygonBoundaryColor(it) })
-                ValueItem(title = "Độ rộng ranh giới", value = "${polygonWidth.toInt()}", onValueClick = { showNumberDialog(context, "Độ rộng", polygonWidth.toInt(), 1, 15) { onUpdatePolygonWidth(it.toFloat()) } })
-                ColorItem(title = "Màu nền bên trong", colorHex = polygonFillColor, onColorSelected = { onUpdatePolygonFillColor(it) })
-                DropdownItem(title = "Kiểu ranh giới (Vùng)", currentValue = polygonStyle, onSelect = { onUpdatePolygonStyle(it) }, colorHex = polygonBoundaryColor)
-                SwitchItem(title = "Hiển thị nhãn tên", checked = showPolygonLabels, onCheckedChange = { onUpdateShowPolygonLabels(it) })
-                SwitchItem(title = "Hiển thị diện tích", checked = showPolygonValue, onCheckedChange = { onUpdateShowPolygonValue(it) })
-                ValueItem(title = "Cỡ chữ nhãn", value = "$polygonFontSize", onValueClick = { showNumberDialog(context, "Cỡ chữ", polygonFontSize, 8, 30) { onUpdatePolygonFontSize(it) } })
-            }
-
-            // --- 6. CÀI ĐẶT NHẬT KÝ SỰ VỤ ---
-
-            SettingGroupCard(title = "CÀI ĐẶT NHẬT KÝ SỰ VỤ", icon = Icons.Default.Assignment) {
-                ColorItem(title = "Màu sắc mặc định", colorHex = incidentColor, onColorSelected = { onUpdateIncidentColor(it) })
-                DropdownItem(title = "Kiểu biểu tượng (Sự vụ)", currentValue = incidentIconType, onSelect = { onUpdateIncidentIconType(it) }, colorHex = incidentColor)
-                ValueItem(title = "Kích thước biểu tượng", value = "${incidentIconSize.toInt()}", onValueClick = { showNumberDialog(context, "Kích thước", incidentIconSize.toInt(), 20, 100) { onUpdateIncidentIconSize(it) } })
-                SwitchItem(title = "Hiển thị nhãn tên", checked = showIncidentLabels, onCheckedChange = { onUpdateShowIncidentLabels(it) })
-                ValueItem(title = "Cỡ chữ nhãn", value = "$incidentFontSize", onValueClick = { showNumberDialog(context, "Cỡ chữ", incidentFontSize, 8, 30) { onUpdateIncidentFontSize(it) } })
-                
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                var leaderInput by remember { mutableStateOf(defaultIncidentLeader) }
-                OutlinedTextField(
-                    value = leaderInput,
-                    onValueChange = { leaderInput = it; onUpdateDefaultIncidentLeader(it) },
-                    label = { Text("Tổ trưởng mặc định") },
-                    leadingIcon = { Icon(Icons.Default.Person, null) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                DropdownItem(title = "Lĩnh vực mặc định", currentValue = defaultIncidentField, onSelect = { onUpdateDefaultIncidentField(it) })
-            }
-
-            // --- 7. CÀI ĐẶT ĐỘNG THỰC VẬT ---
-
-            SettingGroupCard(title = "CÀI ĐẶT ĐỘNG THỰC VẬT", icon = Icons.Default.Eco) {
-                ColorItem(title = "Màu sắc biểu tượng", colorHex = floraFaunaColor, onColorSelected = { onUpdateFloraFaunaColor(it) })
-                DropdownItem(title = "Kiểu biểu tượng (Động thực vật)", currentValue = floraFaunaIconType, onSelect = { onUpdateFloraFaunaIconType(it) }, colorHex = floraFaunaColor)
-                ValueItem(title = "Kích thước biểu tượng", value = "${floraFaunaIconSize.toInt()}", onValueClick = { showNumberDialog(context, "Kích thước", floraFaunaIconSize.toInt(), 20, 100) { onUpdateFloraFaunaIconSize(it) } })
-                SwitchItem(title = "Hiển thị nhãn tên", checked = showFloraFaunaLabels, onCheckedChange = { onUpdateShowFloraFaunaLabels(it) })
-                ValueItem(title = "Cỡ chữ nhãn", value = "$floraFaunaFontSize", onValueClick = { showNumberDialog(context, "Cỡ chữ", floraFaunaFontSize, 8, 30) { onUpdateFloraFaunaFontSize(it) } })
-            }
-
-            // --- 8. CÀI ĐẶT TÁC ĐỘNG TỰ NHIÊN ---
-
-            SettingGroupCard(title = "CÀI ĐẶT TÁC ĐỘNG TỰ NHIÊN", icon = Icons.Default.Warning) {
-                ColorItem(title = "Màu sắc biểu tượng", colorHex = naturalImpactColor, onColorSelected = { onUpdateNaturalImpactColor(it) })
-                DropdownItem(title = "Kiểu biểu tượng (Tác động TN)", currentValue = naturalImpactIconType, onSelect = { onUpdateNaturalImpactIconType(it) }, colorHex = naturalImpactColor)
-                ValueItem(title = "Kích thước biểu tượng", value = "${naturalImpactIconSize.toInt()}", onValueClick = { showNumberDialog(context, "Kích thước", naturalImpactIconSize.toInt(), 20, 100) { onUpdateNaturalImpactIconSize(it) } })
-                SwitchItem(title = "Hiển thị nhãn tên", checked = showNaturalImpactLabels, onCheckedChange = { onUpdateShowNaturalImpactLabels(it) })
-                ValueItem(title = "Cỡ chữ nhãn", value = "$naturalImpactFontSize", onValueClick = { showNumberDialog(context, "Cỡ chữ", naturalImpactFontSize, 8, 30) { onUpdateNaturalImpactFontSize(it) } })
-            }
-
-            // --- CÀI ĐẶT BẢN ĐỒ ---
-
-                }
-
-                Spacer(Modifier.height(32.dp))
-            }
-        }
         }
     }
 
+    if (showColorPicker) {
+        ColorPickerDialog(currentColorHex = colorHex, onColorSelected = { onColorSelected(it); showColorPicker = false }, onDismiss = { showColorPicker = false })
+    }
+    if (showIconDialog) {
+        StyleOptionDialog(
+            title = "Chọn $dialogKey",
+            currentValue = iconType,
+            colorHex = colorHex,
+            isIconSetting = true,
+            isLineSetting = false,
+            onSelect = { onIconTypeSelected(it); showIconDialog = false },
+            onDismiss = { showIconDialog = false }
+        )
+    }
+}
+
 @Composable
-fun SettingGroupCard(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, content: @Composable ColumnScope.() -> Unit) {
+private fun SurveyLineCategoryCard(
+    title: String,
+    icon: ImageVector,
+    colorHex: String,
+    lineWidth: Float,
+    lineStyle: String,
+    showLabels: Boolean,
+    showMeasureValue: Boolean,
+    measureLabel: String,
+    fontSize: Int,
+    dialogKey: String,
+    onColorSelected: (String) -> Unit,
+    onLineStyleSelected: (String) -> Unit,
+    onLineWidthChanged: () -> Unit,
+    onShowLabelsChanged: (Boolean) -> Unit,
+    onShowMeasureChanged: (Boolean) -> Unit,
+    onFontSizeChanged: () -> Unit
+) {
+    var showColorPicker by remember { mutableStateOf(false) }
+    var showStyleDialog by remember { mutableStateOf(false) }
+    val parsedColor = remember(colorHex) {
+        try { Color(android.graphics.Color.parseColor(colorHex)) } catch (_: Exception) { Color(0xFF1976D2) }
+    }
+
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        modifier = Modifier.size(32.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        color = parsedColor.copy(alpha = 0.14f)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(icon, null, modifier = Modifier.size(18.dp), tint = parsedColor)
+                        }
+                    }
+                    Text(text = title, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        LineStylePreview(lineStyle, modifier = Modifier.width(26.dp).height(12.dp), colorHex = colorHex)
+                        Text("${lineWidth.toInt()}px • Cỡ $fontSize", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { showColorPicker = true },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Màu đường", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Surface(
+                            modifier = Modifier.size(22.dp),
+                            shape = CircleShape,
+                            color = parsedColor,
+                            border = BorderStroke(1.5.dp, Color.White),
+                            shadowElevation = 2.dp
+                        ) {}
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier.weight(1.3f).clip(RoundedCornerShape(10.dp)).clickable { showStyleDialog = true },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Kiểu nét", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            LineStylePreview(lineStyle, modifier = Modifier.width(24.dp).height(14.dp), colorHex = colorHex)
+                            Text(lineStyle, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { onLineWidthChanged() },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Độ rộng", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${lineWidth.toInt()}px", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { onFontSizeChanged() },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Cỡ nhãn", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${fontSize}sp", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+
+            CompactSwitchGrid(
+                items = listOf(
+                    CompactToggleOption("Hiện nhãn tên", showLabels, onShowLabelsChanged),
+                    CompactToggleOption(measureLabel, showMeasureValue, onShowMeasureChanged)
+                )
+            )
+        }
+    }
+
+    if (showColorPicker) {
+        ColorPickerDialog(currentColorHex = colorHex, onColorSelected = { onColorSelected(it); showColorPicker = false }, onDismiss = { showColorPicker = false })
+    }
+    if (showStyleDialog) {
+        StyleOptionDialog(
+            title = dialogKey,
+            currentValue = lineStyle,
+            colorHex = colorHex,
+            isIconSetting = false,
+            isLineSetting = true,
+            onSelect = { onLineStyleSelected(it); showStyleDialog = false },
+            onDismiss = { showStyleDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun SurveyPolygonCategoryCard(
+    title: String,
+    icon: ImageVector,
+    boundaryColorHex: String,
+    fillColorHex: String,
+    lineWidth: Float,
+    lineStyle: String,
+    showLabels: Boolean,
+    showAreaValue: Boolean,
+    fontSize: Int,
+    onBoundaryColorSelected: (String) -> Unit,
+    onFillColorSelected: (String) -> Unit,
+    onLineStyleSelected: (String) -> Unit,
+    onLineWidthChanged: () -> Unit,
+    onShowLabelsChanged: (Boolean) -> Unit,
+    onShowAreaChanged: (Boolean) -> Unit,
+    onFontSizeChanged: () -> Unit
+) {
+    var showBoundaryColorPicker by remember { mutableStateOf(false) }
+    var showFillColorPicker by remember { mutableStateOf(false) }
+    var showStyleDialog by remember { mutableStateOf(false) }
+    val boundaryColor = remember(boundaryColorHex) {
+        try { Color(android.graphics.Color.parseColor(boundaryColorHex)) } catch (_: Exception) { Color(0xFF1976D2) }
+    }
+    val fillColor = remember(fillColorHex) {
+        try { Color(android.graphics.Color.parseColor(fillColorHex)) } catch (_: Exception) { Color(0xFF388E3C) }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        modifier = Modifier.size(32.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        color = boundaryColor.copy(alpha = 0.14f)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(icon, null, modifier = Modifier.size(18.dp), tint = boundaryColor)
+                        }
+                    }
+                    Text(text = title, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(14.dp),
+                            shape = RoundedCornerShape(3.dp),
+                            color = fillColor.copy(alpha = 0.45f),
+                            border = BorderStroke(1.5.dp, boundaryColor)
+                        ) {}
+                        Text("${lineWidth.toInt()}px • Cỡ $fontSize", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { showBoundaryColorPicker = true },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Màu viền", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Surface(modifier = Modifier.size(22.dp), shape = CircleShape, color = boundaryColor, border = BorderStroke(1.5.dp, Color.White)) {}
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { showFillColorPicker = true },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Màu nền", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Surface(modifier = Modifier.size(22.dp), shape = CircleShape, color = fillColor, border = BorderStroke(1.5.dp, Color.White)) {}
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier.weight(1.2f).clip(RoundedCornerShape(10.dp)).clickable { showStyleDialog = true },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Kiểu viền", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        LineStylePreview(lineStyle, modifier = Modifier.width(28.dp).height(14.dp), colorHex = boundaryColorHex)
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier.weight(0.9f).clip(RoundedCornerShape(10.dp)).clickable { onLineWidthChanged() },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Độ rộng", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${lineWidth.toInt()}px", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier.weight(0.9f).clip(RoundedCornerShape(10.dp)).clickable { onFontSizeChanged() },
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    border = BorderStroke(0.7.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Cỡ nhãn", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${fontSize}sp", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+
+            CompactSwitchGrid(
+                items = listOf(
+                    CompactToggleOption("Hiện nhãn tên", showLabels, onShowLabelsChanged),
+                    CompactToggleOption("Hiện diện tích", showAreaValue, onShowAreaChanged)
+                )
+            )
+        }
+    }
+
+    if (showBoundaryColorPicker) {
+        ColorPickerDialog(currentColorHex = boundaryColorHex, onColorSelected = { onBoundaryColorSelected(it); showBoundaryColorPicker = false }, onDismiss = { showBoundaryColorPicker = false })
+    }
+    if (showFillColorPicker) {
+        ColorPickerDialog(currentColorHex = fillColorHex, onColorSelected = { onFillColorSelected(it); showFillColorPicker = false }, onDismiss = { showFillColorPicker = false })
+    }
+    if (showStyleDialog) {
+        StyleOptionDialog(
+            title = "Kiểu ranh giới (Vùng)",
+            currentValue = lineStyle,
+            colorHex = boundaryColorHex,
+            isIconSetting = false,
+            isLineSetting = true,
+            onSelect = { onLineStyleSelected(it); showStyleDialog = false },
+            onDismiss = { showStyleDialog = false }
+        )
+    }
+}
+
+@Composable
+fun SettingGroupCard(
+    title: String,
+    subtitle: String? = null,
+    icon: ImageVector,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(icon, null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(12.dp))
-                Text(text = title, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+                Surface(
+                    modifier = Modifier.size(30.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, null, modifier = Modifier.size(17.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = title, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(text = subtitle, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 content()
@@ -539,36 +1395,62 @@ fun SettingGroupCard(title: String, icon: androidx.compose.ui.graphics.vector.Im
 
 @Composable
 fun SwitchItem(title: String, description: String? = null, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    ListItem(
-        headlineContent = { Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
-        supportingContent = if (description != null) { { Text(description, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) } } else null,
-        trailingContent = { 
-            Switch(
-                checked = checked, 
-                onCheckedChange = onCheckedChange, 
-                modifier = Modifier.scale(0.8f)
-            ) 
-        },
-        modifier = Modifier.clickable { onCheckedChange(!checked) }
-    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            if (description != null) {
+                Text(description, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.scale(0.78f).height(28.dp)
+        )
+    }
 }
 
 @Composable
 fun ValueItem(title: String, description: String? = null, value: String, onValueClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
-        supportingContent = if (description != null) { { Text(description, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) } } else null,
-        trailingContent = { 
-            Surface(
-                shape = RoundedCornerShape(8.dp), 
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)), 
-                modifier = Modifier.widthIn(min = 64.dp).clickable { onValueClick() },
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
-            ) {
-                Text(value, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary, fontSize = 14.sp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { onValueClick() }
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            if (description != null) {
+                Text(description, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-    )
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+            modifier = Modifier.widthIn(min = 60.dp),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
+        ) {
+            Text(
+                value,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 13.sp
+            )
+        }
+    }
 }
 
 @Composable
@@ -586,6 +1468,66 @@ fun DropdownItem(title: String, currentValue: String, onSelect: (String) -> Unit
         else -> "#FF1976D2"
     }
 
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { showDialog = true }
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (isIconSetting) {
+                    IconPreview(currentValue, modifier = Modifier.size(20.dp), colorHex = previewColorHex)
+                } else if (isLineSetting) {
+                    LineStylePreview(currentValue, modifier = Modifier.width(28.dp).height(14.dp), colorHex = previewColorHex)
+                }
+                Text(
+                    currentValue,
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 13.sp
+                )
+                Icon(Icons.Default.ArrowDropDown, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+
+    if (showDialog) {
+        StyleOptionDialog(
+            title = title,
+            currentValue = currentValue,
+            colorHex = previewColorHex,
+            isIconSetting = isIconSetting,
+            isLineSetting = isLineSetting,
+            onSelect = { onSelect(it); showDialog = false },
+            onDismiss = { showDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun StyleOptionDialog(
+    title: String,
+    currentValue: String,
+    colorHex: String,
+    isIconSetting: Boolean,
+    isLineSetting: Boolean,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
     val labelMap = remember {
         mapOf(
             "camera" to "camera (Máy ảnh thực địa)",
@@ -616,85 +1558,81 @@ fun DropdownItem(title: String, currentValue: String, onSelect: (String) -> Unit
             "dashed" to "dashed (Nét đứt vừa)",
             "dotted" to "dotted (Nét chấm tròn)",
             "dash_dot" to "dash_dot (Nét gạch chấm)",
-            "long_dash" to "long_dash (Nét đứt dài)"
+            "long_dash" to "long_dash (Nét đứt dài)",
+            "Auto" to "Tự động (Auto)",
+            "m" to "Mét (m)",
+            "km" to "Kilômét (km)",
+            "m2" to "Mét vuông (m²)",
+            "ha" to "Hecta (ha)"
         )
     }
 
-    ListItem(
-        headlineContent = { Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
-        trailingContent = {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
-                modifier = Modifier.widthIn(min = 64.dp).clickable { showDialog = true },
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
+    val options = when {
+        title.contains("mã hóa") -> listOf("TCVN3", "VNI", "Unicode")
+        title.contains("chiều dài") || title.contains("độ dài") -> listOf("Auto", "m", "km")
+        title.contains("diện tích") -> listOf("Auto", "m2", "ha")
+        title.contains("biểu tượng (Hình ảnh)") -> listOf("camera", "photo", "gallery", "lens", "picture")
+        title.contains("biểu tượng (Sự vụ)") -> listOf("a4", "note", "ledger", "report", "contract")
+        title.contains("biểu tượng (Động thực vật)") -> listOf("tree", "forest", "eco", "nature", "grass")
+        title.contains("biểu tượng (Tác động TN)") -> listOf("warning", "fire", "alert", "storm", "flood")
+        title.contains("biểu tượng") -> listOf("pin", "flag", "star", "circle", "tree")
+        title.contains("vẽ") || title.contains("ranh giới") -> listOf("solid", "dashed", "dotted", "dash_dot", "long_dash")
+        title.contains("Lĩnh vực mặc định") -> listOf("Lâm nghiệp", "Đất đai")
+        else -> emptyList()
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    if (isIconSetting) {
-                        IconPreview(currentValue, modifier = Modifier.size(22.dp), colorHex = previewColorHex)
-                        Spacer(Modifier.width(6.dp))
-                    } else if (isLineSetting) {
-                        LineStylePreview(currentValue, modifier = Modifier.width(32.dp).height(16.dp), colorHex = previewColorHex)
-                        Spacer(Modifier.width(6.dp))
+                options.forEach { opt ->
+                    val isSelected = opt == currentValue
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onSelect(opt) },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (isIconSetting) {
+                                    IconPreview(opt, modifier = Modifier.size(28.dp), colorHex = colorHex)
+                                    Spacer(Modifier.width(12.dp))
+                                } else if (isLineSetting) {
+                                    LineStylePreview(opt, modifier = Modifier.width(44.dp).height(20.dp), colorHex = colorHex)
+                                    Spacer(Modifier.width(12.dp))
+                                }
+                                Text(
+                                    labelMap[opt] ?: opt,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
+                            if (isSelected) {
+                                Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            }
+                        }
                     }
-                    Text(
-                        currentValue,
-                        textAlign = TextAlign.Center,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp
-                    )
                 }
             }
-        }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("ĐÓNG") } }
     )
-    
-    if (showDialog) {
-        val options = when {
-            title.contains("mã hóa font") -> listOf("TCVN3", "VNI", "Unicode")
-            title.contains("Đơn vị đo độ dài") -> listOf("Auto", "m", "km")
-            title.contains("Đơn vị đo diện tích") -> listOf("Auto", "m2", "ha")
-            title.contains("biểu tượng (Hình ảnh)") -> listOf("camera", "photo", "gallery", "lens", "picture")
-            title.contains("biểu tượng (Sự vụ)") -> listOf("a4", "note", "ledger", "report", "contract")
-            title.contains("biểu tượng (Động thực vật)") -> listOf("tree", "forest", "eco", "nature", "grass")
-            title.contains("biểu tượng (Tác động TN)") -> listOf("warning", "fire", "alert", "storm", "flood")
-            title.contains("biểu tượng") -> listOf("pin", "flag", "star", "circle", "tree")
-            title.contains("vẽ") || title.contains("ranh giới") -> listOf("solid", "dashed", "dotted", "dash_dot", "long_dash")
-            title.contains("Lĩnh vực mặc định") -> listOf("Lâm nghiệp", "Đất đai")
-            else -> emptyList()
-        }
-        AlertDialog(
-            onDismissRequest = { showDialog = false },
-            title = { Text(title, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    options.forEach { opt ->
-                        ListItem(
-                            headlineContent = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (isIconSetting) {
-                                        IconPreview(opt, modifier = Modifier.size(32.dp), colorHex = previewColorHex)
-                                        Spacer(Modifier.width(12.dp))
-                                    } else if (isLineSetting) {
-                                        LineStylePreview(opt, modifier = Modifier.width(48.dp).height(22.dp), colorHex = previewColorHex)
-                                        Spacer(Modifier.width(12.dp))
-                                    }
-                                    Text(labelMap[opt] ?: opt, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                }
-                            },
-                            modifier = Modifier.clickable { onSelect(opt); showDialog = false },
-                            trailingContent = { if (opt == currentValue) Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary) }
-                        )
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showDialog = false }) { Text("ĐÓNG") } }
-        )
-    }
 }
 
 @Composable
@@ -721,7 +1659,7 @@ fun LineStylePreview(style: String, modifier: Modifier = Modifier, colorHex: Str
         val path = Path()
         path.moveTo(0f, size.height / 2)
         path.lineTo(size.width, size.height / 2)
-        
+
         val pathEffect = when (style) {
             "dashed" -> PathEffect.dashPathEffect(floatArrayOf(12f, 8f), 0f)
             "dotted" -> PathEffect.dashPathEffect(floatArrayOf(3f, 7f), 0f)
@@ -729,7 +1667,7 @@ fun LineStylePreview(style: String, modifier: Modifier = Modifier, colorHex: Str
             "long_dash" -> PathEffect.dashPathEffect(floatArrayOf(22f, 8f), 0f)
             else -> null
         }
-        
+
         drawPath(
             path = path,
             color = strokeColor,
@@ -738,47 +1676,81 @@ fun LineStylePreview(style: String, modifier: Modifier = Modifier, colorHex: Str
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColorPickerDialog(
+    currentColorHex: String,
+    onColorSelected: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = listOf(
+        "#FF1976D2", "#FFD32F2F", "#FF388E3C", "#FFFBC02D",
+        "#FF7B1FA2", "#FFFF3D00", "#FF2E7D32", "#FF00897B",
+        "#FF9C27B0", "#FFE91E63", "#FF000000", "#FF607D8B"
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Chọn màu hiển thị", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+        text = {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                colors.forEach { c ->
+                    val isSelected = c.equals(currentColorHex, ignoreCase = true)
+                    Surface(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .clickable { onColorSelected(c) },
+                        shape = CircleShape,
+                        color = Color(android.graphics.Color.parseColor(c)),
+                        border = if (isSelected) BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
+                        else BorderStroke(1.dp, Color.LightGray)
+                    ) {
+                        if (isSelected) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("ĐÓNG") } }
+    )
+}
+
 @Composable
 fun ColorItem(title: String, colorHex: String, onColorSelected: (String) -> Unit) {
     var showDialog by remember { mutableStateOf(false) }
     val color = try { Color(android.graphics.Color.parseColor(colorHex)) } catch (e: Exception) { Color.Gray }
-    
-    ListItem(
-        headlineContent = { Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
-        trailingContent = { 
-            Surface(
-                modifier = Modifier.size(36.dp).clickable { showDialog = true },
-                shape = RoundedCornerShape(8.dp),
-                color = color,
-                border = androidx.compose.foundation.BorderStroke(2.dp, Color.White),
-                shadowElevation = 2.dp
-            ) {}
-        }
-    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { showDialog = true }
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Surface(
+            modifier = Modifier.size(32.dp),
+            shape = RoundedCornerShape(8.dp),
+            color = color,
+            border = BorderStroke(2.dp, Color.White),
+            shadowElevation = 2.dp
+        ) {}
+    }
 
     if (showDialog) {
-        val colors = listOf("#FF1976D2", "#FFD32F2F", "#FF388E3C", "#FFFBC02D", "#FF7B1FA2", "#FFFF3D00", "#FF2E7D32", "#FF9C27B0", "#FF000000", "#FF607D8B")
-        AlertDialog(
-            onDismissRequest = { showDialog = false },
-            title = { Text("Chọn màu sắc", fontWeight = FontWeight.Bold) },
-            text = {
-                @OptIn(ExperimentalLayoutApi::class)
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    colors.forEach { c ->
-                        Surface(
-                            modifier = Modifier.size(44.dp).clickable { onColorSelected(c); showDialog = false },
-                            shape = CircleShape,
-                            color = Color(android.graphics.Color.parseColor(c)),
-                            border = if (c == colorHex) androidx.compose.foundation.BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else androidx.compose.foundation.BorderStroke(1.dp, Color.LightGray)
-                        ) {}
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showDialog = false }) { Text("ĐÓNG") } }
+        ColorPickerDialog(
+            currentColorHex = colorHex,
+            onColorSelected = { onColorSelected(it); showDialog = false },
+            onDismiss = { showDialog = false }
         )
     }
 }
@@ -788,7 +1760,7 @@ fun showNumberDialog(context: android.content.Context, label: String, current: I
     input.inputType = android.text.InputType.TYPE_CLASS_NUMBER
     input.setText(current.toString())
     input.setPadding(48, 32, 48, 32)
-    
+
     android.app.AlertDialog.Builder(context)
         .setTitle("Chỉnh sửa $label")
         .setMessage("Nhập giá trị từ $min đến $max")

@@ -23,7 +23,8 @@ object MapInfoTabParser {
     data class MapInfoParams(
         val resX: Double, val resY: Double,
         val centerX: Double, val centerY: Double,
-        val cm: Double, val zd: Int
+        val cm: Double, val zd: Int,
+        val datumShift: DatumShift? = null
     )
 
     /**
@@ -129,11 +130,13 @@ object MapInfoTabParser {
         if (mapF == null || idF == null || datF == null) return
 
         var activeCm = centralMeridian; var activeZd = zoneDegrees
+        var tabShift: DatumShift? = null
         var tabBounds: CoordinateSystemConverter.RectD? = null
         try {
             val tabText = file.readText()
-            if (centralMeridian == 0.0) {
-                CoordinateSystemConverter.extractVn2000Metadata(tabText)?.let { activeCm = it.centralMeridian; activeZd = it.zoneDegrees }
+            CoordinateSystemConverter.extractVn2000Metadata(tabText)?.let {
+                if (centralMeridian == 0.0) { activeCm = it.centralMeridian; activeZd = it.zoneDegrees }
+                tabShift = it.datumShift
             }
             tabBounds = CoordinateSystemConverter.extractBoundsFromCoordSys(tabText)
         } catch (e: Exception) {}
@@ -163,7 +166,7 @@ object MapInfoTabParser {
 
                 Log.d(TAG, "Map Setup: Universe Bounds ($dXMin,$dYMin) to ($dXMax,$dYMax) | resX=$resX, resY=$resY, centerX=$centerX, centerY=$centerY")
 
-                val params = MapInfoParams(resX, resY, centerX, centerY, activeCm, activeZd)
+                val params = MapInfoParams(resX, resY, centerX, centerY, activeCm, activeZd, tabShift)
 
                 val idMeta = detectIdMetadata(idF, reader)
                 val offsets = readIdFile(idF, idMeta)
@@ -290,7 +293,7 @@ object MapInfoTabParser {
         if (abs(x) <= 180.0 && abs(y) <= 90.0) {
             return GpsPoint(y, x)
         }
-        val (lat, lon) = CoordinateSystemConverter.vn2000ToWgs84(x, y, p.cm, p.zd)
+        val (lat, lon) = CoordinateSystemConverter.vn2000ToWgs84(x, y, p.cm, p.zd, p.datumShift)
         return GpsPoint(lat, lon)
     }
 

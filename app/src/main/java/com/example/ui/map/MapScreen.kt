@@ -1090,36 +1090,35 @@ private fun formatDualLabel(text: String): String {
     if (text.isBlank()) return ""
     val trimmed = text.trim()
     val lines = trimmed.lines().map { it.trim() }.filter { it.isNotEmpty() }
-    
-    // Đã là 3 dòng có vạch phân cách ở giữa (─── hoặc --- hoặc ___): chuẩn hóa độ dài dấu gạch (-) bằng độ dài chữ
+
+    fun makeSeparator(top: String, bottom: String): String {
+        val len = (maxOf(top.length, bottom.length) * 0.72f).toInt().coerceIn(3, 12)
+        return "─".repeat(len)
+    }
+
+    // 1. Nếu đã là 3 dòng có vạch phân cách (─── hoặc --- hoặc ___): chuẩn hóa thanh nét liền ─ thanh mảnh
     if (lines.size == 3 && lines[1].all { it == '─' || it == '-' || it == '_' || it == '—' }) {
         val top = lines[0]
         val bottom = lines[2]
-        val sepLen = maxOf(top.length, bottom.length)
-        val separator = "-".repeat(maxOf(1, sepLen))
-        return "$top\n$separator\n$bottom"
+        return "$top\n${makeSeparator(top, bottom)}\n$bottom"
     }
-    // 2 dòng -> Hàng trên và hàng dưới, chèn dấu gạch (-) ở giữa có độ dài theo độ dài của chữ
+    // 2. Nếu có 2 dòng -> Hàng trên và hàng dưới, chèn vạch phân cách nét liền ─ chuẩn phân số lâm nghiệp
     if (lines.size == 2) {
         val top = lines[0]
         val bottom = lines[1]
-        val sepLen = maxOf(top.length, bottom.length)
-        val separator = "-".repeat(maxOf(1, sepLen))
-        return "$top\n$separator\n$bottom"
+        return "$top\n${makeSeparator(top, bottom)}\n$bottom"
     }
-    // 1 dòng chứa dấu phân số " / "
+    // 3. Nếu là 1 dòng chứa dấu gạch chéo " / " (VD: "Lô 1 / 2.5ha") -> chuyển thành nhãn kép phân số
     if (lines.size == 1 && lines[0].contains(" / ")) {
-        val parts = lines[0].split(" / ", limit = 2)
+        val parts = lines[0].split(Regex("\\s+/\\s+"), limit = 2)
         if (parts.size == 2 && parts[0].isNotBlank() && parts[1].isNotBlank()) {
             val top = parts[0].trim()
             val bottom = parts[1].trim()
-            val sepLen = maxOf(top.length, bottom.length)
-            val separator = "-".repeat(maxOf(1, sepLen))
-            return "$top\n$separator\n$bottom"
+            return "$top\n${makeSeparator(top, bottom)}\n$bottom"
         }
     }
-    // Nhãn đơn: Giữ nguyên vẹn 1 hàng, TUYỆT ĐỐI không chèn dấu gạch chân hay vạch kẻ
-    return trimmed
+    // 4. Nhãn đơn: Giữ nguyên 1 dòng sắc nét, loại bỏ gạch nối thừa
+    return trimmed.trim('-', '_', '─', ' ')
 }
 
 
@@ -1752,38 +1751,63 @@ private fun createVietnamFlagBitmap(): android.graphics.Bitmap {
 
 
 
-private fun createGpsLocationBitmap(): android.graphics.Bitmap {
-
-
-
-
-
-
-
-    val size = 64
-
-
-
-
-
-
-
+private fun createGpsLocationBitmap(azimuth: Float = 0f): android.graphics.Bitmap {
+    val size = 128
     val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
-
-
-
-
-
-
-
     val canvas = android.graphics.Canvas(bmp)
+    val center = size / 2f
 
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
 
+    // 1. Vòng hào quang Radar mềm (Cyan/Sky Glow)
+    paint.style = android.graphics.Paint.Style.FILL
+    paint.color = android.graphics.Color.argb(42, 14, 165, 233)
+    canvas.drawCircle(center, center, 54f, paint)
 
+    // 2. Bóng đổ nhẹ dưới vòng trắng
+    paint.color = android.graphics.Color.argb(55, 0, 0, 0)
+    canvas.drawCircle(center, center + 2f, 27f, paint)
 
+    // 3. Viền trắng tinh khiết chuẩn ArcGIS / Google Maps
+    paint.color = android.graphics.Color.WHITE
+    canvas.drawCircle(center, center, 25f, paint)
 
+    // 4. Lõi xanh dương hiện đại (#0284C7)
+    paint.color = android.graphics.Color.parseColor("#0284C7")
+    canvas.drawCircle(center, center, 18.5f, paint)
 
+    // 5. Tâm sáng nhỏ tinh tế
+    paint.color = android.graphics.Color.argb(230, 255, 255, 255)
+    canvas.drawCircle(center, center, 5.5f, paint)
 
+    // 6. Mũi tên chỉ hướng thanh thoát (xoay theo azimuth)
+    canvas.save()
+    canvas.rotate(azimuth, center, center)
+    val arrowPath = android.graphics.Path().apply {
+        moveTo(center, 6f)
+        lineTo(center - 11f, 28f)
+        lineTo(center, 22f)
+        lineTo(center + 11f, 28f)
+        close()
+    }
+    paint.color = android.graphics.Color.WHITE
+    paint.style = android.graphics.Paint.Style.STROKE
+    paint.strokeWidth = 3.5f
+    paint.strokeJoin = android.graphics.Paint.Join.ROUND
+    canvas.drawPath(arrowPath, paint)
+
+    paint.color = android.graphics.Color.parseColor("#10B981")
+    paint.style = android.graphics.Paint.Style.FILL
+    canvas.drawPath(arrowPath, paint)
+    canvas.restore()
+
+    return bmp
+}
+
+private fun createGpsLocationBitmapOld(): android.graphics.Bitmap {
+    val size = 64
+    val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bmp)
     val center = size / 2f
 
 
@@ -9548,8 +9572,11 @@ fun Carto3DMapView(
     onUpdateTrackPoints: (Long, List<GpsPoint>) -> Unit = { _, _ -> },
     onSaveManualPolygonFromGis: (String, String, List<GpsPoint>) -> Unit = { _, _, _ -> },
     onSaveManualTrackFromGis: (String, List<GpsPoint>) -> Unit = { _, _ -> },
+    onUpdatePolygonTitle: (Long, String) -> Unit = { _, _ -> },
+    onUpdateTrackTitle: (Long, String) -> Unit = { _, _ -> },
     onUpdateWaypointLocation: (Long, Double, Double) -> Unit = { _, _, _ -> },
     onMapExtractPdfGenerated: (java.io.File, com.baoverung.app.util.MapExtractData) -> Unit = { _, _ -> },
+    exportDirectory: java.io.File? = null,
     onOpenMapSettings: () -> Unit = {},
     onToggleGisLayer: (GisLayerEntity) -> Unit = {},
 
@@ -9568,6 +9595,8 @@ fun Carto3DMapView(
 
 
     highlightFeature: GisFeature? = null,
+    isEditingFeatureVertices: Boolean = false,
+    selectedVertexIndex: Int = -1,
     is3DMode: Boolean = false,
 
 
@@ -9656,6 +9685,8 @@ fun Carto3DMapView(
 
 
 
+    val currentOnMapChange by rememberUpdatedState(onMapChange)
+    val currentOnMapClick by rememberUpdatedState(onMapClick)
     val nativeGisLayers = remember { mutableMapOf<Long, com.carto.layers.Layer>() }
 
 
@@ -10360,7 +10391,7 @@ fun Carto3DMapView(
 
 
 
-                        onMapChange(wgsPos.y, wgsPos.x, zoom, this@apply.mapRotation)
+                        currentOnMapChange(wgsPos.y, wgsPos.x, zoom, this@apply.mapRotation)
 
 
 
@@ -10377,29 +10408,10 @@ fun Carto3DMapView(
 
 
                     override fun onMapClicked(mapClickInfo: com.carto.ui.MapClickInfo) {
-
-
-
-
-
-
-
                         val wgsPos = proj.toWgs84(mapClickInfo.clickPos)
-
-
-
-
-
-
-
-                        onMapClick(wgsPos.y, wgsPos.x)
-
-
-
-
-
-
-
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            currentOnMapClick(wgsPos.y, wgsPos.x)
+                        }
                     }
 
 
@@ -10464,7 +10476,7 @@ fun Carto3DMapView(
 
 
 
-        update = { mapView ->
+        update = { mapView: com.carto.ui.MapView ->
             val _reactiveMapVisible = isMapVisible
             try {
 
@@ -10498,7 +10510,7 @@ fun Carto3DMapView(
 
 
 
-                val _dataTrigger = waypoints.size + trackLogs.size + patrolLogs.size + floraFaunaLogs.size + naturalImpactLogs.size + polygons.size + totalGisFeatures + gisLayersHash + trackedPoints.size + previewTrackPoints.size + measurementPoints.size + compassAzimuth.toInt() + uiSettings.hashCode()
+                val _dataTrigger = waypoints.size + trackLogs.size + patrolLogs.size + floraFaunaLogs.size + naturalImpactLogs.size + polygons.size + totalGisFeatures + gisLayersHash + trackedPoints.size + previewTrackPoints.size + measurementPoints.size + compassAzimuth.toInt() + (zoomLevel * 4f).toInt() + uiSettings.hashCode()
 
 
 
@@ -12451,30 +12463,9 @@ fun Carto3DMapView(
 
 
                                         this.color = com.carto.graphics.Color(255, 255, 255, 255)
-
-
-
-
-
-
-
-                                        this.strokeColor = com.carto.graphics.Color(0, 0, 0, 220)
-
-
-
-
-
-
-
-                                        this.strokeWidth = 2.5f
-
-
-
-
-
-
-
-                                        this.fontSize = 12f
+                                        this.strokeColor = com.carto.graphics.Color(0, 0, 0, 250)
+                                        this.strokeWidth = 3.2f
+                                        this.fontSize = 12.5f
 
 
 
@@ -12618,14 +12609,7 @@ fun Carto3DMapView(
 
                                                 labelText = when {
 
-                                                    top.isNotBlank() && bottom.isNotBlank() -> {
-
-                                                        val sepLen = maxOf(top.length, bottom.length)
-                                                        val separator = "-".repeat(maxOf(1, sepLen))
-
-                                                        "$top\n$separator\n$bottom"
-
-                                                    }
+                                                    top.isNotBlank() && bottom.isNotBlank() -> formatDualLabel("$top\n$bottom")
 
                                                     top.isNotBlank() -> top
 
@@ -13850,8 +13834,6 @@ fun Carto3DMapView(
 
 
                                 val isImageWp = !wp.photoPath.isNullOrEmpty()
-                                val isEditedWp = wp.title.contains("[ĐÃ SỬA]") || (wp.description?.contains("[ĐÃ SỬA]") == true)
-                                if (isEditedWp && !uiSettings.showEditedDataGlobal) continue
 
 
 
@@ -14365,12 +14347,9 @@ fun Carto3DMapView(
 
                             if (hiddenTrackLogIds.contains(trk.id)) continue
 
-                            val isEditedTrk = trk.title.contains("[ĐÃ SỬA]") || trk.category.equals("EDITED_LINE", ignoreCase = true)
-                            if (isEditedTrk && !uiSettings.showEditedDataGlobal) continue
-
                             val isManualLine = trk.category.equals("LINE", ignoreCase = true)
-                            if (!isEditedTrk && isManualLine && !uiSettings.showLinesGlobal) continue
-                            if (!isEditedTrk && !isManualLine && !uiSettings.showTracklogsGlobal) continue
+                            if (isManualLine && !uiSettings.showLinesGlobal) continue
+                            if (!isManualLine && !uiSettings.showTracklogsGlobal) continue
 
 
 
@@ -14795,12 +14774,9 @@ fun Carto3DMapView(
 
 
                     // 4. Polygons
-                    if (uiSettings.showPolygonsGlobal || uiSettings.showEditedDataGlobal) {
+                    if (uiSettings.showPolygonsGlobal) {
                         for (poly in polygons) {
                             if (hiddenPolygonIds.contains(poly.id)) continue
-                            val isEditedPoly = poly.title.contains("[ĐÃ SỬA]")
-                            if (isEditedPoly && !uiSettings.showEditedDataGlobal) continue
-                            if (!isEditedPoly && !uiSettings.showPolygonsGlobal) continue
                             if (poly.points.size < 3) continue
 
 
@@ -15721,183 +15697,7 @@ fun Carto3DMapView(
 
 
 
-                    if (currentLocation != null && !currentLocation.latitude.isNaN() && !currentLocation.longitude.isNaN() && currentLocation.latitude != 0.0) {
-
-
-
-
-
-
-
-                        val gpsPos = proj.fromWgs84(com.carto.core.MapPos(currentLocation.longitude, currentLocation.latitude))
-
-
-
-
-
-
-
-                        try {
-
-
-
-
-
-
-
-                            val gpsBmp = com.carto.utils.BitmapUtils.createBitmapFromAndroidBitmap(createGpsLocationBitmap())
-
-
-
-
-
-
-
-                            val gpsMarkerStyle = com.carto.styles.MarkerStyleBuilder().apply {
-
-
-
-
-
-
-
-                                bitmap = gpsBmp
-
-
-
-
-
-
-
-                                size = 32f
-
-
-
-
-
-
-
-                            }.buildStyle()
-
-
-
-
-
-
-
-                            surveySource.add(com.carto.vectorelements.Marker(gpsPos, gpsMarkerStyle))
-
-
-
-
-
-
-
-                        } catch (_: Throwable) {
-
-
-
-
-
-
-
-                            val gpsPointStyle = com.carto.styles.PointStyleBuilder().apply {
-
-
-
-
-
-
-
-                                color = com.carto.graphics.Color(0, 230, 118, 255)
-
-
-
-
-
-
-
-                                size = 20f
-
-
-
-
-
-
-
-                            }.buildStyle()
-
-
-
-
-
-
-
-                            surveySource.add(com.carto.vectorelements.Point(gpsPos, gpsPointStyle))
-
-
-
-
-
-
-
-                        }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                        val gpsTextStyle = com.carto.styles.TextStyleBuilder().apply {
-
-
-
-
-
-
-
-                            color = com.carto.graphics.Color(255, 255, 255, 255)
-
-
-
-
-
-
-
-                            fontSize = 14f
-
-
-
-
-
-
-
-                        }.buildStyle()
-
-
-
-
-
-
-
-                        surveySource.add(com.carto.vectorelements.Text(gpsPos, gpsTextStyle, "Vị trí của bạn"))
-
-
-
-
-
-
-
-                    }
+                    // GPS marker moved to overlaySource to always stay on top
 
 
 
@@ -15929,134 +15729,28 @@ fun Carto3DMapView(
 
 
 
-                // Native Carto Vector Layer Synchronization for Contour Lines
-
-
-
-
-
-
-
-                val currentContourSig = "$showContourLines|$contourInterval|$showContourLabels|$contourOpacity"
-
-
-
-
-
-
-
+                // Native Carto Vector Layer Synchronization for Contour Lines (Luôn phủ kín 100% màn hình theo mức Zoom)
+                val cosLatContour = kotlin.math.cos(Math.toRadians(centerLat)).coerceAtLeast(0.1)
+                val metersPerPxContour = 156543.03392 * cosLatContour / 2.0.pow(mapView.zoom.toDouble())
+                val diagPxContour = kotlin.math.hypot(mapView.width.toDouble().coerceAtLeast(1080.0), mapView.height.toDouble().coerceAtLeast(2200.0))
+                val dynamicContourRadiusKm = ((diagPxContour * 0.55 * metersPerPxContour) / 1000.0 * 1.45).coerceIn(2.0, 90.0)
+                val zoomBucketContour = mapView.zoom.toInt()
+                val currentContourSig = "$showContourLines|$contourInterval|$showContourLabels|$contourOpacity|$zoomBucketContour"
                 val contourCenterDist = kotlin.math.hypot(centerLat - lastContourLatState.doubleValue, centerLon - lastContourLonState.doubleValue)
-
-
-
-
-
-
-
+                val panThresholdDeg = (dynamicContourRadiusKm / 111.32) * 0.35
                 val shouldRegenerateContours = (currentContourSig != lastContourSignatureState.value) ||
-
-
-
-
-
-
-
-                        (showContourLines && contourCenterDist > 0.025)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+                        (showContourLines && contourCenterDist > panThresholdDeg)
 
                 if (shouldRegenerateContours) {
-
-
-
-
-
-
-
                     lastContourSignatureState.value = currentContourSig
-
-
-
-
-
-
-
                     lastContourLatState.doubleValue = centerLat
-
-
-
-
-
-
-
                     lastContourLonState.doubleValue = centerLon
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
                     contourVectorSourceState.value?.let { contourSource ->
-
-
-
-
-
-
-
                         contourSource.clear()
-
-
-
-
-
-
-
                         if (showContourLines) {
-
-
-
-
-
-
-
                             val contours = com.baoverung.app.gis.ContourLayerManager.generateContourLinesForBounds(
-
-
-
-
-
-
-
-                                centerLat, centerLon, radiusKm = 5.0, intervalMeters = contourInterval, context = mapView.context
-
-
-
-
-
-
-
+                                centerLat, centerLon, radiusKm = dynamicContourRadiusKm, intervalMeters = contourInterval, context = mapView.context
                             )
 
 
@@ -17514,53 +17208,11 @@ fun Carto3DMapView(
 
 
                             val googleBlueFillStyle = com.carto.styles.PolygonStyleBuilder().apply {
-
-
-
-
-
-
-
-                                color = com.carto.graphics.Color(66, 133, 244, 30) // #4285F4 with 12% opacity
-
-
-
-
-
-
-
+                                color = com.carto.graphics.Color(14, 165, 233, 28) // Sky Blue Radar Ring
                                 lineStyle = com.carto.styles.LineStyleBuilder().apply {
-
-
-
-
-
-
-
-                                    color = com.carto.graphics.Color(66, 133, 244, 150)
-
-
-
-
-
-
-
-                                    width = 2f
-
-
-
-
-
-
-
+                                    color = com.carto.graphics.Color(56, 189, 248, 165)
+                                    width = 1.5f
                                 }.buildStyle()
-
-
-
-
-
-
-
                             }.buildStyle()
 
 
@@ -17593,213 +17245,80 @@ fun Carto3DMapView(
 
 
 
-                        // 5b. Google Maps Style Heading Cone (60° Soft Blue Fan Sector)
-
-
-
-
-
-
-
+                        // 5b. Hình quạt định hướng 45° chuyên nghiệp (vị trí đứng nằm chính xác ở góc nhọn)
                         if (uiSettings.showViewAngle) {
-
-
-
-
-
-
-
-                            val sweepAngle = 60f
-
-
-
-
-
-
-
+                            val sweepAngle = 45f
                             val startAngle = compassAzimuth - (sweepAngle / 2f)
-
-
-
-
-
-
-
-                            val radiusMeters = 80.0
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                            val polyPosVec = com.carto.core.MapPosVector()
-
-
-
-
-
-
-
-                            polyPosVec.add(proj.fromWgs84(com.carto.core.MapPos(currentLocation.longitude, currentLocation.latitude)))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                            for (step in 0..12) {
-
-
-
-
-
-
-
-                                val angleDeg = startAngle + (step.toFloat() / 12f) * sweepAngle
-
-
-
-
-
-
-
-                                val angleRad = Math.toRadians(angleDeg.toDouble())
-
-
-
-
-
-
-
-                                val dLat = radiusMeters * kotlin.math.cos(angleRad) * latMetersToDeg
-
-
-
-
-
-
-
-                                val dLon = radiusMeters * kotlin.math.sin(angleRad) * lonMetersToDeg
-
-
-
-
-
-
-
-                                polyPosVec.add(proj.fromWgs84(com.carto.core.MapPos(currentLocation.longitude + dLon, currentLocation.latitude + dLat)))
-
-
-
-
-
-
-
+                            val endAngle = compassAzimuth + (sweepAngle / 2f)
+                            val cosLatSafe = kotlin.math.cos(Math.toRadians(currentLocation.latitude)).coerceAtLeast(0.01)
+                            val metersPerPx = 156543.03392 * cosLatSafe / 2.0.pow(zoomLevel.toDouble())
+                            val radiusMeters = (metersPerPx * 95.0).coerceAtLeast(1.0)
+                            val innerRadiusMeters = radiusMeters * 0.56
+                            val apexPos = proj.fromWgs84(com.carto.core.MapPos(currentLocation.longitude, currentLocation.latitude))
+
+                            fun buildSectorVec(rMeters: Double): com.carto.core.MapPosVector {
+                                val vec = com.carto.core.MapPosVector()
+                                vec.add(apexPos)
+                                for (step in 0..14) {
+                                    val angleDeg = startAngle + (step.toFloat() / 14f) * sweepAngle
+                                    val angleRad = Math.toRadians(angleDeg.toDouble())
+                                    val dLat = rMeters * kotlin.math.cos(angleRad) * latMetersToDeg
+                                    val dLon = rMeters * kotlin.math.sin(angleRad) * lonMetersToDeg
+                                    vec.add(proj.fromWgs84(com.carto.core.MapPos(currentLocation.longitude + dLon, currentLocation.latitude + dLat)))
+                                }
+                                vec.add(apexPos)
+                                return vec
                             }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                            val googleHeadingStyle = com.carto.styles.PolygonStyleBuilder().apply {
-
-
-
-
-
-
-
-                                color = com.carto.graphics.Color(66, 133, 244, 60) // Soft Google Blue Cone
-
-
-
-
-
-
-
-                                lineStyle = com.carto.styles.LineStyleBuilder().apply {
-
-
-
-
-
-
-
-                                    color = com.carto.graphics.Color(66, 133, 244, 180)
-
-
-
-
-
-
-
-                                    width = 1.5f
-
-
-
-
-
-
-
-                                }.buildStyle()
-
-
-
-
-
-
-
+                            val outerPolyVec = buildSectorVec(radiusMeters)
+                            val outerConeStyle = com.carto.styles.PolygonStyleBuilder().apply {
+                                color = com.carto.graphics.Color(14, 165, 233, 42)
                             }.buildStyle()
+                            overlaySource.add(com.carto.vectorelements.Polygon(outerPolyVec, outerConeStyle))
 
+                            val innerPolyVec = buildSectorVec(innerRadiusMeters)
+                            val innerConeStyle = com.carto.styles.PolygonStyleBuilder().apply {
+                                color = com.carto.graphics.Color(56, 189, 248, 72)
+                            }.buildStyle()
+                            overlaySource.add(com.carto.vectorelements.Polygon(innerPolyVec, innerConeStyle))
 
+                            // Hai cạnh biên 45° sắc nét xuất phát từ góc nhọn (vị trí đứng)
+                            val edgeLineStyle = com.carto.styles.LineStyleBuilder().apply {
+                                color = com.carto.graphics.Color(56, 189, 248, 175)
+                                width = 1.6f
+                            }.buildStyle()
+                            listOf(startAngle, endAngle).forEach { edgeDeg ->
+                                val edgeRad = Math.toRadians(edgeDeg.toDouble())
+                                val edgePos = proj.fromWgs84(
+                                    com.carto.core.MapPos(
+                                        currentLocation.longitude + radiusMeters * kotlin.math.sin(edgeRad) * lonMetersToDeg,
+                                        currentLocation.latitude + radiusMeters * kotlin.math.cos(edgeRad) * latMetersToDeg
+                                    )
+                                )
+                                val edgeVec = com.carto.core.MapPosVector().apply {
+                                    add(apexPos)
+                                    add(edgePos)
+                                }
+                                overlaySource.add(com.carto.vectorelements.Line(edgeVec, edgeLineStyle))
+                            }
 
-
-
-
-
-
-
-
-
-
-
-
-
-                            overlaySource.add(com.carto.vectorelements.Polygon(polyPosVec, googleHeadingStyle))
-
-
-
-
-
-
+                            // Tia trục trung tâm hướng nhìn từ góc nhọn
+                            val centerRad = Math.toRadians(compassAzimuth.toDouble())
+                            val centerEndPos = proj.fromWgs84(
+                                com.carto.core.MapPos(
+                                    currentLocation.longitude + radiusMeters * 0.92 * kotlin.math.sin(centerRad) * lonMetersToDeg,
+                                    currentLocation.latitude + radiusMeters * 0.92 * kotlin.math.cos(centerRad) * latMetersToDeg
+                                )
+                            )
+                            val centerAxisVec = com.carto.core.MapPosVector().apply {
+                                add(apexPos)
+                                add(centerEndPos)
+                            }
+                            val centerAxisStyle = com.carto.styles.LineStyleBuilder().apply {
+                                color = com.carto.graphics.Color(52, 211, 153, 210)
+                                width = 1.8f
+                            }.buildStyle()
+                            overlaySource.add(com.carto.vectorelements.Line(centerAxisVec, centerAxisStyle))
 
                         }
 
@@ -17898,29 +17417,8 @@ fun Carto3DMapView(
 
 
                             val viewLineStyle = com.carto.styles.LineStyleBuilder().apply {
-
-
-
-
-
-
-
-                                color = com.carto.graphics.Color(0, 230, 118, 160)
-
-
-
-
-
-
-
-                                width = 3f
-
-
-
-
-
-
-
+                                color = com.carto.graphics.Color(0, 229, 255, 215)
+                                width = 2.2f
                             }.buildStyle()
 
 
@@ -18042,29 +17540,8 @@ fun Carto3DMapView(
 
 
                             val compassLineStyle = com.carto.styles.LineStyleBuilder().apply {
-
-
-
-
-
-
-
-                                color = com.carto.graphics.Color(216, 67, 21, 255)
-
-
-
-
-
-
-
-                                width = 5f
-
-
-
-
-
-
-
+                                color = com.carto.graphics.Color(239, 68, 68, 225)
+                                width = 2.2f
                             }.buildStyle()
 
 
@@ -18099,6 +17576,31 @@ fun Carto3DMapView(
 
                     }
 
+
+                    // 5e. Topmost GPS Location & Direction Indicator (Luôn nổi trên cùng, không bị che bởi GIS)
+                    if (currentLocation != null && !currentLocation.latitude.isNaN() && !currentLocation.longitude.isNaN() && currentLocation.latitude != 0.0) {
+                        try {
+                            val gpsPos = proj.fromWgs84(com.carto.core.MapPos(currentLocation.longitude, currentLocation.latitude))
+                            val gpsBmp = com.carto.utils.BitmapUtils.createBitmapFromAndroidBitmap(createGpsLocationBitmap(compassAzimuth))
+                            val gpsMarkerStyle = com.carto.styles.MarkerStyleBuilder().apply {
+                                bitmap = gpsBmp
+                                size = 44f
+                                anchorPointX = 0f
+                                anchorPointY = 0f
+                            }.buildStyle()
+                            overlaySource.add(com.carto.vectorelements.Marker(gpsPos, gpsMarkerStyle))
+                        } catch (_: Throwable) {
+                            try {
+                                val gpsPos = proj.fromWgs84(com.carto.core.MapPos(currentLocation.longitude, currentLocation.latitude))
+                                val gpsPointStyle = com.carto.styles.PointStyleBuilder().apply {
+                                    color = com.carto.graphics.Color(0, 230, 118, 255)
+                                    size = 26f
+                                }.buildStyle()
+                                overlaySource.add(com.carto.vectorelements.Point(gpsPos, gpsPointStyle))
+                            } catch (_: Throwable) {}
+                        }
+                    }
+
                     // 6. Selected Object Highlight (Cyan Neon Glow)
                     highlightFeature?.let { feat ->
                         val hPts = feat.points
@@ -18130,17 +17632,52 @@ fun Carto3DMapView(
                                             }.buildStyle()
                                             overlaySource.add(com.carto.vectorelements.Line(polyPosVec, coreLineStyle))
 
-                                            val vertexStyle = com.carto.styles.PointStyleBuilder().apply {
-                                                color = com.carto.graphics.Color(255, 255, 255, 255)
-                                                size = 11.0f
-                                            }.buildStyle()
-                                            val vertexRingStyle = com.carto.styles.PointStyleBuilder().apply {
-                                                color = com.carto.graphics.Color(0, 229, 255, 255)
-                                                size = 16.0f
-                                            }.buildStyle()
-                                            for (i in 0 until polyPosVec.size().toInt()) {
-                                                overlaySource.add(com.carto.vectorelements.Point(polyPosVec.get(i), vertexRingStyle))
-                                                overlaySource.add(com.carto.vectorelements.Point(polyPosVec.get(i), vertexStyle))
+                                            // CHỈ HIỂN THỊ CÁC NÚT ĐỈNH KHI ĐANG Ở CHẾ ĐỘ SỬA ĐỈNH
+                                            if (isEditingFeatureVertices) {
+                                                val normalVertexStyle = com.carto.styles.PointStyleBuilder().apply {
+                                                    color = com.carto.graphics.Color(255, 255, 255, 255)
+                                                    size = 15.0f
+                                                }.buildStyle()
+                                                val normalVertexRingStyle = com.carto.styles.PointStyleBuilder().apply {
+                                                    color = com.carto.graphics.Color(0, 229, 255, 255)
+                                                    size = 22.0f
+                                                }.buildStyle()
+                                                val selVertexStyle = com.carto.styles.PointStyleBuilder().apply {
+                                                    color = com.carto.graphics.Color(255, 23, 68, 255) // Đỏ Neon
+                                                    size = 19.0f
+                                                }.buildStyle()
+                                                val selVertexRingStyle = com.carto.styles.PointStyleBuilder().apply {
+                                                    color = com.carto.graphics.Color(255, 255, 255, 255)
+                                                    size = 28.0f
+                                                }.buildStyle()
+                                                val midPointStyle = com.carto.styles.PointStyleBuilder().apply {
+                                                    color = com.carto.graphics.Color(251, 191, 36, 230) // Điểm giữa thêm đỉnh (Vàng cam)
+                                                    size = 10.0f
+                                                }.buildStyle()
+
+                                                val numPts = polyPosVec.size().toInt()
+                                                for (i in 0 until numPts) {
+                                                    val pos = polyPosVec.get(i)
+                                                    if (i == selectedVertexIndex) {
+                                                        overlaySource.add(com.carto.vectorelements.Point(pos, selVertexRingStyle))
+                                                        overlaySource.add(com.carto.vectorelements.Point(pos, selVertexStyle))
+                                                    } else {
+                                                        overlaySource.add(com.carto.vectorelements.Point(pos, normalVertexRingStyle))
+                                                        overlaySource.add(com.carto.vectorelements.Point(pos, normalVertexStyle))
+                                                    }
+                                                    val lblStyle = com.carto.styles.TextStyleBuilder().apply {
+                                                        color = if (i == selectedVertexIndex) com.carto.graphics.Color(255, 235, 59, 255) else com.carto.graphics.Color(255, 255, 255, 255)
+                                                        strokeColor = com.carto.graphics.Color(15, 23, 42, 255)
+                                                        strokeWidth = 3.0f
+                                                        fontSize = 11f
+                                                        anchorPointY = -1.2f
+                                                    }.buildStyle()
+                                                    overlaySource.add(com.carto.vectorelements.Text(pos, lblStyle, "${i + 1}"))
+                                                    // Thêm chốt trung điểm giữa 2 đỉnh kề nhau để chạm vào là thêm đỉnh mới
+                                                    val nextPos = polyPosVec.get((i + 1) % numPts)
+                                                    val midPos = com.carto.core.MapPos((pos.x + nextPos.x) / 2.0, (pos.y + nextPos.y) / 2.0)
+                                                    overlaySource.add(com.carto.vectorelements.Point(midPos, midPointStyle))
+                                                }
                                             }
                                         }
                                     }
@@ -18165,6 +17702,32 @@ fun Carto3DMapView(
                                                 width = 8.5f
                                             }.buildStyle()
                                             overlaySource.add(com.carto.vectorelements.Line(linePosVec, coreStyle))
+
+                                            if (isEditingFeatureVertices) {
+                                                val normalV = com.carto.styles.PointStyleBuilder().apply { color = com.carto.graphics.Color(255, 255, 255, 255); size = 15.0f }.buildStyle()
+                                                val normalR = com.carto.styles.PointStyleBuilder().apply { color = com.carto.graphics.Color(0, 229, 255, 255); size = 22.0f }.buildStyle()
+                                                val selV = com.carto.styles.PointStyleBuilder().apply { color = com.carto.graphics.Color(255, 23, 68, 255); size = 19.0f }.buildStyle()
+                                                val selR = com.carto.styles.PointStyleBuilder().apply { color = com.carto.graphics.Color(255, 255, 255, 255); size = 28.0f }.buildStyle()
+                                                val numPts = linePosVec.size().toInt()
+                                                for (i in 0 until numPts) {
+                                                    val pos = linePosVec.get(i)
+                                                    if (i == selectedVertexIndex) {
+                                                        overlaySource.add(com.carto.vectorelements.Point(pos, selR))
+                                                        overlaySource.add(com.carto.vectorelements.Point(pos, selV))
+                                                    } else {
+                                                        overlaySource.add(com.carto.vectorelements.Point(pos, normalR))
+                                                        overlaySource.add(com.carto.vectorelements.Point(pos, normalV))
+                                                    }
+                                                    val lblStyle = com.carto.styles.TextStyleBuilder().apply {
+                                                        color = if (i == selectedVertexIndex) com.carto.graphics.Color(255, 235, 59, 255) else com.carto.graphics.Color(255, 255, 255, 255)
+                                                        strokeColor = com.carto.graphics.Color(15, 23, 42, 255)
+                                                        strokeWidth = 3.0f
+                                                        fontSize = 11f
+                                                        anchorPointY = -1.2f
+                                                    }.buildStyle()
+                                                    overlaySource.add(com.carto.vectorelements.Text(pos, lblStyle, "${i + 1}"))
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -19799,6 +19362,8 @@ fun MapScreen(
 
 
     onOpenDailyJournalForm: () -> Unit = {},
+    isActivated: Boolean = true,
+    onRequireActivation: (String) -> Unit = {},
 
 
 
@@ -19973,8 +19538,11 @@ fun MapScreen(
     onUpdateTrackPoints: (Long, List<GpsPoint>) -> Unit = { _, _ -> },
     onSaveManualPolygonFromGis: (String, String, List<GpsPoint>) -> Unit = { _, _, _ -> },
     onSaveManualTrackFromGis: (String, List<GpsPoint>) -> Unit = { _, _ -> },
+    onUpdatePolygonTitle: (Long, String) -> Unit = { _, _ -> },
+    onUpdateTrackTitle: (Long, String) -> Unit = { _, _ -> },
     onUpdateWaypointLocation: (Long, Double, Double) -> Unit = { _, _, _ -> },
     onMapExtractPdfGenerated: (java.io.File, com.baoverung.app.util.MapExtractData) -> Unit = { _, _ -> },
+    exportDirectory: java.io.File? = null,
     onOpenMapSettings: () -> Unit = {},
     onToggleGisLayer: (GisLayerEntity) -> Unit = {},
 
@@ -20513,12 +20081,14 @@ fun MapScreen(
 
 
     var selectedFeature by remember { mutableStateOf<GisFeature?>(null) }
-
-
-
-
-
-
+    var selectedCandidateForAction by remember { mutableStateOf<MapClickCandidate?>(null) }
+    var showFeatureDetailDialog by remember { mutableStateOf(false) }
+    var showMapExtractDialog by remember { mutableStateOf(false) }
+    var showEditInfoDialog by remember { mutableStateOf(false) }
+    var isEditingFeatureVertices by remember { mutableStateOf(false) }
+    var editingFeaturePoints by remember { mutableStateOf<List<GpsPoint>>(emptyList()) }
+    var selectedVertexIndex by remember { mutableStateOf(-1) }
+    var editingFeatureHistory by remember { mutableStateOf<List<List<GpsPoint>>>(emptyList()) }
 
     var multiClickCandidates by remember { mutableStateOf<List<MapClickCandidate>?>(null) }
 
@@ -20553,12 +20123,19 @@ fun MapScreen(
 
 
     val currentGisFeaturesMap by rememberUpdatedState(gisFeaturesMap)
+    val currentGisLayers by rememberUpdatedState(gisLayers)
     val currentPolygons by rememberUpdatedState(polygons)
     val currentTrackLogs by rememberUpdatedState(trackLogs)
     val currentWaypoints by rememberUpdatedState(waypoints)
     val currentPatrolLogs by rememberUpdatedState(patrolLogs)
     val currentFloraFaunaLogs by rememberUpdatedState(floraFaunaLogs)
     val currentNaturalImpactLogs by rememberUpdatedState(naturalImpactLogs)
+    val currentHiddenPolygonIds by rememberUpdatedState(hiddenPolygonIds)
+    val currentHiddenTrackLogIds by rememberUpdatedState(hiddenTrackLogIds)
+    val currentHiddenWaypointIds by rememberUpdatedState(hiddenWaypointIds)
+    val currentHiddenPatrolLogIds by rememberUpdatedState(hiddenPatrolLogIds)
+    val currentHiddenFloraFaunaIds by rememberUpdatedState(hiddenFloraFaunaIds)
+    val currentHiddenNaturalImpactIds by rememberUpdatedState(hiddenNaturalImpactIds)
 
 
 
@@ -20862,7 +20439,7 @@ fun MapScreen(
 
 
 
-    val isReadOnly = userSession.permissions == "VIEW_ONLY" || userSession.isOfflineMode
+    val isReadOnly = userSession.permissions == "VIEW_ONLY"
 
 
 
@@ -22063,6 +21640,8 @@ fun MapScreen(
                         maxLon = wp.longitude
                     )
                 },
+                isEditingFeatureVertices = isEditingFeatureVertices,
+                selectedVertexIndex = selectedVertexIndex,
                 is3DMode = is3DMode,
 
 
@@ -22232,22 +21811,84 @@ fun MapScreen(
 
 
                     val clickedPt = GpsPoint(latitude = clickLat, longitude = clickLon)
+                    val mv = cartoMapView
+                    val mvProj = mv?.options?.baseProjection
+                    val density = context.resources.displayMetrics.density.coerceAtLeast(1f)
+                    val clickScreen = if (mv != null && mvProj != null) {
+                        try { mv.mapToScreen(mvProj.fromWgs84(com.carto.core.MapPos(clickLon, clickLat))) } catch (_: Exception) { null }
+                    } else null
+                    val cosLat = kotlin.math.cos(Math.toRadians(clickedPt.latitude)).coerceAtLeast(0.01)
+                    val metersPerPixel = 156543.03392 * cosLat / 2.0.pow(currentZoomLevel.toDouble())
+                    val metersPerDp: Double = if (clickScreen != null && mv != null && mvProj != null) {
+                        try {
+                            val samplePx = 30f * density
+                            val offsetMapPos = mv.screenToMap(com.carto.core.ScreenPos(clickScreen.x + samplePx, clickScreen.y))
+                            val offsetWgs = mvProj.toWgs84(offsetMapPos)
+                            val distM = com.baoverung.app.gis.GisAreaCalculator.calculateDistance(clickLat, clickLon, offsetWgs.y, offsetWgs.x)
+                            if (distM > 0.0 && distM.isFinite()) distM / 30.0 else metersPerPixel
+                        } catch (_: Exception) {
+                            metersPerPixel
+                        }
+                    } else {
+                        metersPerPixel
+                    }
+                    val pointTouchMeters = (metersPerDp * 34.0).coerceIn(4.0, 200.0)
+                    val lineTouchMeters = (metersPerDp * 28.0).coerceIn(3.5, 160.0)
+                    val polyEdgeTouchMeters = (metersPerDp * 10.0).coerceIn(2.0, 45.0)
+                    val fallbackTouchMeters = pointTouchMeters
 
+                    fun pointDistDp(lat: Double, lon: Double): Float {
+                        val d = com.baoverung.app.gis.GisAreaCalculator.calculateDistance(clickLat, clickLon, lat, lon)
+                        return (d / metersPerDp.coerceAtLeast(0.01)).toFloat()
+                    }
 
+                    fun segmentDistDp(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Float {
+                        val d = com.baoverung.app.util.GeometryUtils.distToSegmentMetersDouble(clickLat, clickLon, lat1, lon1, lat2, lon2)
+                        return (d / metersPerDp.coerceAtLeast(0.01)).toFloat()
+                    }
 
-
-
-
-
-
-
-
-
-
-
-
-
-                    if (measurementMode != MeasurementMode.NONE) {
+                    // A. NẾU ĐANG TRONG CHẾ ĐỘ SỬA ĐỈNH -> CHỌN ĐỈNH HOẶC THÊM ĐỈNH TRUNG ĐIỂM (KHÔNG TỰ DỜI NHẦM KHI CHẠM HỤT)
+                    if (isEditingFeatureVertices && editingFeaturePoints.isNotEmpty()) {
+                        // 1. Chạm vào 1 đỉnh hiện có -> Chọn đỉnh đó (bán kính 26dp chuẩn ngón tay ở mọi mức zoom)
+                        var hitVertexIdx = -1
+                        var bestDistDp = Float.MAX_VALUE
+                        editingFeaturePoints.forEachIndexed { idx, pt ->
+                            val dp = pointDistDp(pt.latitude, pt.longitude)
+                            if (dp <= 26f && dp < bestDistDp) {
+                                bestDistDp = dp
+                                hitVertexIdx = idx
+                            }
+                        }
+                        if (hitVertexIdx != -1) {
+                            selectedVertexIndex = hitVertexIdx
+                            android.widget.Toast.makeText(context, "Đã chọn đỉnh #${hitVertexIdx + 1}. Đưa tâm tới vị trí mới rồi nhấn DỜI ĐẾN TÂM.", android.widget.Toast.LENGTH_SHORT).show()
+                        } else {
+                            // 2. Chạm vào trung điểm giữa 2 đỉnh -> Chèn đỉnh mới (bán kính 20dp)
+                            val numPts = editingFeaturePoints.size
+                            val isPoly = selectedFeature?.shapeType == GisShapeType.POLYGON
+                            val segLimit = if (isPoly) numPts else (numPts - 1).coerceAtLeast(0)
+                            var insertAfter = -1
+                            for (i in 0 until segLimit) {
+                                val p1 = editingFeaturePoints[i]
+                                val p2 = editingFeaturePoints[(i + 1) % numPts]
+                                if (segmentDistDp(p1.latitude, p1.longitude, p2.latitude, p2.longitude) <= 20f) {
+                                    insertAfter = i
+                                    break
+                                }
+                            }
+                            if (insertAfter != -1) {
+                                editingFeatureHistory = editingFeatureHistory + listOf(editingFeaturePoints)
+                                val newPts = editingFeaturePoints.toMutableList()
+                                newPts.add(insertAfter + 1, clickedPt)
+                                editingFeaturePoints = newPts
+                                selectedVertexIndex = insertAfter + 1
+                                selectedFeature = selectedFeature?.copy(points = newPts)
+                                android.widget.Toast.makeText(context, "Đã thêm đỉnh #${insertAfter + 2}", android.widget.Toast.LENGTH_SHORT).show()
+                            } else {
+                                android.widget.Toast.makeText(context, "Hãy chạm đúng đỉnh cần sửa hoặc dùng nút ◀ ▶ / DỜI ĐẾN TÂM.", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    } else if (measurementMode != MeasurementMode.NONE) {
 
 
 
@@ -22351,17 +21992,7 @@ fun MapScreen(
 
 
 
-                        val cosLat = kotlin.math.cos(Math.toRadians(clickedPt.latitude)).coerceAtLeast(0.01)
-                        val metersPerPixel = 156543.03392 * cosLat / 2.0.pow(currentZoomLevel.toDouble())
-                        val touchToleranceMeters = (metersPerPixel * 68.0).coerceIn(48.0, 2500.0)
-
-
-
-
-
-
-
-                        val touchDegTolerance = touchToleranceMeters / (111320.0 * cosLat)
+                        val touchDegTolerance = (fallbackTouchMeters / (111320.0 * cosLat)).coerceAtLeast(0.0005)
 
 
 
@@ -22409,7 +22040,7 @@ fun MapScreen(
 
 
 
-                            val currentLayer = gisLayers.find { it.id == layerId }
+                            val currentLayer = currentGisLayers.find { it.id == layerId }
 
 
 
@@ -22554,317 +22185,42 @@ fun MapScreen(
 
 
                                     GisShapeType.POINT -> {
-
-
-
-
-
-
-
                                         val p = pts[0]
-
-
-
-
-
-
-
-                                        val dMeters = com.baoverung.app.gis.GisAreaCalculator.calculateDistance(clickedPt.latitude, clickedPt.longitude, p.latitude, p.longitude)
-
-
-
-
-
-
-
-                                        if (dMeters <= touchToleranceMeters) {
-
-
-
-
-
-
-
+                                        if (com.baoverung.app.gis.GisAreaCalculator.calculateDistance(clickLat, clickLon, p.latitude, p.longitude) <= pointTouchMeters) {
                                             isHit = true
-
-
-
-
-
-
-
                                         }
-
-
-
-
-
-
-
                                     }
-
-
-
-
-
-
 
                                     GisShapeType.LINE -> {
-
-
-
-
-
-
-
-                                        for (i in 0 until pts.size - 1) {
-
-
-
-
-
-
-
-                                            val distM = com.baoverung.app.util.GeometryUtils.distToSegmentMetersDouble(
-
-
-
-
-
-
-
-                                                clickedPt.latitude, clickedPt.longitude,
-
-
-
-
-
-
-
-                                                pts[i].latitude, pts[i].longitude,
-
-
-
-
-
-
-
-                                                pts[i+1].latitude, pts[i+1].longitude
-
-
-
-
-
-
-
-                                            )
-
-
-
-
-
-
-
-                                            if (distM <= touchToleranceMeters) {
-
-
-
-
-
-
-
+                                        // Kiểm tra click vào chính giữa nếu là đường polyline thực sự khép kín (lô rừng trong CAD/DGN)
+                                        val isClosedLine = pts.size >= 4 && com.baoverung.app.gis.GisAreaCalculator.calculateDistance(
+                                            pts.first().latitude, pts.first().longitude,
+                                            pts.last().latitude, pts.last().longitude
+                                        ) <= 5.0
+                                        if (isClosedLine && com.baoverung.app.util.GeometryUtils.isPointInPolygonDouble(clickedPt.latitude, clickedPt.longitude, pts)) {
+                                            isHit = true
+                                        } else for (i in 0 until pts.size - 1) {
+                                            if (com.baoverung.app.util.GeometryUtils.distToSegmentMetersDouble(clickLat, clickLon, pts[i].latitude, pts[i].longitude, pts[i + 1].latitude, pts[i + 1].longitude) <= lineTouchMeters) {
                                                 isHit = true
-
-
-
-
-
-
-
                                                 break
-
-
-
-
-
-
-
                                             }
-
-
-
-
-
-
-
                                         }
-
-
-
-
-
-
-
                                     }
 
-
-
-
-
-
-
                                     GisShapeType.POLYGON -> {
-
-
-
-
-
-
-
                                         if (com.baoverung.app.util.GeometryUtils.isPointInPolygonDouble(clickedPt.latitude, clickedPt.longitude, pts)) {
-
-
-
-
-
-
-
                                             isHit = true
-
-
-
-
-
-
-
                                         } else {
-
-
-
-
-
-
-
                                             val segCount = pts.size
-
-
-
-
-
-
-
                                             for (i in 0 until segCount) {
-
-
-
-
-
-
-
                                                 val p1 = pts[i]
-
-
-
-
-
-
-
                                                 val p2 = pts[(i + 1) % segCount]
-
-
-
-
-
-
-
-                                                val distM = com.baoverung.app.util.GeometryUtils.distToSegmentMetersDouble(
-
-
-
-
-
-
-
-                                                    clickedPt.latitude, clickedPt.longitude,
-
-
-
-
-
-
-
-                                                    p1.latitude, p1.longitude,
-
-
-
-
-
-
-
-                                                    p2.latitude, p2.longitude
-
-
-
-
-
-
-
-                                                )
-
-
-
-
-
-
-
-                                                if (distM <= touchToleranceMeters) {
-
-
-
-
-
-
-
+                                                if (com.baoverung.app.util.GeometryUtils.distToSegmentMetersDouble(clickLat, clickLon, p1.latitude, p1.longitude, p2.latitude, p2.longitude) <= polyEdgeTouchMeters) {
                                                     isHit = true
-
-
-
-
-
-
-
                                                     break
-
-
-
-
-
-
-
                                                 }
-
-
-
-
-
-
-
                                             }
-
-
-
-
-
-
-
                                         }
-
-
-
-
-
-
-
                                     }
 
 
@@ -22946,629 +22302,69 @@ fun MapScreen(
 
 
                         for (wp in currentWaypoints) {
-
-
-
-
-
-
-
-                            if (hiddenWaypointIds.contains(wp.id)) continue
-
-
-
-
-
-
-
-                            val dMeters = com.baoverung.app.gis.GisAreaCalculator.calculateDistance(clickedPt.latitude, clickedPt.longitude, wp.latitude, wp.longitude)
-
-
-
-
-
-
-
-                            if (dMeters <= touchToleranceMeters) {
-
-
-
-
-
-
-
+                            if (currentHiddenWaypointIds.contains(wp.id)) continue
+                            if (com.baoverung.app.gis.GisAreaCalculator.calculateDistance(clickLat, clickLon, wp.latitude, wp.longitude) <= pointTouchMeters) {
                                 candidates.add(MapClickCandidate.Waypoint(wp))
-
-
-
-
-
-
-
                             }
-
-
-
-
-
-
-
                         }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
                         // 3. Quét tìm các Patrol Log tuần tra
-
-
-
-
-
-
-
                         for (pl in currentPatrolLogs) {
-
-
-
-
-
-
-
-                            if (hiddenPatrolLogIds.contains(pl.id)) continue
-
-
-
-
-
-
-
-                            val dMeters = com.baoverung.app.gis.GisAreaCalculator.calculateDistance(clickedPt.latitude, clickedPt.longitude, pl.latitude, pl.longitude)
-
-
-
-
-
-
-
-                            if (dMeters <= touchToleranceMeters) {
-
-
-
-
-
-
-
+                            if (currentHiddenPatrolLogIds.contains(pl.id)) continue
+                            if (com.baoverung.app.gis.GisAreaCalculator.calculateDistance(clickLat, clickLon, pl.latitude, pl.longitude) <= pointTouchMeters) {
                                 candidates.add(MapClickCandidate.Patrol(pl))
-
-
-
-
-
-
-
                             }
-
-
-
-
-
-
-
                         }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
                         // 4. Quét tìm các Tuyến đường Tracklog
-
-
-
-
-
-
-
                         for (trk in currentTrackLogs) {
-
-
-
-
-
-
-
-                            if (hiddenTrackLogIds.contains(trk.id)) continue
-
-
-
-
-
-
-
+                            if (currentHiddenTrackLogIds.contains(trk.id)) continue
                             val pts = trk.fullPoints
-
-
-
-
-
-
-
                             if (pts.size < 2) continue
-
-
-
-
-
-
-
                             for (i in 0 until pts.size - 1) {
-
-
-
-
-
-
-
-                                val distM = com.baoverung.app.util.GeometryUtils.distToSegmentMetersDouble(
-
-
-
-
-
-
-
-                                    clickedPt.latitude, clickedPt.longitude,
-
-
-
-
-
-
-
-                                    pts[i].latitude, pts[i].longitude,
-
-
-
-
-
-
-
-                                    pts[i+1].latitude, pts[i+1].longitude
-
-
-
-
-
-
-
-                                )
-
-
-
-
-
-
-
-                                if (distM <= touchToleranceMeters) {
-
-
-
-
-
-
-
+                                if (com.baoverung.app.util.GeometryUtils.distToSegmentMetersDouble(clickLat, clickLon, pts[i].latitude, pts[i].longitude, pts[i + 1].latitude, pts[i + 1].longitude) <= lineTouchMeters) {
                                     candidates.add(MapClickCandidate.Track(trk))
-
-
-
-
-
-
-
                                     break
-
-
-
-
-
-
-
                                 }
-
-
-
-
-
-
-
                             }
-
-
-
-
-
-
-
                         }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
                         // 5. Quét tìm các Vùng Polygon
-
-
-
-
-
-
-
                         for (poly in currentPolygons) {
-
-
-
-
-
-
-
-                            if (hiddenPolygonIds.contains(poly.id)) continue
-
-
-
-
-
-
-
+                            if (currentHiddenPolygonIds.contains(poly.id)) continue
                             if (poly.points.size < 3) continue
-
-
-
-
-
-
-
                             var hitPoly = com.baoverung.app.util.GeometryUtils.isPointInPolygonDouble(clickedPt.latitude, clickedPt.longitude, poly.points)
-
-
-
-
-
-
-
                             if (!hitPoly) {
-
-
-
-
-
-
-
                                 val pts = poly.points
-
-
-
-
-
-
-
                                 val segCount = pts.size
-
-
-
-
-
-
-
                                 for (i in 0 until segCount) {
-
-
-
-
-
-
-
                                     val p1 = pts[i]
-
-
-
-
-
-
-
                                     val p2 = pts[(i + 1) % segCount]
-
-
-
-
-
-
-
-                                    val distM = com.baoverung.app.util.GeometryUtils.distToSegmentMetersDouble(
-
-
-
-
-
-
-
-                                        clickedPt.latitude, clickedPt.longitude,
-
-
-
-
-
-
-
-                                        p1.latitude, p1.longitude,
-
-
-
-
-
-
-
-                                        p2.latitude, p2.longitude
-
-
-
-
-
-
-
-                                    )
-
-
-
-
-
-
-
-                                    if (distM <= touchToleranceMeters) {
-
-
-
-
-
-
-
+                                    if (com.baoverung.app.util.GeometryUtils.distToSegmentMetersDouble(clickLat, clickLon, p1.latitude, p1.longitude, p2.latitude, p2.longitude) <= polyEdgeTouchMeters) {
                                         hitPoly = true
-
-
-
-
-
-
-
                                         break
-
-
-
-
-
-
-
                                     }
-
-
-
-
-
-
-
                                 }
-
-
-
-
-
-
-
                             }
-
-
-
-
-
-
-
                             if (hitPoly) {
-
-
-
-
-
-
-
                                 candidates.add(MapClickCandidate.Polygon(poly))
-
-
-
-
-
-
-
                             }
-
-
-
-
-
-
-
                         }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
                         // 6. Quét tìm các điểm Động thực vật
-
-
-
-
-
-
-
                         for (ff in currentFloraFaunaLogs) {
-
-
-
-
-
-
-
-                            if (hiddenFloraFaunaIds.contains(ff.id)) continue
-
-
-
-
-
-
-
-                            val dMeters = com.baoverung.app.gis.GisAreaCalculator.calculateDistance(clickedPt.latitude, clickedPt.longitude, ff.latitude, ff.longitude)
-
-
-
-
-
-
-
-                            if (dMeters <= touchToleranceMeters) {
-
-
-
-
-
-
-
+                            if (currentHiddenFloraFaunaIds.contains(ff.id)) continue
+                            if (com.baoverung.app.gis.GisAreaCalculator.calculateDistance(clickLat, clickLon, ff.latitude, ff.longitude) <= pointTouchMeters) {
                                 candidates.add(MapClickCandidate.FloraFauna(ff))
-
-
-
-
-
-
-
                             }
-
-
-
-
-
-
-
                         }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
                         // 7. Quét tìm các điểm Tác động tự nhiên
-
-
-
-
-
-
-
                         for (ni in currentNaturalImpactLogs) {
-
-
-
-
-
-
-
-                            if (hiddenNaturalImpactIds.contains(ni.id)) continue
-
-
-
-
-
-
-
-                            val dMeters = com.baoverung.app.gis.GisAreaCalculator.calculateDistance(clickedPt.latitude, clickedPt.longitude, ni.latitude, ni.longitude)
-
-
-
-
-
-
-
-                            if (dMeters <= touchToleranceMeters) {
-
-
-
-
-
-
-
+                            if (currentHiddenNaturalImpactIds.contains(ni.id)) continue
+                            if (com.baoverung.app.gis.GisAreaCalculator.calculateDistance(clickLat, clickLon, ni.latitude, ni.longitude) <= pointTouchMeters) {
                                 candidates.add(MapClickCandidate.NaturalImpact(ni))
-
-
-
-
-
-
-
                             }
-
-
-
-
-
-
-
                         }
 
 
@@ -23669,75 +22465,70 @@ fun MapScreen(
 
 
 
+                        android.util.Log.d(
+                            "MapHitTest",
+                            "click=($clickLat,$clickLon) zoom=$currentZoomLevel screen=(${clickScreen?.x},${clickScreen?.y}) density=$density hits=${sortedCandidates.size}"
+                        )
                         if (sortedCandidates.isEmpty()) {
                             selectedFeature = null
+                            selectedCandidateForAction = null
                             selectedWaypointForDetail = null
                             selectedPatrolForDetail = null
                             selectedFloraFaunaForDetail = null
                             selectedNaturalImpactForDetail = null
-                        } else if (sortedCandidates.size == 1) {
-
-
-
-                            when (val c = sortedCandidates.first()) {
-
-
-
-                                is MapClickCandidate.Gis -> selectedFeature = c.feature
-
-
-
-                                is MapClickCandidate.Waypoint -> selectedWaypointForDetail = c.entity
-
-
-
-                                is MapClickCandidate.Patrol -> selectedPatrolForDetail = c.entity
-
-
-
+                            isEditingFeatureVertices = false
+                            selectedVertexIndex = -1
+                        } else {
+                            // Nếu có từ 2 đối tượng trở lên khớp tại vị trí chạm -> Luôn hiện hộp thoại lựa chọn
+                            if (sortedCandidates.size >= 2) {
+                                multiClickCandidates = sortedCandidates.take(10)
+                            } else {
+                                // TỰ ĐỘNG CHỌN NGAY ĐỐI TƯỢNG CỤ THỂ NHẤT (DIỆN TÍCH NHỎ NHẤT / INNERMOST PARCEL) VÀ PHÁT SÁNG NGAY
+                                val chosen = sortedCandidates.first()
+                                selectedCandidateForAction = chosen
+                                isEditingFeatureVertices = false
+                                selectedVertexIndex = -1
+                                when (chosen) {
+                                is MapClickCandidate.Gis -> {
+                                    selectedFeature = chosen.feature
+                                }
+                                is MapClickCandidate.Waypoint -> {
+                                    selectedWaypointForDetail = chosen.entity
+                                }
+                                is MapClickCandidate.Patrol -> {
+                                    selectedPatrolForDetail = chosen.entity
+                                }
                                 is MapClickCandidate.Track -> {
-                                    val trk = c.trk
-                                    val trkPts = if (trk.fullPoints.isNotEmpty()) trk.fullPoints else trk.sampledPoints
-                                    val attrs = LinkedHashMap<String, String>()
-                                    attrs["Tên đường / Tracklog"] = trk.title
-                                    attrs["Phân loại"] = trk.category
-                                    attrs["Chiều dài"] = com.baoverung.app.gis.GisAreaCalculator.formatDistance(trk.totalDistanceMeters, uiSettings.distanceUnit)
-                                    val df = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm:ss", java.util.Locale.getDefault())
-                                    if (trk.startTimeUtc > 0L) attrs["Thời gian"] = df.format(java.util.Date(trk.startTimeUtc))
-                                    attrs["Số điểm tọa độ"] = "${trkPts.size} điểm"
-                                    val midPt = if (trkPts.isNotEmpty()) trkPts[trkPts.size / 2] else GpsPoint(0.0, 0.0)
+                                    val trk = chosen.trk
+                                    val trkPts = trk.fullPoints.ifEmpty { trk.sampledPoints }
                                     selectedFeature = GisFeature(
                                         id = "track_${trk.id}",
                                         layerId = -2L,
                                         shapeType = GisShapeType.LINE,
                                         points = trkPts,
-                                        attributes = attrs,
-                                        centroidLat = midPt.latitude,
-                                        centroidLon = midPt.longitude,
-                                        minLat = trk.minLat,
-                                        maxLat = trk.maxLat,
-                                        minLon = trk.minLon,
-                                        maxLon = trk.maxLon
+                                        attributes = mapOf(
+                                            "Tên đường / Tracklog" to trk.title,
+                                            "Chiều dài (m)" to String.format(java.util.Locale.US, "%.1f", trk.totalDistanceMeters)
+                                        ),
+                                        centroidLat = trkPts.firstOrNull()?.latitude ?: 0.0,
+                                        centroidLon = trkPts.firstOrNull()?.longitude ?: 0.0
                                     )
                                 }
-
-
-
                                 is MapClickCandidate.Polygon -> {
-                                    val poly = c.poly
-                                    val attrs = LinkedHashMap<String, String>()
-                                    attrs["Tên vùng"] = poly.title.substringBefore(" (").trim()
-                                    attrs["Diện tích"] = com.baoverung.app.gis.GisAreaCalculator.formatArea(poly.areaSquareMeters, uiSettings.areaUnit)
-                                    if (poly.compartment.isNotEmpty()) attrs["Tiểu khu (TK)"] = poly.compartment
-                                    if (poly.subCompartment.isNotEmpty()) attrs["Khoảnh (K)"] = poly.subCompartment
-                                    if (poly.plot.isNotEmpty()) attrs["Lô (L)"] = poly.plot
-                                    if (poly.forestOwner.isNotEmpty()) attrs["Chủ rừng"] = poly.forestOwner
+                                    val poly = chosen.poly
                                     selectedFeature = GisFeature(
                                         id = "poly_${poly.id}",
                                         layerId = -1L,
                                         shapeType = GisShapeType.POLYGON,
                                         points = poly.points,
-                                        attributes = attrs,
+                                        attributes = mapOf(
+                                            "Tên vùng" to poly.title,
+                                            "Tiểu khu" to poly.compartment,
+                                            "Khoảnh" to poly.subCompartment,
+                                            "Lô" to poly.plot,
+                                            "Loại rừng" to poly.forestCategory,
+                                            "Chủ rừng" to poly.forestOwner
+                                        ),
                                         centroidLat = poly.centroidLat,
                                         centroidLon = poly.centroidLon,
                                         minLat = poly.minLat,
@@ -23746,33 +22537,10 @@ fun MapScreen(
                                         maxLon = poly.maxLon
                                     )
                                 }
-
-
-
-                                is MapClickCandidate.FloraFauna -> selectedFloraFaunaForDetail = c.entity
-
-
-
-                                is MapClickCandidate.NaturalImpact -> selectedNaturalImpactForDetail = c.entity
-
-
-
+                                is MapClickCandidate.FloraFauna -> selectedFloraFaunaForDetail = chosen.entity
+                                is MapClickCandidate.NaturalImpact -> selectedNaturalImpactForDetail = chosen.entity
                             }
-
-
-
-                        } else {
-
-
-
-                            // Có nhiều đối tượng tại vị trí click -> Hiển thị danh sách lựa chọn đã sắp xếp ưu tiên
-
-
-
-                            multiClickCandidates = sortedCandidates
-
-
-
+                            }
                         }
 
 
@@ -24974,38 +23742,89 @@ fun MapScreen(
 
 
 
-                    DropdownMenu(expanded = showMapSourceMenu, onDismissRequest = { showMapSourceMenu = false }) {
+                    if (showMapSourceMenu) {
+                        androidx.compose.ui.window.Dialog(onDismissRequest = { showMapSourceMenu = false }) {
+                            Surface(
+                                shape = RoundedCornerShape(22.dp),
+                                color = Color(0xFF0F172A),
+                                border = androidx.compose.foundation.BorderStroke(1.2.dp, Color(0xFF10B981)),
+                                shadowElevation = 16.dp,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Icon(Icons.Default.Public, contentDescription = null, tint = Color(0xFF34D399), modifier = Modifier.size(20.dp))
+                                            Text("CHỌN BẢN ĐỒ NỀN / VỆ TINH", fontSize = 13.sp, fontWeight = FontWeight.Black, color = Color.White)
+                                        }
+                                        IconButton(onClick = { showMapSourceMenu = false }, modifier = Modifier.size(28.dp)) {
+                                            Icon(Icons.Default.Close, contentDescription = "Đóng", tint = Color(0xFF94A3B8), modifier = Modifier.size(18.dp))
+                                        }
+                                    }
 
+                                    val mapSources = listOf(
+                                        Triple("Google Satellite", "Ảnh vệ tinh Google", "Ảnh chụp vệ tinh độ phân giải cao"),
+                                        Triple("Google Hybrid", "Vệ tinh + Địa danh", "Ảnh vệ tinh kèm tên đường, địa giới"),
+                                        Triple("Google Street Map", "Bản đồ đường bộ", "Bản đồ giao thông, sông suối rõ nét"),
+                                        Triple("Esri World Imagery", "Ảnh vệ tinh Esri", "Nguồn ảnh vệ tinh ArcGIS toàn cầu"),
+                                        Triple("OpenStreetMap", "Bản đồ OSM", "Bản đồ địa hình & đường mòn cộng đồng")
+                                    )
 
-
-
-
-
-
-                        listOf("Google Satellite", "Google Street Map", "Google Hybrid", "OpenStreetMap", "Esri World Imagery").forEach { src ->
-
-
-
-
-
-
-
-                            DropdownMenuItem(text = { Text(src, fontSize = 12.sp) }, onClick = { onSelectMapSource(src); showMapSourceMenu = false })
-
-
-
-
-
-
-
+                                    mapSources.forEach { (key, title, desc) ->
+                                        val isSelected = selectedMapSource == key
+                                        Surface(
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = if (isSelected) Color(0x2910B981) else Color(0xFF1E293B),
+                                            border = androidx.compose.foundation.BorderStroke(
+                                                1.dp,
+                                                if (isSelected) Color(0xFF10B981) else Color(0xFF334155)
+                                            ),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    onSelectMapSource(key)
+                                                    showMapSourceMenu = false
+                                                }
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                Surface(
+                                                    shape = CircleShape,
+                                                    color = if (isSelected) Color(0xFF10B981) else Color(0xFF334155),
+                                                    modifier = Modifier.size(34.dp)
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        Icon(
+                                                            imageVector = if (key.contains("Satellite") || key.contains("Imagery")) Icons.Default.SatelliteAlt else if (key.contains("Hybrid")) Icons.Default.Layers else Icons.Default.Map,
+                                                            contentDescription = null,
+                                                            tint = Color.White,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                }
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                                    Text(desc, fontSize = 10.5.sp, color = Color(0xFF94A3B8))
+                                                }
+                                                if (isSelected) {
+                                                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF34D399), modifier = Modifier.size(20.dp))
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
-
-
-
-
-
-
-
                     }
 
 
@@ -25754,85 +24573,66 @@ fun MapScreen(
 
 
                 shape = RoundedCornerShape(20.dp),
-
-
-
-
-
-
-
-                color = Color.Black.copy(alpha = 0.75f),
-
-
-
-
-
-
-
+                color = Color(0xEE0F172A),
                 tonalElevation = 12.dp,
-
-
-
-
-
-
-
-                border = BorderStroke(2.dp, Color(0xFF81D4FA))
-
-
-
-
-
-
-
+                border = BorderStroke(1.5.dp, if (isCurrentArea) Color(0xFF10B981) else Color(0xFF38BDF8))
             ) {
-
-
-
-
-
-
-
-                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-
-
-
-
-
-
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Bộ chuyển đổi qua lại Khoảng cách <-> Diện tích ngay trong hộp thoại đo vẽ
+                    if (measurementMode != MeasurementMode.MAP_DOWNLOAD) {
+                        val isGpxMode = measurementMode == MeasurementMode.GPX_DISTANCE || measurementMode == MeasurementMode.GPX_AREA
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFF1E293B),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(modifier = Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Surface(
+                                    shape = RoundedCornerShape(9.dp),
+                                    color = if (!isCurrentArea) Color(0xFF0284C7) else Color.Transparent,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            onSetMeasurementMode(if (isGpxMode) MeasurementMode.GPX_DISTANCE else MeasurementMode.DISTANCE)
+                                        }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(vertical = 6.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.Straighten, contentDescription = null, tint = if (!isCurrentArea) Color.White else Color(0xFF94A3B8), modifier = Modifier.size(14.dp))
+                                        Spacer(Modifier.width(5.dp))
+                                        Text("KHOẢNG CÁCH", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = if (!isCurrentArea) Color.White else Color(0xFFCBD5E1))
+                                    }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(9.dp),
+                                    color = if (isCurrentArea) Color(0xFF10B981) else Color.Transparent,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            onSetMeasurementMode(if (isGpxMode) MeasurementMode.GPX_AREA else MeasurementMode.AREA)
+                                        }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(vertical = 6.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.SquareFoot, contentDescription = null, tint = if (isCurrentArea) Color.White else Color(0xFF94A3B8), modifier = Modifier.size(14.dp))
+                                        Spacer(Modifier.width(5.dp))
+                                        Text("DIỆN TÍCH (VÙNG)", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = if (isCurrentArea) Color.White else Color(0xFFCBD5E1))
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     Row(
-
-
-
-
-
-
-
                         modifier = Modifier.fillMaxWidth(),
-
-
-
-
-
-
-
                         verticalAlignment = Alignment.CenterVertically,
-
-
-
-
-
-
-
                         horizontalArrangement = Arrangement.SpaceBetween
-
-
-
-
-
-
-
                     ) {
 
 
@@ -26218,21 +25018,16 @@ fun MapScreen(
 
 
                             IconButton(onClick = onClearMeasurement, modifier = Modifier.size(34.dp)) {
-
-
-
-
-
-
-
-                                Icon(Icons.Default.Delete, null, tint = Color(0xFFEF5350))
-
-
-
-
-
-
-
+                                Icon(Icons.Default.Delete, "Xóa điểm đo", tint = Color(0xFFEF5350))
+                            }
+                            IconButton(
+                                onClick = {
+                                    onClearMeasurement()
+                                    onSetMeasurementMode(MeasurementMode.NONE)
+                                },
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Icon(Icons.Default.Close, "Hủy đo vẽ", tint = Color.White)
                             }
 
 
@@ -28617,7 +27412,7 @@ fun MapScreen(
 
 
 
-        val isReadOnly = userSession.permissions == "VIEW_ONLY" || userSession.isOfflineMode
+        val isReadOnly = userSession.permissions == "VIEW_ONLY"
 
 
 
@@ -29946,157 +28741,14 @@ fun MapScreen(
 
 
                         IconButton(onClick = { 
-
-
-
-
-
-
-
-                            onSetMeasurementMode(if (isDistMeasure) MeasurementMode.NONE else MeasurementMode.DISTANCE)
-
-
-
-
-
-
-
+                            onSetMeasurementMode(if (isDistMeasure || isAreaMeasure) MeasurementMode.NONE else MeasurementMode.DISTANCE)
                             isSurveyMenuExpanded = false
-
-
-
-
-
-
-
                         }, modifier = Modifier.size(44.dp)) {
-
-
-
-
-
-
-
                             androidx.compose.foundation.Image(
-
-
-
-
-
-
-
                                 bitmap = measureDistToolBitmap,
-
-
-
-
-
-
-
-                                contentDescription = "Đo khoảng cách",
-
-
-
-
-
-
-
+                                contentDescription = "Đo vẽ khoảng cách & diện tích",
                                 modifier = Modifier.size(36.dp)
-
-
-
-
-
-
-
                             )
-
-
-
-
-
-
-
-                        }
-
-
-
-
-
-
-
-                        IconButton(onClick = { 
-
-
-
-
-
-
-
-                            onSetMeasurementMode(if (isAreaMeasure) MeasurementMode.NONE else MeasurementMode.AREA)
-
-
-
-
-
-
-
-                            isSurveyMenuExpanded = false
-
-
-
-
-
-
-
-                        }, modifier = Modifier.size(44.dp)) {
-
-
-
-
-
-
-
-                            androidx.compose.foundation.Image(
-
-
-
-
-
-
-
-                                bitmap = measureAreaToolBitmap,
-
-
-
-
-
-
-
-                                contentDescription = "Đo diện tích",
-
-
-
-
-
-
-
-                                modifier = Modifier.size(36.dp)
-
-
-
-
-
-
-
-                            )
-
-
-
-
-
-
-
                         }
 
 
@@ -31305,7 +29957,10 @@ fun MapScreen(
 
 
 
-                                                is MapClickCandidate.Gis -> selectedFeature = chosen.feature
+                                                is MapClickCandidate.Gis -> {
+                                selectedFeature = chosen.feature
+                                selectedCandidateForAction = chosen
+                            }
 
 
 
@@ -31895,211 +30550,452 @@ fun MapScreen(
 
 
 
-        if (selectedFeature != null) {
 
-
-
-
-
-
-
-            val currentLayer = gisLayers.find { it.id == selectedFeature!!.layerId }
-
-
-
-
-
-
-
-            val currentLayerName = if (selectedFeature!!.layerId == -1L) "Dữ liệu khảo sát"
-                else if (selectedFeature!!.layerId == -2L) "Dữ liệu khảo sát"
-                else currentLayer?.name ?: ""
-
-
-
-
-
-
-
-            val currentFileName = if (selectedFeature!!.layerId == -1L) "Vùng khảo sát"
-                else if (selectedFeature!!.layerId == -2L) "Đường / Tracklog"
-                else currentLayer?.filePath?.substringAfterLast("/")?.substringAfterLast("\\") ?: ""
-
-
-
-
-
-
-
-            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-
-
-
-
-
-
-            ModalBottomSheet(
-
-
-
-
-
-
-
-                onDismissRequest = { selectedFeature = null },
-
-
-
-
-
-
-
-                sheetState = sheetState,
-
-
-
-
-
-
-
-                containerColor = MaterialTheme.colorScheme.surface,
-
-
-
-
-
-
-
-                dragHandle = { BottomSheetDefaults.DragHandle() },
-
-
-
-
-
-
-
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-
-
-
-
-
-
-
+    // =========================================================================
+    // KHỐI HÀNH ĐỘNG 4 ICON NỔI + SỬA ĐỈNH + TRÍCH LỤC + XEM CHI TIẾT
+    // =========================================================================
+    if (selectedFeature != null) {
+        val currentFeature = selectedFeature!!
+        val isSurveyPolygon = currentFeature.id.startsWith("poly_") || currentFeature.layerId == -1L
+        val isSurveyTrack = currentFeature.id.startsWith("track_") || currentFeature.layerId == -2L
+        val isGisObject = !isSurveyPolygon && !isSurveyTrack
+
+        // 1. THANH 4 ICON NỔI HÀNH ĐỘNG NHANH (Capsule Card phía trên thanh công cụ dưới)
+        if (!isEditingFeatureVertices) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = 84.dp),
+                contentAlignment = Alignment.BottomCenter
             ) {
-
-
-
-
-
-
-
-                FeatureInfoContent(
-
-
-
-
-
-
-
-                    feature = selectedFeature!!,
-
-
-
-
-
-
-
-                    layerName = currentLayerName,
-
-
-
-
-
-
-
-                    fileName = currentFileName,
-
-
-
-
-
-
-
-                    distanceUnit = uiSettings.distanceUnit,
-
-
-
-
-
-
-
-                    areaUnit = uiSettings.areaUnit,
-
-
-
-
-
-
-
-                    onNavigate = { 
-
-
-
-
-
-
-
-                        onNavigateToPoint(GpsPoint(selectedFeature!!.centroidLat, selectedFeature!!.centroidLon))
-
-
-
-
-
-
-
-                        selectedFeature = null
-
-
-
-
-
-
-
-                    },
-
-
-
-
-
-
-
-                    onClose = { selectedFeature = null }
-
-
-
-
-
-
-
-                )
-
-
-
-
-
-
-
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = Color(0xF20F172A),
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFF10B981)),
+                    shadowElevation = 12.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // Icon 1: Xem thông tin chi tiết
+                        IconButton(
+                            onClick = { showFeatureDetailDialog = true },
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = "Xem thông tin",
+                                tint = Color(0xFF38BDF8),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        // Icon 2: Sửa đối tượng / đỉnh tọa độ
+                        IconButton(
+                            onClick = {
+                                if (!isActivated) {
+                                    onRequireActivation("Chức năng sửa đối tượng yêu cầu kích hoạt mã Key.")
+                                } else {
+                                    editingFeaturePoints = currentFeature.points
+                                    isEditingFeatureVertices = true
+                                }
+                            },
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Draw,
+                                contentDescription = "Sửa đối tượng",
+                                tint = Color(0xFF34D399),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        // Icon 3: Trích lục bản đồ PDF
+                        IconButton(
+                            onClick = {
+                                if (!isActivated) {
+                                    onRequireActivation("Chức năng trích lục bản đồ yêu cầu kích hoạt mã Key.")
+                                } else {
+                                    showMapExtractDialog = true
+                                }
+                            },
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Description,
+                                contentDescription = "Trích lục bản đồ",
+                                tint = Color(0xFFFBBF24),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        // Vạch phân cách mờ
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(26.dp)
+                                .background(Color(0xFF334155))
+                        )
+
+                        // Nút Đóng (Bỏ chọn)
+                        IconButton(
+                            onClick = {
+                                selectedFeature = null
+                                selectedCandidateForAction = null
+                                isEditingFeatureVertices = false
+                            },
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Đóng",
+                                tint = Color.LightGray,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. THANH CÔNG CỤ SỬA ĐỈNH & TÂM NGẮM MÀN HÌNH (khi isEditingFeatureVertices == true)
+        if (isEditingFeatureVertices) {
+            // Tâm ngắm màn hình cố định ở chính giữa bản đồ để căn chỉnh đỉnh chuẩn xác
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    modifier = Modifier.size(34.dp),
+                    shape = CircleShape,
+                    color = Color(0x3310B981),
+                    border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF34D399))
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(Color(0xFFFF1744), CircleShape)
+                        )
+                    }
+                }
             }
 
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 64.dp, start = 12.dp, end = 12.dp),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(0xF50F172A),
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFF34D399)),
+                    shadowElevation = 10.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "SỬA ĐỈNH THEO TÂM & ĐỈNH ĐÃ CÓ",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = Color(0xFF34D399)
+                                )
+                                val subInfo = if (selectedVertexIndex in editingFeaturePoints.indices) {
+                                    "Đang chọn đỉnh #${selectedVertexIndex + 1}/${editingFeaturePoints.size} • Đưa tâm tới vị trí mới"
+                                } else {
+                                    "${editingFeaturePoints.size} đỉnh • Chạm đỉnh hoặc bấm ◀ ▶"
+                                }
+                                Text(
+                                    text = subInfo,
+                                    fontSize = 10.sp,
+                                    color = Color.White.copy(alpha = 0.85f)
+                                )
+                            }
 
+                            // Chọn đỉnh trước / sau từ danh sách đỉnh đã có
+                            if (editingFeaturePoints.isNotEmpty()) {
+                                IconButton(
+                                    onClick = {
+                                        val n = editingFeaturePoints.size
+                                        selectedVertexIndex = if (selectedVertexIndex <= 0) n - 1 else selectedVertexIndex - 1
+                                    },
+                                    modifier = Modifier.size(30.dp)
+                                ) {
+                                    Icon(Icons.Default.ChevronLeft, contentDescription = "Đỉnh trước", tint = Color.White, modifier = Modifier.size(20.dp))
+                                }
+                                IconButton(
+                                    onClick = {
+                                        val n = editingFeaturePoints.size
+                                        selectedVertexIndex = if (selectedVertexIndex < 0 || selectedVertexIndex >= n - 1) 0 else selectedVertexIndex + 1
+                                    },
+                                    modifier = Modifier.size(30.dp)
+                                ) {
+                                    Icon(Icons.Default.ChevronRight, contentDescription = "Đỉnh sau", tint = Color.White, modifier = Modifier.size(20.dp))
+                                }
+                            }
 
+                            // Nút XÓA ĐỈNH ĐANG CHỌN
+                            val minPts = if (currentFeature.shapeType == GisShapeType.POLYGON) 3 else 2
+                            if (selectedVertexIndex in editingFeaturePoints.indices && editingFeaturePoints.size > minPts) {
+                                IconButton(
+                                    onClick = {
+                                        editingFeatureHistory = editingFeatureHistory + listOf(editingFeaturePoints)
+                                        val newPts = editingFeaturePoints.toMutableList()
+                                        newPts.removeAt(selectedVertexIndex)
+                                        editingFeaturePoints = newPts
+                                        selectedVertexIndex = if (newPts.isNotEmpty()) selectedVertexIndex.coerceAtMost(newPts.lastIndex) else -1
+                                        selectedFeature = selectedFeature?.copy(points = newPts)
+                                        android.widget.Toast.makeText(context, "Đã xóa đỉnh", android.widget.Toast.LENGTH_SHORT).show()
+                                    },
+                                    modifier = Modifier.size(30.dp)
+                                ) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Xóa đỉnh", tint = Color(0xFFFF5252), modifier = Modifier.size(18.dp))
+                                }
+                            }
 
+                            // Nút HOÀN TÁC (UNDO)
+                            if (editingFeatureHistory.isNotEmpty()) {
+                                IconButton(
+                                    onClick = {
+                                        val lastPts = editingFeatureHistory.last()
+                                        editingFeatureHistory = editingFeatureHistory.dropLast(1)
+                                        editingFeaturePoints = lastPts
+                                        selectedVertexIndex = -1
+                                        selectedFeature = selectedFeature?.copy(points = lastPts)
+                                        android.widget.Toast.makeText(context, "Đã hoàn tác thao tác", android.widget.Toast.LENGTH_SHORT).show()
+                                    },
+                                    modifier = Modifier.size(30.dp)
+                                ) {
+                                    Icon(Icons.Default.Undo, contentDescription = "Hoàn tác", tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
 
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Đưa đỉnh đang chọn về đúng tâm màn hình
+                            Button(
+                                onClick = {
+                                    if (centerLat != 0.0 && centerLon != 0.0) {
+                                        val targetIdx = if (selectedVertexIndex in editingFeaturePoints.indices) selectedVertexIndex else 0
+                                        if (targetIdx in editingFeaturePoints.indices) {
+                                            editingFeatureHistory = editingFeatureHistory + listOf(editingFeaturePoints)
+                                            val newPts = editingFeaturePoints.toMutableList()
+                                            newPts[targetIdx] = GpsPoint(centerLat, centerLon)
+                                            editingFeaturePoints = newPts
+                                            selectedVertexIndex = targetIdx
+                                            selectedFeature = selectedFeature?.copy(points = newPts)
+                                            android.widget.Toast.makeText(context, "Đã dời đỉnh #${targetIdx + 1} vào tâm", android.widget.Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                modifier = Modifier.weight(1f).height(34.dp)
+                            ) {
+                                Text("DỜI ĐẾN TÂM", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                            }
 
+                            // Thêm đỉnh mới tại tâm màn hình
+                            if (currentFeature.shapeType != GisShapeType.POINT) {
+                                Button(
+                                    onClick = {
+                                        if (centerLat != 0.0 && centerLon != 0.0) {
+                                            editingFeatureHistory = editingFeatureHistory + listOf(editingFeaturePoints)
+                                            val newPts = editingFeaturePoints.toMutableList()
+                                            val insertPos = if (selectedVertexIndex in newPts.indices) selectedVertexIndex + 1 else newPts.size
+                                            newPts.add(insertPos, GpsPoint(centerLat, centerLon))
+                                            editingFeaturePoints = newPts
+                                            selectedVertexIndex = insertPos
+                                            selectedFeature = selectedFeature?.copy(points = newPts)
+                                            android.widget.Toast.makeText(context, "Đã thêm đỉnh #${insertPos + 1} tại tâm", android.widget.Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B)),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                    modifier = Modifier.weight(1f).height(34.dp)
+                                ) {
+                                    Text("THÊM TẠI TÂM", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.Black, maxLines = 1)
+                                }
+                            }
 
+                            // Nút HỦY
+                            OutlinedButton(
+                                onClick = {
+                                    isEditingFeatureVertices = false
+                                    editingFeaturePoints = emptyList()
+                                    selectedVertexIndex = -1
+                                    editingFeatureHistory = emptyList()
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.LightGray),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.height(34.dp)
+                            ) {
+                                Text("HỦY", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+
+                            // Nút LƯU
+                            Button(
+                                onClick = {
+                                    if (isSurveyPolygon) {
+                                        val polyId = currentFeature.id.removePrefix("poly_").toLongOrNull() ?: 0L
+                                        onUpdatePolygonPoints(polyId, editingFeaturePoints)
+                                        android.widget.Toast.makeText(context, "Đã lưu vùng đã sửa!", android.widget.Toast.LENGTH_SHORT).show()
+                                        selectedFeature = currentFeature.copy(points = editingFeaturePoints)
+                                    } else if (isSurveyTrack) {
+                                        val trkId = currentFeature.id.removePrefix("track_").toLongOrNull() ?: 0L
+                                        onUpdateTrackPoints(trkId, editingFeaturePoints)
+                                        android.widget.Toast.makeText(context, "Đã lưu đường/track đã sửa!", android.widget.Toast.LENGTH_SHORT).show()
+                                        selectedFeature = currentFeature.copy(points = editingFeaturePoints)
+                                    } else {
+                                        // Đối tượng GIS: Quy tắc tự động ẩn đối tượng đã sửa + chuẩn tên Gis <STT> Đã sửa
+                                        if (currentFeature.shapeType == GisShapeType.POLYGON) {
+                                            onSaveManualPolygonFromGis("", "Dữ liệu GIS đã sửa", editingFeaturePoints)
+                                            android.widget.Toast.makeText(context, "Đã lưu đối tượng GIS vào tab ĐÃ SỬA (Tự động ẩn trên bản đồ)", android.widget.Toast.LENGTH_LONG).show()
+                                        } else {
+                                            onSaveManualTrackFromGis("", editingFeaturePoints)
+                                            android.widget.Toast.makeText(context, "Đã lưu tuyến GIS vào tab ĐÃ SỬA (Tự động ẩn trên bản đồ)", android.widget.Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                    isEditingFeatureVertices = false
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                modifier = Modifier.height(34.dp)
+                            ) {
+                                Text("LƯU", fontSize = 10.sp, fontWeight = FontWeight.Black, color = Color.White)
+                            }
+                        }
+                    }
+                }
+            }
         }
+
+        // 3. HỘP THOẠI XEM CHI TIẾT ĐỐI TƯỢNG (Chuyên nghiệp, gọn gàng, chia card)
+        if (showFeatureDetailDialog) {
+            val currentLayer = gisLayers.find { it.id == currentFeature.layerId }
+            val currentLayerName = if (isSurveyPolygon) "Dữ liệu khảo sát (Vùng)"
+            else if (isSurveyTrack) "Dữ liệu khảo sát (Đường / Vệt)"
+            else currentLayer?.name ?: "Lớp bản đồ GIS"
+            val currentFileName = if (isSurveyPolygon) "Vùng đo đạc thực địa"
+            else if (isSurveyTrack) "Tuyến tuần tra / Đo vẽ"
+            else currentLayer?.filePath?.substringAfterLast("/")?.substringAfterLast("\\") ?: ""
+
+            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ModalBottomSheet(
+                onDismissRequest = { showFeatureDetailDialog = false },
+                sheetState = sheetState,
+                containerColor = Color(0xFF0F172A),
+                dragHandle = { BottomSheetDefaults.DragHandle() },
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+            ) {
+                FeatureInfoContent(
+                    feature = currentFeature,
+                    layerName = currentLayerName,
+                    fileName = currentFileName,
+                    distanceUnit = uiSettings.distanceUnit,
+                    areaUnit = uiSettings.areaUnit,
+                    onNavigate = {
+                        onNavigateToPoint(GpsPoint(currentFeature.centroidLat, currentFeature.centroidLon))
+                        showFeatureDetailDialog = false
+                    },
+                    onClose = { showFeatureDetailDialog = false }
+                )
+            }
+        }
+
+        // 4. HỘP THOẠI TRÍCH LỤC BẢN ĐỒ PDF
+        if (showMapExtractDialog) {
+            val effectiveCandidate = selectedCandidateForAction ?: MapClickCandidate.Gis(currentFeature, "Dữ liệu bản đồ", "Lâm phận")
+            MapExtractDialog(
+                candidate = effectiveCandidate,
+                userSession = userSession,
+                activeCoordinateSystem = activeCoordinateSystem,
+                centralMeridian = centralMeridian,
+                zoneDegrees = zoneDegrees,
+                provinceName = provinceName,
+                exportDirectory = exportDirectory ?: com.baoverung.app.util.WordExportHelper.getExportDirectory(context),
+                onDismiss = { showMapExtractDialog = false },
+                onPdfGenerated = { pdfFile, extractData ->
+                    onMapExtractPdfGenerated(pdfFile, extractData)
+                    showMapExtractDialog = false
+                }
+            )
+        }
+
+        // 5. HỘP THOẠI SỬA THÔNG TIN / TÊN ĐỐI TƯỢNG
+        if (showEditInfoDialog) {
+            val initialTitle = currentFeature.attributes["Tên vùng"] 
+                ?: currentFeature.attributes["Tên đường / Tracklog"] 
+                ?: currentFeature.attributes["TEN"] 
+                ?: currentFeature.id
+            var editedTitle by remember { mutableStateOf(initialTitle) }
+
+            AlertDialog(
+                onDismissRequest = { showEditInfoDialog = false },
+                title = {
+                    Text("SỬA THÔNG TIN ĐỐI TƯỢNG", fontWeight = FontWeight.Black, fontSize = 16.sp, color = Color(0xFF10B981))
+                },
+                text = {
+                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Chỉnh sửa tên hiển thị trên bản đồ và hệ thống báo cáo:", fontSize = 12.sp, color = Color.Gray)
+                        OutlinedTextField(
+                            value = editedTitle,
+                            onValueChange = { editedTitle = it },
+                            label = { Text("Tên đối tượng") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            if (isSurveyPolygon) {
+                                val polyId = currentFeature.id.removePrefix("poly_").toLongOrNull() ?: 0L
+                                onUpdatePolygonTitle(polyId, editedTitle)
+                                android.widget.Toast.makeText(context, "Đã cập nhật tên vùng: $editedTitle", android.widget.Toast.LENGTH_SHORT).show()
+                            } else if (isSurveyTrack) {
+                                val trkId = currentFeature.id.removePrefix("track_").toLongOrNull() ?: 0L
+                                onUpdateTrackTitle(trkId, editedTitle)
+                                android.widget.Toast.makeText(context, "Đã cập nhật tên đường: $editedTitle", android.widget.Toast.LENGTH_SHORT).show()
+                            } else {
+                                android.widget.Toast.makeText(context, "Đã lưu tên đối tượng: $editedTitle", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                            showEditInfoDialog = false
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                    ) {
+                        Text("LƯU", fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showEditInfoDialog = false }) {
+                        Text("HỦY")
+                    }
+                }
+            )
+        }
+    }
 
 
 
@@ -34747,7 +33643,7 @@ fun MapScreen(
 
 
 
-                            listOf(20, 50, 100, 150, 200).forEach { interval ->
+                            listOf(5, 10, 20, 50, 100).forEach { interval ->
 
 
 
@@ -35260,21 +34156,11 @@ fun MapScreen(
 
 
                             android.webkit.WebView(ctx).apply {
-
-
-
-
-
-
-
-                                setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
-
-
-
-
-
-
-
+                                layoutParams = android.view.ViewGroup.LayoutParams(
+                                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                                )
+                                setBackgroundColor(android.graphics.Color.parseColor("#0B1120"))
                                 settings.apply {
 
 
@@ -35436,46 +34322,18 @@ fun MapScreen(
 
 
                                 webViewClient = object : android.webkit.WebViewClient() {
-
-
-
-
-
-
-
-                                    override fun onReceivedError(view: android.webkit.WebView?, errorCode: Int, description: String?, failingUrl: String?) {
-
-
-
-
-
-
-
-                                        android.util.Log.e("3DViewer", "WebView error: $description ($failingUrl)")
-
-
-
-
-
-
-
+                                    override fun onReceivedSslError(view: android.webkit.WebView?, handler: android.webkit.SslErrorHandler?, error: android.net.http.SslError?) {
+                                        handler?.proceed()
                                     }
-
-
-
-
-
-
-
+                                    override fun onReceivedError(view: android.webkit.WebView?, errorCode: Int, description: String?, failingUrl: String?) {
+                                        android.util.Log.e("3DViewer", "WebView error: $description ($failingUrl)")
+                                    }
                                 }
 
-
-
-
-
-
-
-                                loadUrl("file:///android_asset/terrain_3d.html?lat=$centerLat&lon=$centerLon&zoom=$zoomLevel")
+                                val eff3dLat = if (centerLat != 0.0) centerLat else (currentLocation?.latitude ?: 16.0)
+                                val eff3dLon = if (centerLon != 0.0) centerLon else (currentLocation?.longitude ?: 107.5)
+                                val eff3dZoom = if (zoomLevel > 0f) zoomLevel else 14.0f
+                                loadUrl("file:///android_asset/terrain_3d.html?lat=$eff3dLat&lon=$eff3dLon&zoom=$eff3dZoom")
 
 
 
@@ -35628,14 +34486,15 @@ fun MapScreen(
 
 
     }
-
-
-
-
-
-
-
 }
+
+
+
+
+
+
+
+
 
 
 
@@ -35756,1676 +34615,354 @@ fun DetailRow(label: String, value: String, isBold: Boolean = false, color: Colo
 
 
 fun FeatureInfoContent(
-
-
-
-
-
-
-
     feature: GisFeature,
-
-
-
-
-
-
-
     layerName: String = "",
-
-
-
-
-
-
-
     fileName: String = "",
-
-
-
-
-
-
-
     distanceUnit: String = "Auto",
-
-
-
-
-
-
-
     areaUnit: String = "Auto",
-
-
-
-
-
-
-
     onNavigate: () -> Unit,
-
-
-
-
-
-
-
     onClose: () -> Unit
-
-
-
-
-
-
-
 ) {
-
-
-
-
-
-
-
+    val context = androidx.compose.ui.platform.LocalContext.current
     val displayLayerInfo = if (layerName.isNotBlank()) {
+        "$layerName${if (fileName.isNotBlank() && !fileName.equals(layerName, ignoreCase = true)) " • $fileName" else ""}"
+    } else "Lớp bản đồ GIS"
 
+    val areaSquareMeters = if (feature.shapeType == GisShapeType.POLYGON && feature.points.size >= 3) {
+        com.baoverung.app.gis.GisAreaCalculator.calculatePolygonArea(feature.points)
+    } else 0.0
+    val areaHectares = areaSquareMeters / 10000.0
 
+    val perimeterMeters = if (feature.shapeType == GisShapeType.POLYGON && feature.points.size >= 3) {
+        com.baoverung.app.gis.GisAreaCalculator.calculatePolygonPerimeter(feature.points)
+    } else 0.0
 
+    val lineLengthMeters = if (feature.shapeType == GisShapeType.LINE && feature.points.size >= 2) {
+        com.baoverung.app.gis.GisAreaCalculator.calculatePathLength(feature.points)
+    } else 0.0
 
+    // Tính tọa độ VN-2000 kinh tuyến trục địa phương
+    val cLat = feature.centroidLat
+    val cLon = feature.centroidLon
+    val prefs = remember { com.baoverung.app.data.local.UserPreferencesManager(context) }
+    val currentSys = remember { CoordinateSystemConverter.getActiveSystem(prefs) }
+    val (vnX, vnY) = remember(cLat, cLon, currentSys) {
+        CoordinateSystemConverter.fromWgs84(cLat, cLon, currentSys)
+    }
 
+    // Lọc thuộc tính chính (Tiểu khu, Khoảnh, Lô, Loại rừng, Chủ rừng)
+    val tk = feature.attributes["Tiểu khu"] ?: feature.attributes["TK"] ?: feature.attributes["TIEUKHU"] ?: ""
+    val khoanh = feature.attributes["Khoảnh"] ?: feature.attributes["KHOANH"] ?: ""
+    val lo = feature.attributes["Lô"] ?: feature.attributes["LO"] ?: ""
+    val lr = feature.attributes["Loại rừng"] ?: feature.attributes["LOAIRUNG"] ?: feature.attributes["LDLR"] ?: ""
+    val chuRung = feature.attributes["Chủ rừng"] ?: feature.attributes["CHURUNG"] ?: ""
 
-
-        "Dữ liệu bản đồ GIS: $layerName${if (fileName.isNotBlank() && !fileName.equals(layerName, ignoreCase = true)) " ($fileName)" else ""}"
-
-
-
-
-
-
-
-    } else "Dữ liệu bản đồ GIS"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    // Lọc các thuộc tính còn lại
+    val cleanAttributes = remember(feature.attributes) {
+        feature.attributes.entries.filter { (k, v) ->
+            val kTrim = k.trim()
+            val vTrim = v.trim()
+            if (kTrim.isEmpty() || vTrim.isEmpty() || vTrim.equals("null", ignoreCase = true) || vTrim.equals("<null>", ignoreCase = true) || vTrim == "—") return@filter false
+            if (kTrim.equals("StyleString", ignoreCase = true) || kTrim.equals("typestring", ignoreCase = true) || kTrim.equals("Shape", ignoreCase = true)) return@filter false
+            if (kTrim.lowercase().contains("kiểu trạng thái") || kTrim.lowercase().contains("mã trạng thái")) return@filter false
+            true
+        }.map { (k, v) ->
+            com.baoverung.app.gis.MapInfoEncodingConverter.decode(k).trim() to com.baoverung.app.gis.MapInfoEncodingConverter.decode(v).trim()
+        }
+    }
 
     Column(
-
-
-
-
-
-
-
         modifier = Modifier
-
-
-
-
-
-
-
             .fillMaxWidth()
-
-
-
-
-
-
-
-            .padding(horizontal = 20.dp)
-
-
-
-
-
-
-
-            .padding(bottom = 32.dp)
-
-
-
-
-
-
-
+            .padding(horizontal = 18.dp)
+            .padding(bottom = 28.dp)
             .verticalScroll(rememberScrollState())
-
-
-
-
-
-
-
     ) {
-
-
-
-
-
-
-
-        // Header
-
-
-
-
-
-
-
+        // 1. HEADER GỌN GÀNG
         Row(
-
-
-
-
-
-
-
             modifier = Modifier.fillMaxWidth(),
-
-
-
-
-
-
-
             horizontalArrangement = Arrangement.SpaceBetween,
-
-
-
-
-
-
-
             verticalAlignment = Alignment.CenterVertically
-
-
-
-
-
-
-
         ) {
-
-
-
-
-
-
-
-            Column {
-
-
-
-
-
-
-
-                Text(
-
-
-
-
-
-
-
-                    "THÔNG TIN ĐỐI TƯỢNG",
-
-
-
-
-
-
-
-                    style = MaterialTheme.typography.titleLarge,
-
-
-
-
-
-
-
-                    fontWeight = FontWeight.Black,
-
-
-
-
-
-
-
-                    color = MaterialTheme.colorScheme.primary
-
-
-
-
-
-
-
-                )
-
-
-
-
-
-
-
-                Text(
-
-
-
-
-
-
-
-                    displayLayerInfo,
-
-
-
-
-
-
-
-                    style = MaterialTheme.typography.labelMedium,
-
-
-
-
-
-
-
-                    color = MaterialTheme.colorScheme.secondary,
-
-
-
-
-
-
-
-                    fontWeight = FontWeight.Bold
-
-
-
-
-
-
-
-                )
-
-
-
-
-
-
-
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFF10B981).copy(alpha = 0.18f),
+                    border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.6f)),
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = when (feature.shapeType) {
+                                GisShapeType.POINT -> Icons.Default.LocationOn
+                                GisShapeType.LINE -> Icons.Default.Timeline
+                                else -> Icons.Default.Hexagon
+                            },
+                            contentDescription = null,
+                            tint = Color(0xFF10B981),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Column {
+                    Text(
+                        text = "THÔNG TIN ĐỐI TƯỢNG",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color.White
+                    )
+                    Text(
+                        text = displayLayerInfo,
+                        fontSize = 11.sp,
+                        color = Color(0xFF94A3B8),
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-
-
-
-
-
-
-
             IconButton(
-
-
-
-
-
-
-
                 onClick = onClose,
-
-
-
-
-
-
-
-                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-
-
-
-
-
-
-
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(Color(0xFF334155), CircleShape)
             ) {
-
-
-
-
-
-
-
-                Icon(Icons.Default.Close, null)
-
-
-
-
-
-
-
+                Icon(Icons.Default.Close, contentDescription = "Đóng", tint = Color.LightGray, modifier = Modifier.size(16.dp))
             }
-
-
-
-
-
-
-
         }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        val areaSquareMeters = if (feature.shapeType == GisShapeType.POLYGON && feature.points.size >= 3) {
-
-
-
-
-
-
-
-            com.baoverung.app.gis.GisAreaCalculator.calculatePolygonArea(feature.points)
-
-
-
-
-
-
-
-        } else 0.0
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        val lineLengthMeters = if (feature.shapeType == GisShapeType.LINE && feature.points.size >= 2) {
-
-
-
-
-
-
-
-            com.baoverung.app.gis.GisAreaCalculator.calculatePathLength(feature.points)
-
-
-
-
-
-
-
-        } else 0.0
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        // Attributes List (DISPLAYED FIRST)
-
-
-
-
-
-
-
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // 2. SUMMARY KPI CARDS (DIỆN TÍCH / CHU VI / CHIỀU DÀI / SỐ ĐỈNH)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (areaSquareMeters > 0) {
+                Card(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                    border = BorderStroke(1.dp, Color(0xFF334155))
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text("DIỆN TÍCH", fontSize = 10.sp, color = Color(0xFF94A3B8), fontWeight = FontWeight.Bold)
+                        Text(
+                            text = String.format(java.util.Locale.US, "%.2f ha", areaHectares),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color(0xFF34D399)
+                        )
+                        Text(
+                            text = String.format(java.util.Locale.US, "%,.0f m²", areaSquareMeters),
+                            fontSize = 9.5.sp,
+                            color = Color(0xFF64748B)
+                        )
+                    }
+                }
+            }
+            if (perimeterMeters > 0) {
+                Card(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                    border = BorderStroke(1.dp, Color(0xFF334155))
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text("CHU VI", fontSize = 10.sp, color = Color(0xFF94A3B8), fontWeight = FontWeight.Bold)
+                        Text(
+                            text = String.format(java.util.Locale.US, "%,.0f m", perimeterMeters),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color(0xFF38BDF8)
+                        )
+                        Text(
+                            text = "${feature.points.size} đỉnh",
+                            fontSize = 9.5.sp,
+                            color = Color(0xFF64748B)
+                        )
+                    }
+                }
+            } else if (lineLengthMeters > 0) {
+                Card(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                    border = BorderStroke(1.dp, Color(0xFF334155))
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text("CHIỀU DÀI", fontSize = 10.sp, color = Color(0xFF94A3B8), fontWeight = FontWeight.Bold)
+                        val distStr = if (lineLengthMeters >= 1000) String.format(java.util.Locale.US, "%.2f km", lineLengthMeters / 1000.0) else String.format(java.util.Locale.US, "%.0f m", lineLengthMeters)
+                        Text(distStr, fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color(0xFF38BDF8))
+                        Text("${feature.points.size} điểm", fontSize = 9.5.sp, color = Color(0xFF64748B))
+                    }
+                }
+            }
+            if (tk.isNotBlank() || lo.isNotBlank()) {
+                Card(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                    border = BorderStroke(1.dp, Color(0xFF334155))
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text("LÂM PHẬN", fontSize = 10.sp, color = Color(0xFF94A3B8), fontWeight = FontWeight.Bold)
+                        val locStr = listOfNotNull(
+                            if (tk.isNotBlank()) "TK $tk" else null,
+                            if (khoanh.isNotBlank()) "K $khoanh" else null,
+                            if (lo.isNotBlank()) "Lô $lo" else null
+                        ).joinToString(" • ")
+                        Text(
+                            text = if (locStr.isNotBlank()) locStr else "Rừng",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Color(0xFFFBBF24),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (lr.isNotBlank()) {
+                            Text(lr, fontSize = 9.5.sp, color = Color(0xFF64748B), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // 3. THẺ TỌA ĐỘ TÂM (SONG SONG VN-2000 & WGS-84)
+        Card(
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+            border = BorderStroke(1.dp, Color(0xFF334155)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.LocationSearching, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp))
+                        Text("TỌA ĐỘ TÂM ĐỐI TƯỢNG", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF94A3B8))
+                    }
+                    IconButton(
+                        onClick = {
+                            val coordText = "VN2000: X=${String.format(java.util.Locale.US, "%.2f", vnX)}, Y=${String.format(java.util.Locale.US, "%.2f", vnY)}\nWGS84: Lat=${String.format(java.util.Locale.US, "%.6f", cLat)}, Lon=${String.format(java.util.Locale.US, "%.6f", cLon)}"
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Coordinates", coordText))
+                            android.widget.Toast.makeText(context, "Đã sao chép tọa độ vào clipboard!", android.widget.Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.size(26.dp)
+                    ) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = "Sao chép", tint = Color(0xFF38BDF8), modifier = Modifier.size(14.dp))
+                    }
+                }
+                HorizontalDivider(thickness = 0.5.dp, color = Color(0xFF334155))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text("VN-2000 (X, Y):", fontSize = 10.sp, color = Color(0xFF64748B))
+                        Text(
+                            text = "X: ${String.format(java.util.Locale.US, "%,.2f", vnX)} | Y: ${String.format(java.util.Locale.US, "%,.2f", vnY)}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFF1F5F9)
+                        )
+                    }
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text("WGS-84 (Lat, Lon):", fontSize = 10.sp, color = Color(0xFF64748B))
+                        Text(
+                            text = "${String.format(java.util.Locale.US, "%.6f", cLat)}, ${String.format(java.util.Locale.US, "%.6f", cLon)}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFCBD5E1)
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // 4. BẢNG THUỘC TÍNH CHI TIẾT
         Text(
-
-
-
-
-
-
-
-            "THUỘC TÍNH CHI TIẾT",
-
-
-
-
-
-
-
-            style = MaterialTheme.typography.labelLarge,
-
-
-
-
-
-
-
+            text = "THUỘC TÍNH CHI TIẾT",
+            fontSize = 11.sp,
             fontWeight = FontWeight.Black,
-
-
-
-
-
-
-
-            color = Color.Gray,
-
-
-
-
-
-
-
-            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
-
-
-
-
-
-
-
+            color = Color(0xFF94A3B8),
+            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
         )
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        Surface(
-
-
-
-
-
-
-
-            shape = RoundedCornerShape(20.dp),
-
-
-
-
-
-
-
-            color = MaterialTheme.colorScheme.surface,
-
-
-
-
-
-
-
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-
-
-
-
-
-
-
+        Card(
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+            border = BorderStroke(1.dp, Color(0xFF334155)),
+            modifier = Modifier.fillMaxWidth()
         ) {
-
-
-
-
-
-
-
-            Column {
-
-
-
-
-
-
-
-                val isCadLayer = fileName.lowercase().let { it.endsWith(".dxf") || it.endsWith(".dwg") || it.endsWith(".dgn") } ||
-                                 layerName.lowercase().let { it.endsWith(".dxf") || it.endsWith(".dwg") || it.endsWith(".dgn") } ||
-                                 (feature.attributes.containsKey("Loại") && (feature.attributes["Loại"] == "TEXT" || feature.attributes["Loại"] == "SHAPE" || feature.attributes["Loại"] == "LINE")) ||
-                                 feature.attributes.containsKey("MsLink")
-
-                val rawAttrs = feature.attributes.entries.filter { entry ->
-                    val k = entry.key.trim()
-                    val v = entry.value.trim()
-                    if (k.isEmpty() || k.equals("StyleString", ignoreCase = true) || k.equals("typestring", ignoreCase = true)) {
-                        return@filter false
-                    }
-                    val kLower = k.lowercase()
-                    if (kLower == "kiểu trạng thái" || kLower == "mã trạng thái") {
-                        return@filter false
-                    }
-                    if (!isCadLayer) {
-                        if (k.equals("Loại", ignoreCase = true) && (entry.value == "TEXT" || entry.value == "SHAPE" || entry.value == "LINE" || entry.value == "LINE_STRING" || entry.value == "ARC" || entry.value == "ELLIPSE")) {
-                            return@filter false
-                        }
-                        // Bỏ dòng viết thêm theo mã ldlr dạng "rừng gỗ tự nhiên .....(bỏ)"
-                        val vLower = v.lowercase()
-                        if (vLower.contains("rừng gỗ tự nhiên") || vLower.startsWith("rừng gỗ")) {
-                            return@filter false
-                        }
-                    }
-                    true
-                }.map { entry ->
-                    val decodedKey = com.baoverung.app.gis.MapInfoEncodingConverter.decode(entry.key).trim()
-                    val rawVal = entry.value.trim()
-                    var decodedValue = if (rawVal.isEmpty() || rawVal.equals("null", ignoreCase = true) || rawVal.equals("<null>", ignoreCase = true)) {
-                        " — "
-                    } else {
-                        com.baoverung.app.gis.MapInfoEncodingConverter.decode(rawVal).trim()
-                    }
-                    // Nếu giá trị có kèm chữ viết thêm "rừng gỗ tự nhiên...", chỉ giữ lại mã gốc phía trước
-                    if (decodedValue.contains("rừng gỗ tự nhiên", ignoreCase = true)) {
-                        val parts = decodedValue.split(Regex("[-–—:]\\s*rừng gỗ tự nhiên", RegexOption.IGNORE_CASE))
-                        if (parts.isNotEmpty() && parts[0].isNotBlank()) {
-                            decodedValue = parts[0].trim()
-                        }
-                    }
-                    decodedKey to decodedValue
-                }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                if (rawAttrs.isEmpty()) {
-
-
-
-
-
-
-
-                    Text(
-
-
-
-
-
-
-
-                        "Không có dữ liệu thuộc tính.",
-
-
-
-
-
-
-
-                        modifier = Modifier.padding(24.dp).fillMaxWidth(),
-
-
-
-
-
-
-
-                        textAlign = TextAlign.Center,
-
-
-
-
-
-
-
-                        color = Color.Gray,
-
-
-
-
-
-
-
-                        style = MaterialTheme.typography.bodyMedium
-
-
-
-
-
-
-
-                    )
-
-
-
-
-
-
-
-                } else {
-
-
-
-
-
-
-
-                    rawAttrs.forEachIndexed { index, (decodedKey, decodedValue) ->
-
-
-
-
-
-
-
+            if (cleanAttributes.isEmpty()) {
+                Text(
+                    text = "Không có thuộc tính bổ sung",
+                    modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    color = Color.Gray,
+                    fontSize = 12.sp
+                )
+            } else {
+                Column {
+                    cleanAttributes.forEachIndexed { index, (key, value) ->
                         Row(
-
-
-
-
-
-
-
                             modifier = Modifier
-
-
-
-
-
-
-
                                 .fillMaxWidth()
-
-
-
-
-
-
-
-                                .background(if (index % 2 == 0) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-
-
-
-
-
-
-
-                                .padding(16.dp),
-
-
-
-
-
-
-
+                                .background(if (index % 2 == 0) Color.Transparent else Color(0x14FFFFFF))
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
-
-
-
-
-
-
-
                         ) {
-
-
-
-
-
-
-
                             Text(
-
-
-
-
-
-
-
-                                text = decodedKey,
-
-
-
-
-
-
-
-                                modifier = Modifier.weight(0.4f),
-
-
-
-
-
-
-
+                                text = key,
+                                modifier = Modifier.weight(0.42f),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFF94A3B8)
+                            )
+                            Text(
+                                text = value,
+                                modifier = Modifier.weight(0.58f),
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-
-
-
-
-
-
-
-                                style = MaterialTheme.typography.bodyMedium,
-
-
-
-
-
-
-
-                                color = MaterialTheme.colorScheme.secondary
-
-
-
-
-
-
-
-                            )
-
-
-
-
-
-
-
-                            Text(
-
-
-
-
-
-
-
-                                text = decodedValue,
-
-
-
-
-
-
-
-                                modifier = Modifier.weight(0.6f),
-
-
-
-
-
-
-
-                                style = MaterialTheme.typography.bodyLarge,
-
-
-
-
-
-
-
-                                fontWeight = FontWeight.Bold,
-
-
-
-
-
-
-
+                                color = Color(0xFFF1F5F9),
                                 textAlign = TextAlign.End
-
-
-
-
-
-
-
                             )
-
-
-
-
-
-
-
                         }
-
-
-
-
-
-
-
-                        if (index < rawAttrs.size - 1) {
-
-
-
-
-
-
-
-                            HorizontalDivider(
-
-
-
-
-
-
-
-                                thickness = 0.5.dp,
-
-
-
-
-
-
-
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-
-
-
-
-
-
-
-                            )
-
-
-
-
-
-
-
+                        if (index < cleanAttributes.size - 1) {
+                            HorizontalDivider(thickness = 0.5.dp, color = Color(0xFF334155).copy(alpha = 0.4f))
                         }
-
-
-
-
-
-
-
                     }
-
-
-
-
-
-
-
                 }
-
-
-
-
-
-
-
             }
-
-
-
-
-
-
-
         }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
         Spacer(modifier = Modifier.height(20.dp))
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        // Key Spatial Data Card (MOVED BELOW ATTRIBUTE TABLE)
-
-
-
-
-
-
-
-        Card(
-
-
-
-
-
-
-
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)),
-
-
-
-
-
-
-
-            shape = RoundedCornerShape(20.dp),
-
-
-
-
-
-
-
-            modifier = Modifier.fillMaxWidth()
-
-
-
-
-
-
-
-        ) {
-
-
-
-
-
-
-
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-
-
-
-
-
-
-
-                Row(
-
-
-
-
-
-
-
-                    verticalAlignment = Alignment.CenterVertically,
-
-
-
-
-
-
-
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-
-
-
-
-
-
-
-                ) {
-
-
-
-
-
-
-
-                    Surface(
-
-
-
-
-
-
-
-                        color = MaterialTheme.colorScheme.primary,
-
-
-
-
-
-
-
-                        shape = RoundedCornerShape(12.dp),
-
-
-
-
-
-
-
-                        modifier = Modifier.size(40.dp)
-
-
-
-
-
-
-
-                    ) {
-
-
-
-
-
-
-
-                        Icon(
-
-
-
-
-
-
-
-                            imageVector = when(feature.shapeType) {
-
-
-
-
-
-
-
-                                GisShapeType.POINT -> Icons.Default.LocationOn
-
-
-
-
-
-
-
-                                GisShapeType.LINE -> Icons.Default.Timeline
-
-
-
-
-
-
-
-                                else -> Icons.Default.Hexagon
-
-
-
-
-
-
-
-                            },
-
-
-
-
-
-
-
-                            contentDescription = null,
-
-
-
-
-
-
-
-                            tint = Color.White,
-
-
-
-
-
-
-
-                            modifier = Modifier.padding(10.dp)
-
-
-
-
-
-
-
-                        )
-
-
-
-
-
-
-
-                    }
-
-
-
-
-
-
-
-                    Column {
-
-
-
-
-
-
-
-                        Text(
-
-
-
-
-
-
-
-                            "Tọa độ tâm (WGS84)",
-
-
-
-
-
-
-
-                            style = MaterialTheme.typography.labelSmall,
-
-
-
-
-
-
-
-                            color = MaterialTheme.colorScheme.primary,
-
-
-
-
-
-
-
-                            fontWeight = FontWeight.Bold
-
-
-
-
-
-
-
-                        )
-
-
-
-
-
-
-
-                        Text(
-
-
-
-
-
-
-
-                            "${String.format("%.6f", feature.centroidLat)}, ${String.format("%.6f", feature.centroidLon)}",
-
-
-
-
-
-
-
-                            style = MaterialTheme.typography.titleMedium,
-
-
-
-
-
-
-
-                            fontWeight = FontWeight.Black
-
-
-
-
-
-
-
-                        )
-
-
-
-
-
-
-
-                    }
-
-
-
-
-
-
-
-                }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                if (areaSquareMeters > 0) {
-
-
-
-
-
-
-
-                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-
-
-
-
-
-
-
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-
-
-
-
-
-
-
-                        Text("Diện tích:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
-
-
-
-
-
-
-
-                        Text(com.baoverung.app.gis.GisAreaCalculator.formatArea(areaSquareMeters, areaUnit), fontSize = 12.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
-
-
-
-
-
-
-
-                    }
-
-
-
-
-
-
-
-                } else if (lineLengthMeters > 0) {
-
-
-
-
-
-
-
-                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-
-
-
-
-
-
-
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-
-
-
-
-
-
-
-                        Text("Chiều dài:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
-
-
-
-
-
-
-
-                        Text(com.baoverung.app.gis.GisAreaCalculator.formatDistance(lineLengthMeters, distanceUnit), fontSize = 12.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
-
-
-
-
-
-
-
-                    }
-
-
-
-
-
-
-
-                }
-
-
-
-
-
-
-
-            }
-
-
-
-
-
-
-
-        }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        // Actions
-
-
-
-
-
-
-
-        Row(
-
-
-
-
-
-
-
-            modifier = Modifier.fillMaxWidth(),
-
-
-
-
-
-
-
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-
-
-
-
-
-
-
-        ) {
-
-
-
-
-
-
-
+        // 5. NÚT HÀNH ĐỘNG
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
-
-
-
-
-
-
-
                 onClick = onNavigate,
-
-
-
-
-
-
-
-                modifier = Modifier.weight(1f).height(56.dp),
-
-
-
-
-
-
-
-                shape = RoundedCornerShape(16.dp)
-
-
-
-
-
-
-
+                modifier = Modifier.weight(1f).height(46.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
             ) {
-
-
-
-
-
-
-
-                Icon(Icons.Default.Directions, null)
-
-
-
-
-
-
-
-                Spacer(Modifier.width(8.dp))
-
-
-
-
-
-
-
-                Text("DẪN ĐƯỜNG", fontWeight = FontWeight.Black)
-
-
-
-
-
-
-
+                Icon(Icons.Default.Directions, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("DẪN ĐƯỜNG", fontWeight = FontWeight.Black, fontSize = 12.5.sp)
             }
-
-
-
-
-
-
-
             OutlinedButton(
-
-
-
-
-
-
-
                 onClick = onClose,
-
-
-
-
-
-
-
-                modifier = Modifier.weight(0.5f).height(56.dp),
-
-
-
-
-
-
-
-                shape = RoundedCornerShape(16.dp)
-
-
-
-
-
-
-
+                modifier = Modifier.weight(0.6f).height(46.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.LightGray)
             ) {
-
-
-
-
-
-
-
-                Text("ĐÓNG")
-
-
-
-
-
-
-
+                Text("ĐÓNG", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
             }
-
-
-
-
-
-
-
         }
-
-
-
-
-
-
-
     }
-
-
-
-
-
-
-
 }
-
-
-
-
-
-
-
