@@ -1738,8 +1738,9 @@ export const MapViewport: React.FC = () => {
         setLocatingGps(false);
         const lat = Number(pos.coords.latitude.toFixed(6));
         const lng = Number(pos.coords.longitude.toFixed(6));
-        setSearchPin({ lat, lng, label: 'Vị trí GPS của bạn' }, true);
-        showToast('success', `Đã định vị: ${lat}, ${lng}`);
+        const acc = pos.coords.accuracy ? ` (±${Math.round(pos.coords.accuracy)}m)` : '';
+        setSearchPin({ lat, lng, label: `Vị trí đứng của bạn${acc}` }, true);
+        showToast('success', `Đã định vị vị trí đứng: ${lat}, ${lng}${acc}`);
       },
       () => {
         setLocatingGps(false);

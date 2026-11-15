@@ -7,6 +7,7 @@ import {
   Database,
   Download,
   Globe2,
+  LocateFixed,
   Maximize2,
   Redo2,
   Table2,
@@ -186,6 +187,17 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({ onFilesSelected }) => {
             <Redo2 className="h-3.5 w-3.5" />
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent('bvr-locate-gps'))}
+          className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-600/90 px-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-sky-500"
+          title="Định vị vị trí đứng (GPS)"
+          aria-label="Định vị vị trí đứng"
+        >
+          <LocateFixed className="h-3.5 w-3.5 shrink-0" />
+          <span className="hidden sm:inline">Vị trí đứng</span>
+        </button>
 
         <button
           type="button"
