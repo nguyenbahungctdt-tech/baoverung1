@@ -3,6 +3,7 @@
   "rewrites": [
     { "source": "/quantri", "destination": "/quantri.html" },
     { "source": "/admin", "destination": "/quantri.html" },
+    { "source": "/quan-tri-doanh-nghiep", "destination": "/quan-tri-doanh-nghiep.html" },
     { "source": "/tinh-nang", "destination": "/tinh-nang.html" },
     { "source": "/ban-do-gis", "destination": "/ban-do-gis.html" },
     { "source": "/bao-cao-gmail", "destination": "/bao-cao-gmail.html" },
