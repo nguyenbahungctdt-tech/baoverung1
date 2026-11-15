@@ -13,7 +13,7 @@ export const GisLogo: React.FC<GisLogoProps> = ({
 }) => {
   const badge = (
     <img
-      src="./bvr-logo.webp"
+      src={`${import.meta.env.BASE_URL}bvr-logo.webp`}
       alt="Bảo Vệ Rừng (BVR) Logo"
       className={`${className} rounded-lg object-cover shadow-md border border-emerald-400/40 bg-emerald-950`}
     />
