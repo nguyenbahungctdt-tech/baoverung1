@@ -24629,421 +24629,160 @@ fun MapScreen(
                         }
                     }
 
+                    val lastSegDist = when {
+                        measurementPoints.size >= 2 -> {
+                            val pPrev = measurementPoints[measurementPoints.size - 2]
+                            val pLast = measurementPoints.last()
+                            GisAreaCalculator.calculateDistance(pPrev.latitude, pPrev.longitude, pLast.latitude, pLast.longitude)
+                        }
+                        measurementPoints.size == 1 -> {
+                            val pFirst = measurementPoints.first()
+                            GisAreaCalculator.calculateDistance(pFirst.latitude, pFirst.longitude, centerLat, centerLon)
+                        }
+                        else -> 0.0
+                    }
+                    val lastSegLabel = if (measurementPoints.size >= 2) "Đoạn mới" else "Tới tâm"
+                    val accentColor = if (isCurrentArea) Color(0xFF10B981) else Color(0xFF38BDF8)
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-
-
-
-
-
-
-
-                        Column(modifier = Modifier.weight(1f).padding(end = 4.dp)) {
-
-
-
-
-
-
-
+                        Column(
+                            modifier = Modifier.weight(1f).padding(end = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
                             Text(
-
-
-
-
-
-
-
-                                text = if (!isCurrentArea) "ĐO KHOẢNG CÁCH THỰC ĐỊA" else "ĐO DIỆN TÍCH RỪNG",
-
-
-
-
-
-
-
-                                fontWeight = FontWeight.Black,
-
-
-
-
-
-
-
-                                fontSize = 11.sp,
-
-
-
-
-
-
-
-                                color = Color(0xFF81D4FA),
-
-
-
-
-
-
-
-                                letterSpacing = 0.5.sp
-
-
-
-
-
-
-
+                                text = if (!isCurrentArea) "TỔNG KHOẢNG CÁCH" else "DIỆN TÍCH ĐO ĐẠC",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                color = accentColor,
+                                letterSpacing = 0.6.sp
                             )
 
-
-
-
-
-
-
                             if (!isCurrentArea) {
-
-
-
-
-
-
-
-                                Text(GisAreaCalculator.formatDistance(dist, uiSettings.distanceUnit), fontWeight = FontWeight.Black, fontSize = 22.sp, color = Color.White)
-
-
-
-
-
-
-
-                            } else {
-
-
-
-
-
-
-
-                                val areaFormatted = GisAreaCalculator.formatArea(areaM2, uiSettings.areaUnit)
-
-
-
-
-
-
-
-                                val perimM = GisAreaCalculator.calculatePolygonPerimeter(measurementPoints)
-
-
-
-
-
-
-
-                                Text(areaFormatted, fontWeight = FontWeight.Black, fontSize = 22.sp, color = Color(0xFF66BB6A))
-
-
-
-
-
-
-
                                 Text(
-
-
-
-
-
-
-
-                                    "Chu vi: ${GisAreaCalculator.formatDistance(perimM, uiSettings.distanceUnit)}",
-
-
-
-
-
-
-
-                                    fontSize = 11.sp,
-
-
-
-
-
-
-
-                                    color = Color.LightGray,
-
-
-
-
-
-
-
+                                    GisAreaCalculator.formatDistance(dist, uiSettings.distanceUnit),
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 21.sp,
+                                    color = Color.White,
                                     maxLines = 1
-
-
-
-
-
-
-
                                 )
-
-
-
-
-
-
-
+                            } else {
+                                val areaFormatted = GisAreaCalculator.formatArea(areaM2, uiSettings.areaUnit)
+                                Text(
+                                    areaFormatted,
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 21.sp,
+                                    color = Color(0xFF34D399),
+                                    maxLines = 1
+                                )
                             }
 
-
-
-
-
-
-
-                        }
-
-
-
-
-
-
-
-                        
-
-
-
-
-
-
-
-                        Row(
-
-
-
-
-
-
-
-                            verticalAlignment = Alignment.CenterVertically,
-
-
-
-
-
-
-
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-
-
-
-
-
-
-
-                        ) {
-
-
-
-
-
-
-
-                            IconButton(onClick = { onAddMeasurementPoint(GpsPoint(latitude = centerLat, longitude = centerLon)) }, modifier = Modifier.size(34.dp)) {
-
-
-
-
-
-
-
-                                Icon(Icons.Default.AddLocationAlt, "Thêm điểm tại tâm ngắm", tint = Color(0xFF66BB6A))
-
-
-
-
-
-
-
-                            }
-
-
-
-
-
-
-
-                            val canSaveMeasurement = if (isCurrentArea) measurementPoints.size >= 3 else measurementPoints.size >= 2
-
-
-
-
-
-
-
-                            if (canSaveMeasurement) {
-
-
-
-
-
-
-
-                                IconButton(onClick = { onSaveManualTrack("") }, modifier = Modifier.size(34.dp)) {
-
-
-
-
-
-
-
-                                    Icon(Icons.Default.Save, null, tint = Color(0xFF81D4FA))
-
-
-
-
-
-
-
-                                }
-
-
-
-
-
-
-
-                            }
-
-
-
-
-
-
-
-                            if (selectedMeasurementPointIndex != -1) {
-
-
-
-
-
-
-
-                                IconButton(onClick = { 
-
-
-
-
-
-
-
-                                    onDeleteMeasurementPoint(selectedMeasurementPointIndex)
-
-
-
-
-
-
-
-                                    selectedMeasurementPointIndex = -1
-
-
-
-
-
-
-
-                                }, modifier = Modifier.size(34.dp)) {
-
-
-
-
-
-
-
-                                    Icon(Icons.Default.RemoveCircle, null, tint = Color(0xFFEF5350))
-
-
-
-
-
-
-
-                                }
-
-
-
-
-
-
-
-                            }
-
-
-
-
-
-
-
-                            IconButton(onClick = onUndoMeasurementPoint, modifier = Modifier.size(34.dp)) {
-
-
-
-
-
-
-
-                                Icon(Icons.Default.Undo, null, tint = Color(0xFF81D4FA))
-
-
-
-
-
-
-
-                            }
-
-
-
-
-
-
-
-                            IconButton(onClick = onClearMeasurement, modifier = Modifier.size(34.dp)) {
-                                Icon(Icons.Default.Delete, "Xóa điểm đo", tint = Color(0xFFEF5350))
-                            }
-                            IconButton(
-                                onClick = {
-                                    onClearMeasurement()
-                                    onSetMeasurementMode(MeasurementMode.NONE)
-                                },
-                                modifier = Modifier.size(34.dp)
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.horizontalScroll(rememberScrollState())
                             ) {
-                                Icon(Icons.Default.Close, "Hủy đo vẽ", tint = Color.White)
+                                if (measurementPoints.isNotEmpty()) {
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = Color(0xFF1E293B),
+                                        border = BorderStroke(0.6.dp, Color(0xFF38BDF8).copy(alpha = 0.45f))
+                                    ) {
+                                        Text(
+                                            "$lastSegLabel: ${GisAreaCalculator.formatDistance(lastSegDist, uiSettings.distanceUnit)}",
+                                            fontSize = 10.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF7DD3FC),
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                                if (isCurrentArea && measurementPoints.size >= 2) {
+                                    val perimM = GisAreaCalculator.calculatePolygonPerimeter(measurementPoints)
+                                    Text(
+                                        "Chu vi: ${GisAreaCalculator.formatDistance(perimM, uiSettings.distanceUnit)}",
+                                        fontSize = 10.5.sp,
+                                        color = Color(0xFFCBD5E1),
+                                        maxLines = 1
+                                    )
+                                }
+                                Text(
+                                    "${measurementPoints.size} điểm",
+                                    fontSize = 10.5.sp,
+                                    color = Color(0xFF94A3B8),
+                                    maxLines = 1
+                                )
                             }
-
-
-
-
-
-
-
                         }
 
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFF1E293B),
+                            border = BorderStroke(0.8.dp, Color(0xFF334155))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 3.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                IconButton(
+                                    onClick = { onAddMeasurementPoint(GpsPoint(latitude = centerLat, longitude = centerLon)) },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(Icons.Default.AddLocationAlt, "Thêm điểm tại tâm ngắm", tint = Color(0xFF34D399), modifier = Modifier.size(18.dp))
+                                }
 
+                                val canSaveMeasurement = if (isCurrentArea) measurementPoints.size >= 3 else measurementPoints.size >= 2
+                                if (canSaveMeasurement) {
+                                    IconButton(
+                                        onClick = { onSaveManualTrack("") },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(Icons.Default.Save, "Lưu đối tượng", tint = Color(0xFF38BDF8), modifier = Modifier.size(18.dp))
+                                    }
+                                }
 
+                                if (selectedMeasurementPointIndex != -1) {
+                                    IconButton(
+                                        onClick = {
+                                            onDeleteMeasurementPoint(selectedMeasurementPointIndex)
+                                            selectedMeasurementPointIndex = -1
+                                        },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(Icons.Default.RemoveCircle, "Xóa điểm đang chọn", tint = Color(0xFFF87171), modifier = Modifier.size(18.dp))
+                                    }
+                                }
 
+                                IconButton(
+                                    onClick = onUndoMeasurementPoint,
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(Icons.Default.Undo, "Hoàn tác", tint = Color(0xFF93C5FD), modifier = Modifier.size(18.dp))
+                                }
 
+                                IconButton(
+                                    onClick = onClearMeasurement,
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(Icons.Default.Delete, "Xóa điểm đo", tint = Color(0xFFF87171), modifier = Modifier.size(18.dp))
+                                }
 
-
+                                IconButton(
+                                    onClick = {
+                                        onClearMeasurement()
+                                        onSetMeasurementMode(MeasurementMode.NONE)
+                                    },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(Icons.Default.Close, "Hủy đo vẽ", tint = Color.White, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
                     }
 
 
@@ -33324,733 +33063,214 @@ fun MapScreen(
 
 
         if (showContourOptionsDialog) {
-
-
-
-
-
-
-
             androidx.compose.ui.window.Dialog(onDismissRequest = { showContourOptionsDialog = false }) {
-
-
-
-
-
-
-
                 Card(
-
-
-
-
-
-
-
-                    shape = RoundedCornerShape(20.dp),
-
-
-
-
-
-
-
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-
-
-
-
-
-
-
-                    modifier = Modifier.fillMaxWidth().padding(8.dp)
-
-
-
-
-
-
-
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                    border = BorderStroke(1.dp, Color(0xFF1E293B)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(4.dp)
                 ) {
-
-
-
-
-
-
-
-                    Column(modifier = Modifier.padding(20.dp)) {
-
-
-
-
-
-
-
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // Header với Badge & Switch
                         Row(
-
-
-
-
-
-
-
                             modifier = Modifier.fillMaxWidth(),
-
-
-
-
-
-
-
                             horizontalArrangement = Arrangement.SpaceBetween,
-
-
-
-
-
-
-
                             verticalAlignment = Alignment.CenterVertically
-
-
-
-
-
-
-
                         ) {
-
-
-
-
-
-
-
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-
-
-
-
-
-
-
-                                Icon(Icons.Default.Terrain, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-
-
-
-
-
-
-
-                                Text(
-
-
-
-
-
-
-
-                                    "ĐƯỜNG ĐỒNG MỨC",
-
-
-
-
-
-
-
-                                    fontSize = 15.sp,
-
-
-
-
-
-
-
-                                    fontWeight = FontWeight.Black,
-
-
-
-
-
-
-
-                                    color = MaterialTheme.colorScheme.primary
-
-
-
-
-
-
-
-                                )
-
-
-
-
-
-
-
-                            }
-
-
-
-
-
-
-
-                            Switch(
-
-
-
-
-
-
-
-                                checked = showContourLines,
-
-
-
-
-
-
-
-                                onCheckedChange = { showContourLines = it }
-
-
-
-
-
-
-
-                            )
-
-
-
-
-
-
-
-                        }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-
-
-
-
-
-
-                        Text(
-
-
-
-
-
-
-
-                            "Chọn khoảng cao đều (bước chênh cao):",
-
-
-
-
-
-
-
-                            fontSize = 12.sp,
-
-
-
-
-
-
-
-                            fontWeight = FontWeight.Bold,
-
-
-
-
-
-
-
-                            color = MaterialTheme.colorScheme.onSurface
-
-
-
-
-
-
-
-                        )
-
-
-
-
-
-
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-
-
-
-
-
-
-                        Row(
-
-
-
-
-
-
-
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-
-
-
-
-
-
-
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-
-
-
-
-
-
-
-                        ) {
-
-
-
-
-
-
-
-                            listOf(5, 10, 20, 50, 100).forEach { interval ->
-
-
-
-
-
-
-
-                                FilterChip(
-
-
-
-
-
-
-
-                                    selected = contourInterval == interval,
-
-
-
-
-
-
-
-                                    onClick = {
-
-
-
-
-
-
-
-                                        contourInterval = interval
-
-
-
-
-
-
-
-                                        showContourLines = true
-
-
-
-
-
-
-
-                                    },
-
-
-
-
-
-
-
-                                    label = {
-
-
-
-
-
-
-
-                                        Text(
-
-
-
-
-
-
-
-                                            "${interval}m",
-
-
-
-
-
-
-
-                                            fontSize = 12.sp,
-
-
-
-
-
-
-
-                                            fontWeight = if (contourInterval == interval) FontWeight.Black else FontWeight.Normal
-
-
-
-
-
-
-
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (showContourLines) Color(0xFF065F46) else Color(0xFF1E293B),
+                                    modifier = Modifier.size(42.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            Icons.Default.Terrain,
+                                            contentDescription = null,
+                                            tint = if (showContourLines) Color(0xFF34D399) else Color(0xFF94A3B8),
+                                            modifier = Modifier.size(22.dp)
                                         )
-
-
-
-
-
-
-
                                     }
-
-
-
-
-
-
-
-                                )
-
-
-
-
-
-
-
+                                }
+                                Column {
+                                    Text(
+                                        "ĐƯỜNG ĐỒNG MỨC",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = Color.White,
+                                        letterSpacing = 0.4.sp
+                                    )
+                                    Text(
+                                        if (showContourLines) "Đang bật • Bước ${contourInterval}m" else "Hiển thị bình độ & cao độ",
+                                        fontSize = 11.sp,
+                                        color = if (showContourLines) Color(0xFF6EE7B7) else Color(0xFF94A3B8)
+                                    )
+                                }
                             }
-
-
-
-
-
-
-
-                        }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-
-
-
-
-
-
-                        Row(
-
-
-
-
-
-
-
-                            modifier = Modifier.fillMaxWidth(),
-
-
-
-
-
-
-
-                            horizontalArrangement = Arrangement.SpaceBetween,
-
-
-
-
-
-
-
-                            verticalAlignment = Alignment.CenterVertically
-
-
-
-
-
-
-
-                        ) {
-
-
-
-
-
-
-
-                            Text("Hiển thị nhãn cao độ (m)", fontSize = 13.sp, fontWeight = FontWeight.Medium)
-
-
-
-
-
-
-
                             Switch(
-
-
-
-
-
-
-
-                                checked = showContourLabels,
-
-
-
-
-
-
-
-                                onCheckedChange = { showContourLabels = it }
-
-
-
-
-
-
-
+                                checked = showContourLines,
+                                onCheckedChange = { showContourLines = it },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = Color(0xFF10B981),
+                                    uncheckedThumbColor = Color(0xFFCBD5E1),
+                                    uncheckedTrackColor = Color(0xFF334155)
+                                )
                             )
-
-
-
-
-
-
-
                         }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-
-
-
-
-
-
-                        Text("Độ đậm nét: ${(contourOpacity * 100).toInt()}%", fontSize = 12.sp, color = Color.Gray)
-
-
-
-
-
-
-
-                        Slider(
-
-
-
-
-
-
-
-                            value = contourOpacity,
-
-
-
-
-
-
-
-                            onValueChange = { contourOpacity = it },
-
-
-
-
-
-
-
-                            valueRange = 0.2f..1.0f
-
-
-
-
-
-
-
-                        )
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-
-
-
-
-
-
-                        Row(
-
-
-
-
-
-
-
-                            modifier = Modifier.fillMaxWidth(),
-
-
-
-
-
-
-
-                            horizontalArrangement = Arrangement.End
-
-
-
-
-
-
-
-                        ) {
-
-
-
-
-
-
-
-                            TextButton(onClick = { showContourOptionsDialog = false }) {
-
-
-
-
-
-
-
-                                Text("ĐÓNG", fontWeight = FontWeight.Bold)
-
-
-
-
-
-
-
+                        // Chọn khoảng cao đều dạng 5 ô cân đối
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                "KHOẢNG CAO ĐỀU (CHÊNH CAO)",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF94A3B8),
+                                letterSpacing = 0.6.sp
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(5, 10, 20, 50, 100).forEach { interval ->
+                                    val isSelected = contourInterval == interval
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isSelected) Color(0xFF10B981) else Color(0xFF1E293B),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (isSelected) Color(0xFF34D399) else Color(0xFF334155)
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable {
+                                                contourInterval = interval
+                                                showContourLines = true
+                                            }
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.padding(vertical = 10.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                "${interval}m",
+                                                fontSize = 12.5.sp,
+                                                fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
+                                                color = if (isSelected) Color.White else Color(0xFFCBD5E1)
+                                            )
+                                        }
+                                    }
+                                }
                             }
-
-
-
-
-
-
-
                         }
 
+                        // Tùy chỉnh hiển thị trong card phụ gọn gàng
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color(0xFF1E293B),
+                            border = BorderStroke(1.dp, Color(0xFF334155))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            "Nhãn cao độ (m)",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White
+                                        )
+                                        Text(
+                                            "Hiện trị số cao độ trên đường cái",
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF94A3B8)
+                                        )
+                                    }
+                                    Switch(
+                                        checked = showContourLabels,
+                                        onCheckedChange = { showContourLabels = it },
+                                        colors = SwitchDefaults.colors(
+                                            checkedThumbColor = Color.White,
+                                            checkedTrackColor = Color(0xFF38BDF8),
+                                            uncheckedThumbColor = Color(0xFFCBD5E1),
+                                            uncheckedTrackColor = Color(0xFF475569)
+                                        )
+                                    )
+                                }
 
+                                HorizontalDivider(color = Color(0xFF334155), thickness = 0.8.dp)
 
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            "Độ đậm nét đường bình độ",
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = Color(0xFF0F172A)
+                                        ) {
+                                            Text(
+                                                "${(contourOpacity * 100).toInt()}%",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF38BDF8),
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                            )
+                                        }
+                                    }
+                                    Slider(
+                                        value = contourOpacity,
+                                        onValueChange = { contourOpacity = it },
+                                        valueRange = 0.2f..1.0f,
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = Color(0xFF38BDF8),
+                                            activeTrackColor = Color(0xFF38BDF8),
+                                            inactiveTrackColor = Color(0xFF475569)
+                                        )
+                                    )
+                                }
+                            }
+                        }
 
-
-
-
+                        // Nút xác nhận đóng
+                        Button(
+                            onClick = { showContourOptionsDialog = false },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                            modifier = Modifier.fillMaxWidth().height(44.dp)
+                        ) {
+                            Text(
+                                "ÁP DỤNG & ĐÓNG",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Color.White,
+                                letterSpacing = 0.5.sp
+                            )
+                        }
                     }
-
-
-
-
-
-
-
                 }
-
-
-
-
-
-
-
             }
-
-
-
-
-
-
-
         }
 
 
