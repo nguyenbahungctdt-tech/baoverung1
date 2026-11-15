@@ -3,469 +3,333 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chính Sách Quyền Riêng Tư - Ứng Dụng Bảo Vệ Rừng</title>
+    <title>Chính Sách Quyền Riêng Tư — Ứng Dụng Bảo Vệ Rừng (BVR)</title>
     <meta name="description" content="Chính sách quyền riêng tư và Điều khoản bảo mật chính thức của Ứng dụng Bảo Vệ Rừng (Package: com.baoverung.app). Tuân thủ tiêu chuẩn bảo mật Google Play Console.">
     <meta name="keywords" content="Bảo vệ rừng, com.baoverung.app, chính sách quyền riêng tư, privacy policy, Nguyễn Bá Hưng, lâm nghiệp đại thành">
     <meta property="og:title" content="Chính Sách Quyền Riêng Tư - Ứng Dụng Bảo Vệ Rừng">
     <meta property="og:description" content="Chính sách quyền riêng tư và cam kết bảo vệ dữ liệu người dùng của Ứng dụng Bảo Vệ Rừng (com.baoverung.app).">
     <link rel="icon" type="image/webp" href="logo.webp">
-    
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome 6 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        primary: '#10b981',
-                        accent: '#06b6d4',
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.75);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        .glass-card {
-            background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(16, 185, 129, 0.15);
-        }
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
 </head>
-<body class="bg-[#030712] text-slate-100 selection:bg-emerald-500 selection:text-slate-950">
-    <!-- Glow Background -->
-    <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-gradient-to-b from-emerald-600/15 via-teal-700/10 to-transparent blur-3xl pointer-events-none -z-10"></div>
-    <div class="fixed bottom-0 right-0 w-[600px] h-[400px] bg-emerald-900/10 blur-3xl pointer-events-none -z-10"></div>
+<body>
 
-    <!-- Navigation Header -->
-    <header class="fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md" id="main-header">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-            
-            <!-- Logo & Brand -->
-            <a href="index.html" class="flex items-center gap-3 group shrink-0">
-                <div class="relative w-11 h-11 rounded-xl overflow-hidden p-0.5 bg-gradient-to-tr from-emerald-500 via-teal-400 to-emerald-300 shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform flex items-center justify-center">
-                    <img src="logo.webp" alt="Logo Ứng dụng Bảo Vệ Rừng" class="w-full h-full object-cover rounded-[10px]">
-                </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-base sm:text-lg font-black tracking-tight text-white uppercase group-hover:text-emerald-400 transition-colors">BẢO VỆ RỪNG</span>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Lâm nghiệp</span>
-                    </div>
-                    <p class="text-[11px] text-slate-400 font-medium hidden sm:block">Chuyên sâu Lâm nghiệp Thực địa Ngoại tuyến</p>
-                </div>
+<header class="sticky top-0 z-50 site-header">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <a href="index.html" class="flex items-center gap-3 shrink-0">
+            <img src="logo.webp" alt="Logo Bảo Vệ Rừng" class="w-9 h-9 rounded-lg object-cover border border-slate-200">
+            <div>
+                <p class="font-bold text-slate-900 text-sm leading-tight">Bảo Vệ Rừng</p>
+                <p class="text-[11px] font-medium text-slate-500">BVR • GIS Lâm Nghiệp</p>
+            </div>
+        </a>
+        <nav class="hidden lg:flex items-center gap-5">
+            <a href="index.html" class="nav-link">Trang chủ</a>
+            <a href="tinh-nang.html" class="nav-link">Tính năng</a>
+            <a href="ban-do-gis.html" class="nav-link">Bản đồ GIS</a>
+            <a href="quan-tri-doanh-nghiep.html" class="nav-link">Quản trị DN</a>
+            <a href="bao-cao-gmail.html" class="nav-link">Báo cáo</a>
+            <a href="thu-vien-anh.html" class="nav-link">Thư viện ảnh</a>
+            <a href="quy-trinh.html" class="nav-link">Quy trình</a>
+            <a href="tac-gia.html" class="nav-link">Tác giả</a>
+            <a href="chinh-sach-quyen-rieng-tu.html" class="nav-link active">Riêng tư</a>
+        </nav>
+        <div class="flex items-center gap-2.5 shrink-0">
+            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="btn-primary px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-2">
+                <span>Mở /geogis</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
             </a>
-
-            <!-- Nav Links (Desktop) -->
-            <nav class="hidden lg:flex items-center gap-4 xl:gap-5 font-semibold">
-                <a href="index.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-house text-xs text-emerald-400"></i> Trang chủ</a>
-                <a href="tinh-nang.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-compass text-xs text-emerald-400"></i> Tính năng</a>
-                <a href="bao-cao-gmail.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-envelope-open-text text-xs text-emerald-400"></i> Báo cáo Gmail</a>
-                <a href="thu-vien-anh.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-images text-xs text-emerald-400"></i> Thư viện 18 ảnh</a>
-                <a href="quy-trinh.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-route text-xs text-emerald-400"></i> Quy trình</a>
-                <a href="tac-gia.html" class="text-slate-300 hover:text-emerald-400 transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-user-gear text-xs text-emerald-400"></i> Tác giả</a>
-                <a href="chinh-sach-quyen-rieng-tu.html" class="text-emerald-400 font-bold transition-colors py-1 flex items-center gap-1.5 text-xs xl:text-sm whitespace-nowrap"><i class="fa-solid fa-shield-halved text-xs text-emerald-400"></i> Chính sách riêng tư</a>
-            </nav>
-
-            <!-- Action Buttons: Tải APK v1.3, Google Play & Web Admin -->
-            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-                <!-- Direct APK Download Button -->
-                <a href="/BaoVeRung-v1.3.apk" 
-                   title="Tải tệp cài đặt APK trực tiếp v1.3"
-                   class="relative group overflow-hidden px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/50 hover:border-amber-400 text-amber-300 font-bold text-xs shadow-md hover:shadow-amber-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5">
-                    <i class="fa-solid fa-download text-amber-400 text-sm"></i>
-                    <span class="hidden sm:inline">Tải APK v1.3</span>
-                </a>
-
-                <!-- Google Play Button -->
-                <a href="https://play.google.com/store/apps/details?id=com.baoverung.app" 
-                   target="_blank" 
-                   rel="noopener noreferrer"
-                   title="Mở Google Play Store"
-                   class="relative group overflow-hidden px-2.5 sm:px-3.5 py-2 rounded-xl bg-slate-900 border border-emerald-500/50 hover:border-emerald-400 text-white font-bold text-xs shadow-md hover:shadow-emerald-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5">
-                    <i class="fa-brands fa-google-play text-emerald-400 text-sm"></i>
-                    <span class="hidden sm:inline">Google Play</span>
-                </a>
-
-                <!-- Web Admin Button -->
-                <a href="/quantri" 
-                   title="Mở Cổng Web Quản Trị Hệ Thống Trung Tâm" 
-                   class="relative group overflow-hidden px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/30 hover:shadow-emerald-400/50 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5">
-                    <i class="fa-solid fa-server text-xs"></i>
-                    <span>Quản trị</span>
-                </a>
-
-                <!-- Mobile Menu Button -->
-                <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg bg-slate-900 text-slate-300 hover:text-white" aria-label="Menu">
-                    <i class="fa-solid fa-bars text-lg"></i>
-                </button>
-            </div>
+            <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700" aria-label="Menu">
+                <i class="fa-solid fa-bars"></i>
+            </button>
         </div>
-
-        <!-- Mobile Navigation Menu -->
-        <div id="mobile-nav" class="hidden lg:hidden border-t border-slate-800 bg-slate-950/95 backdrop-blur-xl px-4 py-5 space-y-2">
-            <a href="index.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-house w-5 text-emerald-400"></i> Trang chủ</a>
-            <a href="tinh-nang.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-compass w-5 text-emerald-400"></i> Tính năng</a>
-            <a href="bao-cao-gmail.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-envelope-open-text w-5 text-emerald-400"></i> Báo cáo Gmail</a>
-            <a href="thu-vien-anh.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-images w-5 text-emerald-400"></i> Thư viện 18 ảnh</a>
-            <a href="quy-trinh.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-route w-5 text-emerald-400"></i> Quy trình</a>
-            <a href="tac-gia.html" class="block py-2 text-sm font-semibold text-slate-300 hover:text-emerald-400"><i class="fa-solid fa-user-gear w-5 text-emerald-400"></i> Tác giả</a>
-            <a href="chinh-sach-quyen-rieng-tu.html" class="block py-2 text-sm font-semibold text-emerald-400 font-bold bg-emerald-500/10 rounded-lg px-2"><i class="fa-solid fa-shield-halved w-5 text-emerald-400"></i> Chính sách riêng tư</a>
-
-            <div class="pt-3 border-t border-slate-800 flex flex-col gap-2">
-                <!-- Direct APK Download Button -->
-                <a href="/BaoVeRung-v1.3.apk" 
-                   title="Tải tệp cài đặt APK trực tiếp v1.3"
-                   class="relative group overflow-hidden px-2.5 sm:px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/50 hover:border-amber-400 text-amber-300 font-bold text-xs shadow-md hover:shadow-amber-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-download text-amber-400 text-sm"></i>
-                    <span>Tải APK v1.3</span>
-                </a>
-                <a href="https://play.google.com/store/apps/details?id=com.baoverung.app" target="_blank" rel="noopener noreferrer" class="w-full text-center py-2.5 rounded-xl bg-slate-900 border border-emerald-500 text-emerald-400 font-bold flex items-center justify-center gap-2 text-sm">
-                    <i class="fa-brands fa-google-play"></i> Tải trên Google Play (com.baoverung.app)
-                </a>
-                <a href="/quantri" class="w-full text-center py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black flex items-center justify-center gap-2 text-sm">
-                    <i class="fa-solid fa-server"></i> Mở Web Quản Trị (/quantri)
-                </a>
-            </div>
-        </div>
-    </header>
-
-    <!-- Main Content Area -->
-    <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-24">
-        
-        <!-- Header Banner -->
-        <div class="p-8 sm:p-12 rounded-3xl glass-card border border-emerald-500/30 mb-12 relative overflow-hidden">
-            <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-4">
-                <i class="fa-solid fa-shield-halved"></i> Chính Sách Bảo Mật Chính Thức &bull; Google Play Console Compliant
-            </div>
-            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight mb-4 uppercase">
-                CHÍNH SÁCH QUYỀN RIÊNG TƯ
-            </h1>
-            <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl">
-                Văn bản cam kết minh bạch và bảo vệ tối đa dữ liệu của người dùng khi sử dụng <strong>Ứng dụng Bảo Vệ Rừng</strong> (gói ứng dụng <code>com.baoverung.app</code>). Văn bản tuân thủ toàn diện các quy chuẩn bảo mật của Google Play Console và pháp luật hiện hành.
-            </p>
-            <div class="mt-6 flex flex-wrap items-center gap-4 text-xs text-slate-400 border-t border-slate-800/80 pt-4">
-                <span><i class="fa-regular fa-calendar-check text-emerald-400"></i> Ngày cập nhật: <strong>14/08/2026</strong></span>
-                <span>&bull;</span>
-                <span><i class="fa-solid fa-code text-cyan-400"></i> Package Name: <strong>com.baoverung.app</strong></span>
-                <span>&bull;</span>
-                <span><i class="fa-solid fa-user-tie text-amber-400"></i> Tác giả: <strong>KS. Nguyễn Bá Hưng</strong></span>
-            </div>
-        </div>
-
-        <!-- Privacy Policy Content Sections -->
-        <div class="space-y-10 text-slate-300 text-sm sm:text-base leading-relaxed">
-            
-            <!-- Section 1 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">1</span>
-                    DỮ LIỆU THU THẬP VÀ QUYỀN TRUY CẬP HỆ THỐNG
-                </h2>
-                <p class="mb-4 text-slate-300">
-                    Để phục vụ trọn vẹn nghiệp vụ tuần tra bảo vệ rừng, kiểm tra hiện trường lâm nghiệp và quản trị số ngoại tuyến, ứng dụng yêu cầu người dùng cấp các quyền sau:
-                </p>
-
-                <div class="space-y-6">
-                    <!-- 1a. Tọa độ -->
-                    <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800">
-                        <h3 class="font-bold text-white text-base mb-2 flex items-center gap-2">
-                            <i class="fa-solid fa-location-crosshairs text-emerald-400"></i>
-                            a. Thông tin Tọa độ & Vị trí (Location Data - Foreground & Background)
-                        </h3>
-                        <ul class="list-disc list-inside space-y-1.5 text-slate-300 text-xs sm:text-sm pl-2">
-                            <li><strong>Quyền truy cập:</strong> Quyền vị trí chính xác (GPS độ chính xác cao) ở cả chế độ ứng dụng đang mở (Foreground) và chạy nền (Background Service).</li>
-                            <li><strong>Mục đích sử dụng:</strong>
-                                <ul class="list-circle list-inside pl-5 mt-1 space-y-1 text-slate-400">
-                                    <li>Định vị thời gian thực trên ảnh vệ tinh ngoại tuyến và các lớp bản đồ chuyên ngành (Shapefile, TAB, MIF, DGN, AutoCAD, MBTiles...).</li>
-                                    <li>Tự động ghi vệt tuần tra rừng (Tracklog / GPX) liên tục ngay cả khi tắt màn hình, khóa phím hoặc để máy trong túi đi rừng.</li>
-                                    <li>Đóng dấu tọa độ VN-2000 (kinh độ, vĩ độ, độ cao, độ chính xác) trực tiếp lên ảnh chụp hiện trường để phục vụ làm bằng chứng pháp lý.</li>
-                                    <li>Tính toán cự ly hành trình, vận tốc di chuyển, diện tích lô rừng tuần tra thực tế.</li>
-                                </ul>
-                            </li>
-                            <li><strong>Phạm vi chia sẻ:</strong> Dữ liệu vị trí chỉ lưu trữ nội bộ trên máy của cán bộ tuần tra và chỉ được đóng gói gửi về cơ quan chủ quản (qua email báo cáo định kỳ) theo lệnh của chính người dùng. Tuyệt đối không chia sẻ cho bên thứ ba hoặc nhà quảng cáo.</li>
-                        </ul>
-                    </div>
-
-                    <!-- 1b. Máy ảnh -->
-                    <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800">
-                        <h3 class="font-bold text-white text-base mb-2 flex items-center gap-2">
-                            <i class="fa-solid fa-camera text-cyan-400"></i>
-                            b. Máy ảnh / Camera (Camera Hardware & Storage)
-                        </h3>
-                        <ul class="list-disc list-inside space-y-1.5 text-slate-300 text-xs sm:text-sm pl-2">
-                            <li><strong>Quyền truy cập:</strong> Quyền chụp ảnh và quay phim thực địa.</li>
-                            <li><strong>Mục đích sử dụng:</strong>
-                                <ul class="list-circle list-inside pl-5 mt-1 space-y-1 text-slate-400">
-                                    <li>Chụp ảnh hiện trường các vụ phá rừng, khai thác gỗ trái phép, lấn chiếm đất lâm nghiệp, cháy rừng hoặc theo dõi diễn biến rừng.</li>
-                                    <li>Tự động đóng dấu thủy vân (watermark) chứa: Tọa độ WGS84, Tọa độ VN-2000 kinh tuyến trục địa phương, Thời gian chụp, Tên lô khoảnh tiểu khu, Tên cán bộ tuần tra.</li>
-                                </ul>
-                            </li>
-                            <li><strong>Cam kết:</strong> Ứng dụng không tự ý kích hoạt camera ngoài thao tác chụp ảnh của người dùng, không can thiệp vào các tệp ảnh cá nhân khác trong máy.</li>
-                        </ul>
-                    </div>
-
-                    <!-- 1c. Bộ nhớ -->
-                    <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800">
-                        <h3 class="font-bold text-white text-base mb-2 flex items-center gap-2">
-                            <i class="fa-solid fa-hard-drive text-amber-400"></i>
-                            c. Bộ nhớ thiết bị & Quản lý Tệp (Storage & All Files Access)
-                        </h3>
-                        <ul class="list-disc list-inside space-y-1.5 text-slate-300 text-xs sm:text-sm pl-2">
-                            <li><strong>Quyền truy cập:</strong> Đọc và ghi tệp vào bộ nhớ trong hoặc thẻ nhớ ngoài (Scoped Storage / MANAGE_EXTERNAL_STORAGE trên Android 11+).</li>
-                            <li><strong>Mục đích sử dụng:</strong>
-                                <ul class="list-circle list-inside pl-5 mt-1 space-y-1 text-slate-400">
-                                    <li>Nạp và hiển thị trực tiếp các tệp bản đồ GIS chuyên ngành lâm nghiệp có dung lượng lớn được chép từ máy tính vào điện thoại: Shapefile (.shp), MapInfo (.tab, .mif), MicroStation (.dgn v7/v8), AutoCAD (.dxf), GeoJSON, KML/KMZ, MBTiles bản đồ vệ tinh.</li>
-                                    <li>Lưu trữ cục bộ cơ sở dữ liệu khảo sát (SQLite / Realm), nhật ký vệt tuần tra và ảnh chụp đóng dấu hiện trường.</li>
-                                    <li>Kết xuất báo cáo tuần tra tự động ra tệp Word (.docx) và bảng biểu thống kê để in ấn tại hạt kiểm lâm / ban quản lý rừng.</li>
-                                </ul>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <!-- 1d. Thông báo & Dịch vụ nền -->
-                    <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800">
-                        <h3 class="font-bold text-white text-base mb-2 flex items-center gap-2">
-                            <i class="fa-solid fa-bell text-rose-400"></i>
-                            d. Dịch vụ Nền & Thông báo (Foreground Service & Notifications)
-                        </h3>
-                        <ul class="list-disc list-inside space-y-1.5 text-slate-300 text-xs sm:text-sm pl-2">
-                            <li>Duy trì thông báo đang hoạt động khi bật chế độ "Ghi nhận tuần tra rừng" để hệ điều hành Android không ngắt tiến trình GPS khi điện thoại tắt màn hình hoặc tiết kiệm pin.</li>
-                            <li>Nhắc nhở cán bộ kiểm tra tổng kết và gửi báo cáo tuần tra hằng ngày vào khung giờ 17:00 chiều sau khi kết thúc chuyến đi rừng.</li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 2 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">2</span>
-                    NGUYÊN TẮC HOẠT ĐỘNG NGOẠI TUYẾN (OFFLINE-FIRST)
-                </h2>
-                <div class="p-5 rounded-xl bg-emerald-950/20 border border-emerald-500/30 space-y-3">
-                    <p class="text-slate-200">
-                        <strong>Ứng dụng Bảo Vệ Rừng</strong> được kiến trúc theo nguyên tắc <strong>Offline-First (Ngoại tuyến tuyệt đối)</strong> nhằm đảm bảo an toàn, bảo mật thông tin và tính sẵn sàng cao nhất tại các khu vực rừng sâu hẻo lánh không có sóng di động:
-                    </p>
-                    <ul class="list-disc list-inside space-y-2 text-slate-300 text-xs sm:text-sm pl-2">
-                        <li>Toàn bộ thuật toán chuyển đổi tọa độ VN-2000, nạp và bóc tách dữ liệu GIS (Shapefile, TAB, MIF, DGN, AutoCAD), hiển thị địa hình 3D đều được tính toán trực tiếp trên CPU của điện thoại người dùng, không gửi dữ liệu qua bất kỳ máy chủ trung gian nào.</li>
-                        <li>Người dùng hoàn toàn nắm quyền sở hữu và kiểm soát 100% dữ liệu tọa độ, bản đồ, hình ảnh hiện trường được lưu trữ trên máy của mình.</li>
-                        <li>Ứng dụng không chứa mã theo dõi quảng cáo, không tích hợp SDK phân tích hành vi của bên thứ ba, không thu thập danh bạ, tin nhắn, tài khoản ngân hàng hoặc bất kỳ thông tin cá nhân nào khác của người dùng.</li>
-                    </ul>
-                </div>
-            </section>
-
-            <!-- Section 3 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">3</span>
-                    CƠ CHẾ BÁO CÁO DỮ LIỆU & BẢO MẬT ĐƯỜNG TRUYỀN
-                </h2>
-                <div class="space-y-4 text-xs sm:text-sm">
-                    <p>
-                        Khi cán bộ tuần tra ra khỏi rừng và có kết nối mạng (Wifi hoặc 4G/5G), ứng dụng cung cấp tính năng gửi báo cáo kết quả tuần tra về địa chỉ email quản trị của cơ quan chủ quản (qua giao thức SMTP an toàn hoặc gọi ứng dụng Gmail mặc định trên máy).
-                    </p>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                            <h4 class="font-bold text-white mb-1 text-emerald-400"><i class="fa-solid fa-lock text-xs"></i> Mã hóa an toàn TLS/HTTPS</h4>
-                            <p class="text-slate-400 text-xs">Mọi kết nối truyền tải báo cáo đều được mã hóa bằng giao thức HTTPS/TLS đạt tiêu chuẩn công nghiệp cao nhất, chống nghe lén và can thiệp trên đường truyền.</p>
-                        </div>
-                        <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
-                            <h4 class="font-bold text-white mb-1 text-emerald-400"><i class="fa-solid fa-user-shield text-xs"></i> Quyền xóa và trích xuất dữ liệu</h4>
-                            <p class="text-slate-400 text-xs">Người dùng có toàn quyền xem lại, xuất khẩu (export sang GPX/KML/Word/Excel) hoặc xóa vĩnh viễn bất kỳ bản ghi tọa độ, nhật ký, ảnh chụp nào khỏi thiết bị tại mục quản lý dữ liệu trong ứng dụng.</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 4 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">4</span>
-                    CƠ CHẾ QUẢN TRỊ NỘI BỘ VÀ BẢO MẬT DỮ LIỆU
-                </h2>
-                <div class="space-y-4 text-xs sm:text-sm">
-                    <p>
-                        Dữ liệu tuần tra và quản trị tài nguyên rừng là tài liệu nghiệp vụ nội bộ của các đơn vị lâm nghiệp:
-                    </p>
-                    <ul class="list-disc list-inside space-y-1.5 text-slate-300 pl-2">
-                        <li>Hệ thống quản trị cơ sở dữ liệu chuyên ngành chỉ hoạt động trong mạng nội bộ của đơn vị hoặc được phân quyền nghiêm ngặt cho cán bộ phụ trách.</li>
-                        <li>Trang web không mở quyền truy cập công khai cho người dùng bên ngoài, tuyệt đối không thương mại hóa hay chia sẻ dữ liệu tuần tra ra cộng đồng.</li>
-                    </ul>
-                </div>
-            </section>
-
-            <!-- Section 5 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">5</span>
-                    QUYỀN RIÊNG TƯ CỦA TRẺ EM & ĐỐI TƯỢNG SỬ DỤNG
-                </h2>
-                <p class="text-slate-300 text-xs sm:text-sm">
-                    Ứng dụng Bảo Vệ Rừng là phần mềm nghiệp vụ chuyên ngành lâm nghiệp, được phát triển nhằm phục vụ cán bộ kiểm lâm, lực lượng chuyên trách bảo vệ rừng, chủ rừng và cán bộ kỹ thuật nông lâm nghiệp. Ứng dụng không hướng tới đối tượng người dùng dưới 13 tuổi và không cố ý thu thập dữ liệu cá nhân của trẻ em.
-                </p>
-            </section>
-
-            <!-- Section 6 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">6</span>
-                    CAM KẾT THAY ĐỔI & CẬP NHẬT CHÍNH SÁCH
-                </h2>
-                <p class="text-slate-300 text-xs sm:text-sm mb-3">
-                    Chúng tôi có thể cập nhật Chính sách quyền riêng tư này theo định kỳ để phản ánh kịp thời các thay đổi về tính năng của ứng dụng hoặc tuân thủ các quy định bảo mật mới nhất của Google Play Console và pháp luật Việt Nam.
-                </p>
-                <p class="text-slate-300 text-xs sm:text-sm">
-                    Mọi sửa đổi sẽ được công bố công khai và minh bạch ngay trên trang này tại địa chỉ: <a href="https://baoverung.vercel.app/chinh-sach-quyen-rieng-tu" class="text-emerald-400 underline font-bold">https://baoverung.vercel.app/chinh-sach-quyen-rieng-tu</a> và trên kho ứng dụng Google Play Store.
-                </p>
-            </section>
-
-            <!-- Section 7 -->
-            <section class="p-6 sm:p-8 rounded-2xl glass-panel border border-emerald-500/30">
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-4 flex items-center gap-3 text-emerald-400">
-                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-black border border-emerald-500/30">7</span>
-                    THÔNG TIN LIÊN HỆ TÁC GIẢ & HỖ TRỢ KỸ THUẬT
-                </h2>
-                <p class="mb-4 text-slate-300 text-xs sm:text-sm">
-                    Nếu bạn có bất kỳ câu hỏi, góp ý hoặc yêu cầu hỗ trợ nào liên quan đến Chính sách quyền riêng tư hoặc việc sử dụng Ứng dụng Bảo Vệ Rừng, vui lòng liên hệ với tác giả phát triển:
-                </p>
-                
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-                    <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
-                        <div class="text-slate-400">Tác giả phát triển:</div>
-                        <div class="text-white font-bold text-base">KS. NGUYỄN BÁ HƯNG</div>
-                        <div class="text-emerald-400 font-medium">Chuyên ngành Lâm nghiệp & Công nghệ Thông tin</div>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
-                        <div class="text-slate-400">Đơn vị công tác:</div>
-                        <div class="text-white font-bold text-base">Công ty TNHH MTV Lâm Nghiệp Đại Thành</div>
-                        <div class="text-slate-300">Tỉnh Lâm Đồng, Việt Nam</div>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
-                        <div class="text-slate-400">Điện thoại / Zalo trực tiếp:</div>
-                        <div class="text-emerald-400 font-mono font-black text-lg">
-                            <a href="tel:0983407464" class="hover:underline">0983.407.464</a>
-                        </div>
-                        <div class="text-xs text-slate-400">Tư vấn, hỗ trợ kỹ thuật và giải đáp nghiệp vụ 24/7</div>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
-                        <div class="text-slate-400">Kênh kết nối trực tuyến:</div>
-                        <div class="flex items-center gap-2 pt-1">
-                            <a href="https://zalo.me/0983407464" target="_blank" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 transition-colors">
-                                <i class="fa-solid fa-comment-dots"></i> Zalo
-                            </a>
-                            <a href="https://www.facebook.com/vp.thecoin/" target="_blank" class="px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold text-xs flex items-center gap-1.5 transition-colors">
-                                <i class="fa-brands fa-facebook-f"></i> Facebook
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-        </div>
-    </main>
-
-    <!-- Floating Quick Contact Widget -->
-    <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3 select-none" id="floating-contacts">
-        <!-- Zalo Button -->
-        <a href="https://zalo.me/0983407464" target="_blank" rel="noopener noreferrer" 
-           title="Nhắn tin Zalo: 0983.407.464" 
-           class="group flex items-center gap-2.5 bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-2.5 rounded-full shadow-xl hover:shadow-blue-500/40 hover:scale-105 transition-all">
-            <span class="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-300 ease-in-out whitespace-nowrap text-xs font-bold text-white pl-0 group-hover:pl-1">Zalo: 0983.407.464</span>
-            <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0">
-                <span class="text-blue-600 font-black text-xs">Zalo</span>
-            </div>
-        </a>
-
-        <!-- Facebook Button -->
-        <a href="https://www.facebook.com/vp.thecoin/" target="_blank" rel="noopener noreferrer" 
-           title="Facebook: Nguyễn Bá Hưng (vp.thecoin)" 
-           class="group flex items-center gap-2.5 bg-[#1877F2] hover:bg-[#166fe5] text-white px-3.5 py-2.5 rounded-full shadow-xl hover:shadow-blue-600/40 hover:scale-105 transition-all">
-            <span class="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-300 ease-in-out whitespace-nowrap text-xs font-bold text-white pl-0 group-hover:pl-1">Facebook</span>
-            <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0">
-                <i class="fa-brands fa-facebook-f text-[#1877F2] text-sm"></i>
-            </div>
-        </a>
-
-        <!-- Phone Call Button -->
-        <a href="tel:0983407464" 
-           title="Gọi điện trực tiếp: 0983.407.464" 
-           class="group relative flex items-center gap-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 px-4 py-3 rounded-full shadow-2xl hover:shadow-emerald-500/50 hover:scale-105 transition-all font-black text-sm">
-            <span class="absolute -top-1 -right-1 flex h-4 w-4">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-4 w-4 bg-emerald-400"></span>
-            </span>
-            <i class="fa-solid fa-phone-volume text-slate-950 text-base animate-bounce"></i>
-            <span class="font-extrabold text-xs sm:text-sm">0983.407.464</span>
-        </a>
     </div>
+    <div id="mobile-menu" class="hidden lg:hidden px-4 pb-4 space-y-1 border-t border-slate-200 bg-white">
+        <a href="index.html" class="block py-2 text-sm text-slate-700">Trang chủ</a>
+        <a href="tinh-nang.html" class="block py-2 text-sm text-slate-700">Tính năng</a>
+        <a href="ban-do-gis.html" class="block py-2 text-sm text-slate-700">Bản đồ GIS</a>
+        <a href="quan-tri-doanh-nghiep.html" class="block py-2 text-sm text-slate-700">Quản trị DN</a>
+        <a href="bao-cao-gmail.html" class="block py-2 text-sm text-slate-700">Báo cáo</a>
+        <a href="thu-vien-anh.html" class="block py-2 text-sm text-slate-700">Thư viện ảnh</a>
+        <a href="quy-trinh.html" class="block py-2 text-sm text-slate-700">Quy trình</a>
+        <a href="tac-gia.html" class="block py-2 text-sm text-slate-700">Tác giả</a>
+        <a href="chinh-sach-quyen-rieng-tu.html" class="block py-2 text-sm font-semibold text-emerald-800">Chính sách riêng tư</a>
+    </div>
+</header>
 
-    <!-- Footer Section -->
-    <footer class="bg-slate-950 border-t border-slate-800 text-slate-400 py-12">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                <!-- Col 1 -->
-                <div class="space-y-3">
-                    <div class="flex items-center gap-3">
-                        <img src="logo.webp" alt="Logo" class="w-10 h-10 rounded-xl">
-                        <div>
-                            <span class="text-base font-black text-white uppercase">ỨNG DỤNG BẢO VỆ RỪNG</span>
-                            <p class="text-[11px] text-emerald-400 font-semibold">Chuyên sâu Lâm nghiệp Thực địa Ngoại tuyến</p>
-                        </div>
-                    </div>
-                    <p class="text-xs text-slate-400 leading-relaxed">
-                        Hệ thống số hóa chuyên nghiệp phục vụ công tác tuần tra bảo vệ rừng, kiểm tra hiện trường lâm nghiệp và quản lý tài nguyên rừng.
-                    </p>
+<section class="py-14 bg-white border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+        <p class="eyebrow">Chính Sách Bảo Mật Chính Thức &bull; Google Play Console Compliant</p>
+        <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight uppercase">
+            CHÍNH SÁCH QUYỀN RIÊNG TƯ
+        </h1>
+        <p class="text-slate-600 text-sm sm:text-base leading-relaxed max-w-3xl">
+            Văn bản cam kết minh bạch và bảo vệ tối đa dữ liệu của người dùng khi sử dụng <strong>Ứng dụng Bảo Vệ Rừng</strong> (gói ứng dụng <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-800 text-xs font-mono">com.baoverung.app</code>). Văn bản tuân thủ toàn diện các quy chuẩn bảo mật của Google Play Console và pháp luật hiện hành.
+        </p>
+        <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center gap-4 text-xs text-slate-600">
+            <span><i class="fa-regular fa-calendar-check text-emerald-700 mr-1"></i> Ngày cập nhật: <strong>14/08/2026</strong></span>
+            <span>&bull;</span>
+            <span><i class="fa-solid fa-code text-emerald-700 mr-1"></i> Package Name: <strong>com.baoverung.app</strong></span>
+            <span>&bull;</span>
+            <span><i class="fa-solid fa-user-tie text-emerald-700 mr-1"></i> Tác giả: <strong>KS. Nguyễn Bá Hưng</strong></span>
+        </div>
+    </div>
+</section>
+
+<main class="py-14 bg-white">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 text-slate-600 text-sm sm:text-base leading-relaxed">
+
+        <!-- Section 1 -->
+        <section class="clean-card p-6 sm:p-8 space-y-5">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-sm font-bold shrink-0">1</span>
+                <span>DỮ LIỆU THU THẬP VÀ QUYỀN TRUY CẬP HỆ THỐNG</span>
+            </h2>
+            <p class="text-slate-600">
+                Để phục vụ trọn vẹn nghiệp vụ tuần tra bảo vệ rừng, kiểm tra hiện trường lâm nghiệp và quản trị số ngoại tuyến, ứng dụng yêu cầu người dùng cấp các quyền sau:
+            </p>
+
+            <div class="space-y-4">
+                <!-- 1a. Tọa độ -->
+                <div class="p-5 rounded-lg bg-slate-50 border border-slate-200">
+                    <h3 class="font-bold text-slate-900 text-base mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-location-crosshairs text-emerald-700"></i>
+                        <span>a. Thông tin Tọa độ &amp; Vị trí (Location Data - Foreground &amp; Background)</span>
+                    </h3>
+                    <ul class="list-disc list-inside space-y-1.5 text-slate-600 text-xs sm:text-sm pl-1">
+                        <li><strong>Quyền truy cập:</strong> Quyền vị trí chính xác (GPS độ chính xác cao) ở cả chế độ ứng dụng đang mở (Foreground) và chạy nền (Background Service).</li>
+                        <li><strong>Mục đích sử dụng:</strong>
+                            <ul class="list-disc list-inside pl-5 mt-1 space-y-1 text-slate-600">
+                                <li>Định vị thời gian thực trên ảnh vệ tinh ngoại tuyến và các lớp bản đồ chuyên ngành (Shapefile, TAB, MIF, DGN, AutoCAD, MBTiles...).</li>
+                                <li>Tự động ghi vệt tuần tra rừng (Tracklog / GPX) liên tục ngay cả khi tắt màn hình, khóa phím hoặc để máy trong túi đi rừng.</li>
+                                <li>Đóng dấu tọa độ VN-2000 (kinh độ, vĩ độ, độ cao, độ chính xác) trực tiếp lên ảnh chụp hiện trường để phục vụ làm bằng chứng pháp lý.</li>
+                                <li>Tính toán cự ly hành trình, vận tốc di chuyển, diện tích lô rừng tuần tra thực tế.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Phạm vi chia sẻ:</strong> Dữ liệu vị trí chỉ lưu trữ nội bộ trên máy của cán bộ tuần tra và chỉ được đóng gói gửi về cơ quan chủ quản (qua email báo cáo định kỳ) theo lệnh của chính người dùng. Tuyệt đối không chia sẻ cho bên thứ ba hoặc nhà quảng cáo.</li>
+                    </ul>
                 </div>
 
-                <!-- Col 2: Liên kết chức năng (Đã mở khóa đầy đủ cho ai có liên kết) -->
-                <div class="space-y-3 md:text-right">
-                    <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider">HỆ THỐNG TRUY CẬP CHUYÊN SÂU</h4>
-                    <ul class="space-y-1.5 text-xs text-slate-400">
-                        <li><a href="/tinh-nang" class="hover:text-emerald-400 transition-colors"><i class="fa-solid fa-compass text-[10px] text-emerald-500 mr-1"></i> Tính năng chuyên sâu GIS & 3D</a></li>
-                        <li><a href="/thu-vien-anh" class="hover:text-emerald-400 transition-colors"><i class="fa-solid fa-images text-[10px] text-emerald-500 mr-1"></i> Thư viện 18 ảnh thực địa</a></li>
-                        <li><a href="/quy-trinh" class="hover:text-emerald-400 transition-colors"><i class="fa-solid fa-route text-[10px] text-emerald-500 mr-1"></i> Quy trình tuần tra 5 bước</a></li>
-                        <li><a href="/bao-cao-gmail" class="hover:text-emerald-400 transition-colors"><i class="fa-solid fa-envelope text-[10px] text-emerald-500 mr-1"></i> Báo cáo dữ liệu qua Gmail</a></li>
-                        <li><a href="/tac-gia" class="hover:text-emerald-400 transition-colors"><i class="fa-solid fa-user text-[10px] text-emerald-500 mr-1"></i> Tác giả & Đơn vị công tác</a></li>
-                        <li><a href="/quantri" class="hover:text-emerald-400 transition-colors"><i class="fa-solid fa-server text-[10px] text-emerald-500 mr-1"></i> Cổng Web Quản trị trung tâm</a></li>
-                        <li><a href="/BaoVeRung-v1.3.apk" class="text-amber-400 font-semibold hover:underline"><i class="fa-solid fa-download text-[10px] mr-1"></i> Tải ứng dụng APK v1.3</a></li>
+                <!-- 1b. Máy ảnh -->
+                <div class="p-5 rounded-lg bg-slate-50 border border-slate-200">
+                    <h3 class="font-bold text-slate-900 text-base mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-camera text-emerald-700"></i>
+                        <span>b. Máy ảnh / Camera (Camera Hardware &amp; Storage)</span>
+                    </h3>
+                    <ul class="list-disc list-inside space-y-1.5 text-slate-600 text-xs sm:text-sm pl-1">
+                        <li><strong>Quyền truy cập:</strong> Quyền chụp ảnh và quay phim thực địa.</li>
+                        <li><strong>Mục đích sử dụng:</strong>
+                            <ul class="list-disc list-inside pl-5 mt-1 space-y-1 text-slate-600">
+                                <li>Chụp ảnh hiện trường các vụ phá rừng, khai thác gỗ trái phép, lấn chiếm đất lâm nghiệp, cháy rừng hoặc theo dõi diễn biến rừng.</li>
+                                <li>Tự động đóng dấu thủy vân (watermark) chứa: Tọa độ WGS84, Tọa độ VN-2000 kinh tuyến trục địa phương, Thời gian chụp, Tên lô khoảnh tiểu khu, Tên cán bộ tuần tra.</li>
+                            </ul>
+                        </li>
+                        <li><strong>Cam kết:</strong> Ứng dụng không tự ý kích hoạt camera ngoài thao tác chụp ảnh của người dùng, không can thiệp vào các tệp ảnh cá nhân khác trong máy.</li>
+                    </ul>
+                </div>
+
+                <!-- 1c. Bộ nhớ -->
+                <div class="p-5 rounded-lg bg-slate-50 border border-slate-200">
+                    <h3 class="font-bold text-slate-900 text-base mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-hard-drive text-emerald-700"></i>
+                        <span>c. Bộ nhớ thiết bị &amp; Quản lý Tệp (Storage &amp; All Files Access)</span>
+                    </h3>
+                    <ul class="list-disc list-inside space-y-1.5 text-slate-600 text-xs sm:text-sm pl-1">
+                        <li><strong>Quyền truy cập:</strong> Đọc và ghi tệp vào bộ nhớ trong hoặc thẻ nhớ ngoài (Scoped Storage / MANAGE_EXTERNAL_STORAGE trên Android 11+).</li>
+                        <li><strong>Mục đích sử dụng:</strong>
+                            <ul class="list-disc list-inside pl-5 mt-1 space-y-1 text-slate-600">
+                                <li>Nạp và hiển thị trực tiếp các tệp bản đồ GIS chuyên ngành lâm nghiệp có dung lượng lớn được chép từ máy tính vào điện thoại: Shapefile (.shp), MapInfo (.tab, .mif), MicroStation (.dgn v7/v8), AutoCAD (.dxf), GeoJSON, KML/KMZ, MBTiles bản đồ vệ tinh.</li>
+                                <li>Lưu trữ cục bộ cơ sở dữ liệu khảo sát (SQLite / Realm), nhật ký vệt tuần tra và ảnh chụp đóng dấu hiện trường.</li>
+                                <li>Kết xuất báo cáo tuần tra tự động ra tệp Word (.docx) và bảng biểu thống kê để in ấn tại hạt kiểm lâm / ban quản lý rừng.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- 1d. Thông báo & Dịch vụ nền -->
+                <div class="p-5 rounded-lg bg-slate-50 border border-slate-200">
+                    <h3 class="font-bold text-slate-900 text-base mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-bell text-emerald-700"></i>
+                        <span>d. Dịch vụ Nền &amp; Thông báo (Foreground Service &amp; Notifications)</span>
+                    </h3>
+                    <ul class="list-disc list-inside space-y-1.5 text-slate-600 text-xs sm:text-sm pl-1">
+                        <li>Duy trì thông báo đang hoạt động khi bật chế độ "Ghi nhận tuần tra rừng" để hệ điều hành Android không ngắt tiến trình GPS khi điện thoại tắt màn hình hoặc tiết kiệm pin.</li>
+                        <li>Nhắc nhở cán bộ kiểm tra tổng kết và gửi báo cáo tuần tra hằng ngày vào khung giờ 17:00 chiều sau khi kết thúc chuyến đi rừng.</li>
                     </ul>
                 </div>
             </div>
+        </section>
 
-            <div class="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-                <p>&copy; 2026 Ứng dụng Bảo Vệ Rừng (com.baoverung.app). Tác giả: KS. Nguyễn Bá Hưng.</p>
-                <p>Website chính thức công bố Chính sách quyền riêng tư & Bản phát hành ứng dụng.</p>
+        <!-- Section 2 -->
+        <section class="clean-card p-6 sm:p-8 space-y-4">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-sm font-bold shrink-0">2</span>
+                <span>NGUYÊN TẮC HOẠT ĐỘNG NGOẠI TUYẾN (OFFLINE-FIRST)</span>
+            </h2>
+            <div class="p-5 rounded-lg bg-emerald-50/60 border border-emerald-200 space-y-3">
+                <p class="text-slate-700">
+                    <strong>Ứng dụng Bảo Vệ Rừng</strong> được kiến trúc theo nguyên tắc <strong>Offline-First (Ngoại tuyến tuyệt đối)</strong> nhằm đảm bảo an toàn, bảo mật thông tin và tính sẵn sàng cao nhất tại các khu vực rừng sâu hẻo lánh không có sóng di động:
+                </p>
+                <ul class="list-disc list-inside space-y-2 text-slate-600 text-xs sm:text-sm pl-1">
+                    <li>Toàn bộ thuật toán chuyển đổi tọa độ VN-2000, nạp và bóc tách dữ liệu GIS (Shapefile, TAB, MIF, DGN, AutoCAD), hiển thị địa hình 3D đều được tính toán trực tiếp trên CPU của điện thoại người dùng, không gửi dữ liệu qua bất kỳ máy chủ trung gian nào.</li>
+                    <li>Người dùng hoàn toàn nắm quyền sở hữu và kiểm soát 100% dữ liệu tọa độ, bản đồ, hình ảnh hiện trường được lưu trữ trên máy của mình.</li>
+                    <li>Ứng dụng không chứa mã theo dõi quảng cáo, không tích hợp SDK phân tích hành vi của bên thứ ba, không thu thập danh bạ, tin nhắn, tài khoản ngân hàng hoặc bất kỳ thông tin cá nhân nào khác của người dùng.</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Section 3 -->
+        <section class="clean-card p-6 sm:p-8 space-y-4">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-sm font-bold shrink-0">3</span>
+                <span>CƠ CHẾ BÁO CÁO DỮ LIỆU &amp; BẢO MẬT ĐƯỜNG TRUYỀN</span>
+            </h2>
+            <div class="space-y-4 text-xs sm:text-sm">
+                <p>
+                    Khi cán bộ tuần tra ra khỏi rừng và có kết nối mạng (Wifi hoặc 4G/5G), ứng dụng cung cấp tính năng gửi báo cáo kết quả tuần tra về địa chỉ email quản trị của cơ quan chủ quản (qua giao thức SMTP an toàn hoặc gọi ứng dụng Gmail mặc định trên máy).
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                    <div class="p-4 rounded-lg bg-slate-50 border border-slate-200">
+                        <h4 class="font-bold text-slate-900 mb-1"><i class="fa-solid fa-lock text-emerald-700 text-xs mr-1.5"></i>Mã hóa an toàn TLS/HTTPS</h4>
+                        <p class="text-slate-600 text-xs">Mọi kết nối truyền tải báo cáo đều được mã hóa bằng giao thức HTTPS/TLS đạt tiêu chuẩn công nghiệp cao nhất, chống nghe lén và can thiệp trên đường truyền.</p>
+                    </div>
+                    <div class="p-4 rounded-lg bg-slate-50 border border-slate-200">
+                        <h4 class="font-bold text-slate-900 mb-1"><i class="fa-solid fa-user-shield text-emerald-700 text-xs mr-1.5"></i>Quyền xóa và trích xuất dữ liệu</h4>
+                        <p class="text-slate-600 text-xs">Người dùng có toàn quyền xem lại, xuất khẩu (export sang GPX/KML/Word/Excel) hoặc xóa vĩnh viễn bất kỳ bản ghi tọa độ, nhật ký, ảnh chụp nào khỏi thiết bị tại mục quản lý dữ liệu trong ứng dụng.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4 -->
+        <section class="clean-card p-6 sm:p-8 space-y-4">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-sm font-bold shrink-0">4</span>
+                <span>CƠ CHẾ QUẢN TRỊ NỘI BỘ VÀ BẢO MẬT DỮ LIỆU</span>
+            </h2>
+            <div class="space-y-3 text-xs sm:text-sm">
+                <p>
+                    Dữ liệu tuần tra và quản trị tài nguyên rừng là tài liệu nghiệp vụ nội bộ của các đơn vị lâm nghiệp:
+                </p>
+                <ul class="list-disc list-inside space-y-1.5 text-slate-600 pl-1">
+                    <li>Hệ thống quản trị cơ sở dữ liệu chuyên ngành chỉ hoạt động trong mạng nội bộ của đơn vị hoặc được phân quyền nghiêm ngặt cho cán bộ phụ trách.</li>
+                    <li>Trang web không mở quyền truy cập công khai cho người dùng bên ngoài, tuyệt đối không thương mại hóa hay chia sẻ dữ liệu tuần tra ra cộng đồng.</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Section 5 -->
+        <section class="clean-card p-6 sm:p-8 space-y-4">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-sm font-bold shrink-0">5</span>
+                <span>QUYỀN RIÊNG TƯ CỦA TRẺ EM &amp; ĐỐI TƯỢNG SỬ DỤNG</span>
+            </h2>
+            <p class="text-slate-600 text-xs sm:text-sm">
+                Ứng dụng Bảo Vệ Rừng là phần mềm nghiệp vụ chuyên ngành lâm nghiệp, được phát triển nhằm phục vụ cán bộ kiểm lâm, lực lượng chuyên trách bảo vệ rừng, chủ rừng và cán bộ kỹ thuật nông lâm nghiệp. Ứng dụng không hướng tới đối tượng người dùng dưới 13 tuổi và không cố ý thu thập dữ liệu cá nhân của trẻ em.
+            </p>
+        </section>
+
+        <!-- Section 6 -->
+        <section class="clean-card p-6 sm:p-8 space-y-4">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-sm font-bold shrink-0">6</span>
+                <span>CAM KẾT THAY ĐỔI &amp; CẬP NHẬT CHÍNH SÁCH</span>
+            </h2>
+            <p class="text-slate-600 text-xs sm:text-sm">
+                Chúng tôi có thể cập nhật Chính sách quyền riêng tư này theo định kỳ để phản ánh kịp thời các thay đổi về tính năng của ứng dụng hoặc tuân thủ các quy định bảo mật mới nhất của Google Play Console và pháp luật Việt Nam.
+            </p>
+            <p class="text-slate-600 text-xs sm:text-sm">
+                Mọi sửa đổi sẽ được công bố công khai và minh bạch ngay trên trang này tại địa chỉ: <a href="https://baoverung.vercel.app/chinh-sach-quyen-rieng-tu" class="text-emerald-800 underline font-semibold">https://baoverung.vercel.app/chinh-sach-quyen-rieng-tu</a> và trên kho ứng dụng Google Play Store.
+            </p>
+        </section>
+
+        <!-- Section 7 -->
+        <section class="clean-card p-6 sm:p-8 space-y-4">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center text-sm font-bold shrink-0">7</span>
+                <span>THÔNG TIN LIÊN HỆ TÁC GIẢ &amp; HỖ TRỢ KỸ THUẬT</span>
+            </h2>
+            <p class="text-slate-600 text-xs sm:text-sm">
+                Nếu bạn có bất kỳ câu hỏi, góp ý hoặc yêu cầu hỗ trợ nào liên quan đến Chính sách quyền riêng tư hoặc việc sử dụng Ứng dụng Bảo Vệ Rừng, vui lòng liên hệ với tác giả phát triển:
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm pt-1">
+                <div class="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div class="text-slate-500">Tác giả phát triển:</div>
+                    <div class="text-slate-900 font-bold text-base">KS. NGUYỄN BÁ HƯNG</div>
+                    <div class="text-emerald-800 font-medium">Chuyên ngành Lâm nghiệp &amp; Công nghệ Thông tin</div>
+                </div>
+                <div class="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div class="text-slate-500">Đơn vị công tác:</div>
+                    <div class="text-slate-900 font-bold text-base">Công ty TNHH MTV Lâm Nghiệp Đại Thành</div>
+                    <div class="text-slate-600">Tỉnh Lâm Đồng, Việt Nam</div>
+                </div>
+                <div class="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div class="text-slate-500">Điện thoại / Zalo trực tiếp:</div>
+                    <div class="text-emerald-800 font-bold text-lg">
+                        <a href="tel:0983407464" class="hover:underline">0983.407.464</a>
+                    </div>
+                    <div class="text-xs text-slate-500">Tư vấn, hỗ trợ kỹ thuật và giải đáp nghiệp vụ 24/7</div>
+                </div>
+                <div class="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="text-slate-500">Kênh kết nối trực tuyến:</div>
+                    <div class="flex items-center gap-2 pt-1">
+                        <a href="https://zalo.me/0983407464" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#0068FF] hover:bg-[#0056d6] text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors">
+                            <i class="fa-solid fa-comment-dots"></i> Zalo
+                        </a>
+                        <a href="https://www.facebook.com/vp.thecoin/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#1465d0] text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors">
+                            <i class="fa-brands fa-facebook-f"></i> Facebook
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<footer class="bg-white border-t border-slate-200 py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="flex items-center gap-3">
+            <img src="logo.webp" alt="Logo BVR" class="w-9 h-9 rounded-lg border border-slate-200">
+            <div>
+                <p class="text-sm font-bold text-slate-900">Ứng dụng Bảo Vệ Rừng (com.baoverung.app)</p>
+                <p class="text-xs text-slate-500">Tác giả: KS. Nguyễn Bá Hưng &bull; Chính sách quyền riêng tư chính thức</p>
             </div>
         </div>
-    </footer>
-    <!-- Mobile Nav Script -->
-    <script>
-        const menuBtn = document.getElementById('mobile-menu-btn');
-        const mobileNav = document.getElementById('mobile-nav');
-        if (menuBtn && mobileNav) {
-            menuBtn.addEventListener('click', () => {
-                mobileNav.classList.toggle('hidden');
-            });
-        }
-    </script>
+        <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-slate-600">
+            <a href="index.html" class="hover:text-emerald-800">Trang chủ</a>
+            <a href="tinh-nang.html" class="hover:text-emerald-800">Tính năng</a>
+            <a href="ban-do-gis.html" class="hover:text-emerald-800">Bản đồ GIS</a>
+            <a href="quan-tri-doanh-nghiep.html" class="hover:text-emerald-800">Quản trị DN</a>
+            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="hover:text-emerald-800">Cổng /geogis</a>
+            <a href="tac-gia.html" class="hover:text-emerald-800">Tác giả</a>
+        </div>
+    </div>
+</footer>
+
+<!-- Floating Contact Buttons (Zalo, Facebook, SĐT) -->
+<div class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5 select-none" id="floating-contacts">
+    <a href="https://zalo.me/0983407464" target="_blank" rel="noopener noreferrer" title="Nhắn tin Zalo: 0983.407.464"
+       class="group flex items-center gap-2 bg-[#0068FF] hover:bg-[#0056d6] text-white px-3 py-2 rounded-full shadow-lg hover:shadow-xl transition-all">
+        <span class="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-300 whitespace-nowrap text-xs font-semibold pl-0 group-hover:pl-1">Zalo: 0983.407.464</span>
+        <span class="w-7 h-7 rounded-full bg-white text-[#0068FF] font-extrabold text-[11px] flex items-center justify-center shrink-0">Zalo</span>
+    </a>
+    <a href="https://www.facebook.com/vp.thecoin/" target="_blank" rel="noopener noreferrer" title="Facebook: Nguyễn Bá Hưng (vp.thecoin)"
+       class="group flex items-center gap-2 bg-[#1877F2] hover:bg-[#1465d0] text-white px-3 py-2 rounded-full shadow-lg hover:shadow-xl transition-all">
+        <span class="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-300 whitespace-nowrap text-xs font-semibold pl-0 group-hover:pl-1">Facebook</span>
+        <span class="w-7 h-7 rounded-full bg-white text-[#1877F2] flex items-center justify-center shrink-0"><i class="fa-brands fa-facebook-f text-xs"></i></span>
+    </a>
+    <a href="tel:0983407464" title="Gọi trực tiếp: 0983.407.464"
+       class="flex items-center gap-2 bg-[#166534] hover:bg-[#123726] text-white px-4 py-2.5 rounded-full shadow-lg hover:shadow-xl transition-all text-xs sm:text-sm font-bold">
+        <i class="fa-solid fa-phone text-xs"></i>
+        <span>0983.407.464</span>
+    </a>
+</div>
+
 </body>
 </html>
