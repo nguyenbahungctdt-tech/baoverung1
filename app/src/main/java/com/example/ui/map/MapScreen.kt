@@ -34322,9 +34322,6 @@ fun MapScreen(
 
 
                                 webViewClient = object : android.webkit.WebViewClient() {
-                                    override fun onReceivedSslError(view: android.webkit.WebView?, handler: android.webkit.SslErrorHandler?, error: android.net.http.SslError?) {
-                                        handler?.proceed()
-                                    }
                                     override fun onReceivedError(view: android.webkit.WebView?, errorCode: Int, description: String?, failingUrl: String?) {
                                         android.util.Log.e("3DViewer", "WebView error: $description ($failingUrl)")
                                     }
