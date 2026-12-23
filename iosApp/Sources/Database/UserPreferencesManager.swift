@@ -113,7 +113,7 @@ final class UserPreferencesManager {
     }
 
     var mapBaseStyle: String {
-        get { defaults.string(forKey: Keys.mapBaseStyle) ?? "SATELLITE" }
+        get { defaults.string(forKey: Keys.mapBaseStyle) ?? "HYBRID" }
         set { defaults.set(newValue, forKey: Keys.mapBaseStyle) }
     }
 

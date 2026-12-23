@@ -104,7 +104,9 @@ struct RootTabView: View {
                     onOpenNaturalImpact: { showNaturalImpact = true },
                     onOpenConverter: { showConverter = true },
                     onOpenCompass: { showCompass = true },
-                    onOpenMapExtract: { showMapExtract = true }
+                    onOpenMapExtract: { showMapExtract = true },
+                    onOpenGisTab: { activeTab = .gisLayers },
+                    onOpenSettings: { showSettings = true }
                 )
                 .opacity(activeTab == .map ? 1 : 0)
                 .zIndex(activeTab == .map ? 1 : 0)

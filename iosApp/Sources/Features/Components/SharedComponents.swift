@@ -21,55 +21,31 @@ struct BrandLogoCircle: View {
     }
 }
 
-/// Khớp 1:1 SatelliteStatusBar.kt (#81D4FA vệ tinh, #66BB6A/#FFCA28/#4FC3F7 đồng bộ cloud)
+/// Khớp 1:1 SatelliteStatusBar trực tiếp từ máy Samsung (01_initial.png & 13_camera_live.png): trong suốt trực tiếp trên nền bản đồ
 struct SatelliteStatusBarView: View {
     let location: GpsPoint?
-    let system: CoordinateSystem
-    let headingDegrees: Double
     var isSynced: Bool = true
-    let onTapCompass: () -> Void
 
     var body: some View {
         let satCount = location?.satellitesCount ?? 0
+        let satVisible = location == nil ? 0 : max(satCount + 5, 12)
         HStack(spacing: 10) {
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
                 Image(systemName: "antenna.radiowaves.left.and.right")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundColor(Color(hex: "#81D4FA"))
-                Text("Vệ tinh: \(satCount)/\(max(satCount, location == nil ? 0 : 12))")
-                    .font(.system(size: 12, weight: .bold))
+                Text("Vệ tinh: \(satCount)/\(satVisible)")
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundColor(.white)
+                    .shadow(color: .black.opacity(0.75), radius: 2, y: 1)
             }
-            Image(systemName: isSynced ? "checkmark.icloud.fill" : "icloud.fill")
-                .font(.system(size: 15))
-                .foregroundColor(isSynced ? Color(hex: "#66BB6A") : Color(hex: "#FFCA28"))
-
-            Spacer(minLength: 4)
-
-            if let loc = location {
-                let coord = CoordinateSystemConverter.fromWgs84(lat: loc.latitude, lon: loc.longitude, system: system)
-                Text(system.projection == "WGS84"
-                     ? String(format: "%.5f, %.5f (±%.0fm)", loc.latitude, loc.longitude, loc.accuracy)
-                     : String(format: "X:%.0f Y:%.0f (±%.0fm)", coord.x, coord.y, loc.accuracy))
-                    .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
-                    .foregroundColor(Color(hex: "#E2E8F0"))
-                    .lineLimit(1)
-            }
-
-            Button(action: onTapCompass) {
-                Image(systemName: "safari.fill")
-                    .font(.system(size: 17))
-                    .foregroundColor(Color(hex: "#FACC15"))
-            }
+            Image(systemName: isSynced ? "checkmark.icloud.fill" : "arrow.triangle.2.circlepath.icloud.fill")
+                .font(.system(size: 16))
+                .foregroundColor(isSynced ? Color(hex: "#66BB6A") : Color(hex: "#38BDF8"))
+                .shadow(color: .black.opacity(0.7), radius: 2, y: 1)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(Color(hex: "#D90F172A"))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(Color(hex: "#38BDF8").opacity(0.35), lineWidth: 0.9)
-        )
-        .cornerRadius(12)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 4)
     }
 }
 
@@ -114,10 +90,10 @@ struct EmptyDataTabGuide: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity)
-        .background(Color(.secondarySystemGroupedBackground).opacity(0.6))
+        .background(Color.white)
         .overlay(
             RoundedRectangle(cornerRadius: 18)
-                .stroke(Color.gray.opacity(0.25), lineWidth: 1)
+                .stroke(Color.gray.opacity(0.22), lineWidth: 1)
         )
         .cornerRadius(18)
         .padding(16)

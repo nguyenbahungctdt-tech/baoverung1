@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Khớp 1:1 LoginScreen.kt (gradient banner 210pt, logo tròn 64pt/52pt app_icon_forestry, card 18pt, key status strip)
+/// Dựng lại 1:1 theo ảnh chụp thực tế từ Samsung SM_S711B (16_basemap.png — màn hình HỒ SƠ)
 struct LoginView: View {
     @EnvironmentObject private var viewModel: MainViewModel
     let onOpenSettings: () -> Void
@@ -12,7 +12,9 @@ struct LoginView: View {
     @State private var phone = ""
     @State private var unit = ""
     @State private var department = ""
+    @State private var reportRecipient = "nguyenbahung.ctdt@gmail.com"
     @State private var isEditingProfile = false
+    @State private var autoDriveSync = true
 
     private let units = [
         "Công ty TNHH MTV ĐTPT ĐẠI THÀNH",
@@ -23,64 +25,58 @@ struct LoginView: View {
     var body: some View {
         ScrollView {
             ZStack(alignment: .top) {
-                // Gradient Header Banner (210pt) matching LoginScreen.kt
                 LinearGradient(
                     colors: [
-                        AppColors.forestGreenMain,
-                        AppColors.forestGreenMain.opacity(0.82),
+                        Color(hex: "#3E7B43"),
+                        Color(hex: "#4C8E51").opacity(0.85),
                         Color.clear
                     ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: 210)
+                .frame(height: 220)
                 .ignoresSafeArea(edges: .top)
 
                 VStack(spacing: 14) {
-                    // Compact Brand Header Row
+                    // Header Brand Row
                     HStack(spacing: 14) {
                         BrandLogoCircle(outerSize: 64, innerSize: 52)
-
                         VStack(alignment: .leading, spacing: 2) {
                             Text("BẢO VỆ RỪNG")
                                 .font(.system(size: 20, weight: .black))
-                                .tracking(1.2)
+                                .tracking(1.1)
                                 .foregroundColor(.white)
                             Text("Hồ sơ Cán bộ & Cấu hình Đồng bộ")
                                 .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(.white.opacity(0.9))
+                                .foregroundColor(.white.opacity(0.92))
                         }
-
                         Spacer()
-
                         HStack(spacing: 4) {
                             Image(systemName: viewModel.userSession.isActivated() ? "checkmark.shield.fill" : "wifi.slash")
                                 .font(.system(size: 11))
                             Text(viewModel.userSession.isActivated() ? "Đã kích hoạt" : "Chưa đăng ký")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.system(size: 10.5, weight: .bold))
                         }
                         .foregroundColor(.white)
                         .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
+                        .padding(.vertical, 6)
                         .background(viewModel.userSession.isActivated()
-                                    ? AppColors.forestGreenDark.opacity(0.88)
+                                    ? Color(hex: "#1B5E20").opacity(0.9)
                                     : Color.black.opacity(0.28))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.4), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.45), lineWidth: 1))
                         .cornerRadius(20)
                     }
-                    .padding(.top, 16)
+                    .padding(.top, 14)
 
-                    // Officer Profile Card (18pt rounded)
+                    // CARD 1: Officer Info + Key Box + Icon-labeled rows + 3 Action Buttons
                     let isActivated = viewModel.userSession.isActivated()
                     VStack(spacing: 12) {
                         HStack(spacing: 12) {
                             ZStack {
-                                Circle()
-                                    .fill(isActivated ? AppColors.forestGreenLight : Color(hex: "#22F59E0B"))
-                                    .frame(width: 46, height: 46)
-                                Image(systemName: isActivated ? "person.text.rectangle.fill" : "person.crop.circle")
-                                    .font(.system(size: 22))
-                                    .foregroundColor(isActivated ? AppColors.forestGreenMain : Color(hex: "#F59E0B"))
+                                Circle().fill(Color(hex: "#E8F5E9")).frame(width: 46, height: 46)
+                                Image(systemName: "person.text.rectangle.fill")
+                                    .font(.system(size: 20))
+                                    .foregroundColor(Color(hex: "#2E7D32"))
                             }
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(viewModel.userSession.effectiveName())
@@ -92,70 +88,57 @@ struct LoginView: View {
                                     .lineLimit(1)
                             }
                             Spacer()
-                            Button {
-                                isEditingProfile.toggle()
-                            } label: {
+                            Button { isEditingProfile.toggle() } label: {
                                 Image(systemName: isEditingProfile ? "xmark" : "pencil")
-                                    .foregroundColor(AppColors.forestGreenMain)
-                                    .padding(8)
+                                    .foregroundColor(Color(hex: "#2E7D32"))
+                                    .padding(6)
                             }
                         }
 
-                        // Device & Key Status Strip (#10B981 / #F59E0B)
-                        VStack(alignment: .leading, spacing: 4) {
+                        // Key Strip matching live Samsung 16_basemap.png
+                        VStack(alignment: .leading, spacing: 5) {
                             HStack {
-                                Label(isActivated ? "Bản quyền hợp lệ" : "Chế độ Ngoại tuyến",
-                                      systemImage: isActivated ? "key.fill" : "exclamationmark.triangle.fill")
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundColor(isActivated ? Color(hex: "#059669") : Color(hex: "#D97706"))
+                                Text(isActivated ? "KEY: \(viewModel.userSession.registrationKey)" : "CHƯA KÍCH HOẠT KEY")
+                                    .font(.system(size: 12.5, weight: .heavy))
+                                    .foregroundColor(isActivated ? Color(hex: "#2E7D32") : Color(hex: "#D97706"))
                                 Spacer()
                                 if !viewModel.userSession.expiryDate.isEmpty {
                                     Text("HSD: \(viewModel.userSession.expiryDate)")
-                                        .font(.caption2.bold())
-                                        .foregroundColor(.secondary)
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(.primary)
                                 }
                             }
-                            Text("Mã thiết bị: \(viewModel.repository.prefs.getDeviceId())")
-                                .font(.system(size: 10.5, design: .monospaced))
+                            Text("ID thiết bị: \(viewModel.repository.prefs.getDeviceId())")
+                                .font(.system(size: 11, design: .monospaced))
                                 .foregroundColor(.secondary)
                                 .lineLimit(1)
                         }
-                        .padding(10)
-                        .background(isActivated ? Color(hex: "#1810B981") : Color(hex: "#18F59E0B"))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke((isActivated ? Color(hex: "#10B981") : Color(hex: "#F59E0B")).opacity(0.4), lineWidth: 1)
-                        )
-                        .cornerRadius(10)
+                        .padding(12)
+                        .background(isActivated ? Color(hex: "#EAF7F0") : Color(hex: "#FEF3C7"))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(isActivated ? Color(hex: "#66BB6A") : Color(hex: "#F59E0B"), lineWidth: 1))
+                        .cornerRadius(12)
 
-                        Button {
-                            viewModel.keyPromptHint = "Nhập mã Key do quản trị viên cấp để bật đồng bộ Firebase."
-                            viewModel.showKeyPromptSheet = true
-                        } label: {
-                            Label(isActivated ? "ĐỔI MÃ KEY KÍCH HOẠT" : "NHẬP MÃ KEY KÍCH HOẠT", systemImage: "key.horizontal.fill")
-                                .font(.system(size: 13, weight: .bold))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 11)
-                                .background(AppColors.forestGreenMain)
-                                .foregroundColor(.white)
-                                .cornerRadius(12)
+                        // Icon-labeled profile rows matching 16_basemap.png
+                        VStack(spacing: 9) {
+                            infoRow(icon: "person.fill", label: "Tên:", value: viewModel.userSession.effectiveName())
+                            infoRow(icon: "envelope.fill", label: "Gmail:", value: viewModel.userSession.email.isEmpty ? "Chưa nhập" : viewModel.userSession.email)
+                            infoRow(icon: "phone.fill", label: "Số điện thoại:", value: viewModel.userSession.phoneNumber.isEmpty ? "Chưa nhập" : viewModel.userSession.phoneNumber)
+                            infoRow(icon: "building.2.fill", label: "Đơn vị:", value: viewModel.userSession.effectiveUnit())
+                            infoRow(icon: "tree.fill", label: "Bộ phận:", value: viewModel.userSession.effectiveDepartment())
                         }
+                        .padding(.vertical, 2)
 
                         if isEditingProfile {
-                            VStack(spacing: 10) {
+                            VStack(spacing: 8) {
                                 Divider()
                                 TextField("Họ và tên", text: $name).textFieldStyle(.roundedBorder)
-                                TextField("Email", text: $email).textFieldStyle(.roundedBorder)
-                                    .keyboardType(.emailAddress).autocapitalization(.none)
-                                TextField("Số điện thoại", text: $phone).textFieldStyle(.roundedBorder)
-                                    .keyboardType(.phonePad)
+                                TextField("Gmail", text: $email).textFieldStyle(.roundedBorder).keyboardType(.emailAddress).autocapitalization(.none)
+                                TextField("Số điện thoại", text: $phone).textFieldStyle(.roundedBorder).keyboardType(.phonePad)
                                 Menu {
                                     ForEach(units, id: \.self) { u in Button(u) { unit = u } }
                                 } label: {
                                     HStack {
-                                        Text(unit.isEmpty ? "Chọn đơn vị..." : unit)
-                                            .foregroundColor(unit.isEmpty ? .secondary : .primary)
-                                            .lineLimit(1)
+                                        Text(unit.isEmpty ? "Chọn đơn vị..." : unit).lineLimit(1)
                                         Spacer()
                                         Image(systemName: "chevron.down").font(.caption)
                                     }
@@ -163,87 +146,183 @@ struct LoginView: View {
                                     .background(Color(.tertiarySystemBackground))
                                     .cornerRadius(8)
                                 }
-                                TextField("Bộ phận (Trạm / Phân trường / Tổ)", text: $department).textFieldStyle(.roundedBorder)
-                                Button("Lưu hồ sơ cán bộ") {
+                                TextField("Bộ phận", text: $department).textFieldStyle(.roundedBorder)
+                                Button("Lưu hồ sơ") {
                                     var s = viewModel.userSession
-                                    s.displayName = name
-                                    s.email = email
-                                    s.phoneNumber = phone
-                                    s.unit = unit
-                                    s.department = department
-                                    s.isLoggedIn = true
+                                    s.displayName = name; s.email = email; s.phoneNumber = phone
+                                    s.unit = unit; s.department = department; s.isLoggedIn = true
                                     viewModel.saveUserSession(s)
                                     isEditingProfile = false
-                                    viewModel.statusBanner = "Đã lưu hồ sơ cán bộ"
                                 }
                                 .buttonStyle(.borderedProminent)
                                 .tint(AppColors.forestGreenMain)
                             }
                         }
+
+                        // 3-Button Action Row: ĐỒNG BỘ | LÀM MỚI | Logout
+                        HStack(spacing: 8) {
+                            Button { viewModel.syncAllPending() } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "arrow.triangle.2.circlepath.icloud.fill")
+                                    Text("ĐỒNG BỘ").font(.system(size: 12.5, weight: .bold))
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .background(AppColors.forestGreenMain)
+                                .foregroundColor(.white)
+                                .cornerRadius(12)
+                            }
+                            Button {
+                                viewModel.refreshAllData()
+                                viewModel.statusBanner = "Đã làm mới dữ liệu cục bộ"
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "arrow.clockwise")
+                                    Text("LÀM MỚI").font(.system(size: 12.5, weight: .bold))
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .foregroundColor(AppColors.forestGreenDark)
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(AppColors.forestGreenMain.opacity(0.6), lineWidth: 1))
+                            }
+                            Button {
+                                viewModel.showKeyPromptSheet = true
+                            } label: {
+                                Image(systemName: "rectangle.portrait.and.arrow.right")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundColor(Color(hex: "#DC2626"))
+                                    .frame(width: 46, height: 42)
+                                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: "#DC2626").opacity(0.45), lineWidth: 1))
+                            }
+                        }
                     }
                     .padding(16)
-                    .background(Color(.systemBackground))
-                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.gray.opacity(0.2), lineWidth: 0.7))
+                    .background(Color.white)
                     .cornerRadius(18)
                     .shadow(color: .black.opacity(0.08), radius: 8, y: 3)
 
-                    // Tools & Sync Card
-                    VStack(spacing: 0) {
-                        actionRow(icon: "icloud.and.arrow.up.fill", color: Color(hex: "#0284C7"), title: "Đồng bộ dữ liệu lên Firebase", subtitle: "Tải lên điểm mốc, tracklog & biên bản chưa đồng bộ") {
-                            viewModel.syncAllPending()
+                    // CARD 2: SAO LƯU GOOGLE DRIVE (16_basemap.png)
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Label("SAO LƯU GOOGLE DRIVE", systemImage: "icloud.fill")
+                                .font(.system(size: 13.5, weight: .heavy))
+                                .foregroundColor(AppColors.forestGreenDark)
+                            Spacer()
+                            Text("Cục bộ / Tệp")
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 10).padding(.vertical, 4)
+                                .background(Color(hex: "#E8F5E9"))
+                                .foregroundColor(AppColors.forestGreenMain)
+                                .cornerRadius(12)
                         }
-                        Divider().padding(.leading, 56)
-                        actionRow(icon: "globe.asia.australia.fill", color: Color(hex: "#2E7D32"), title: "Chuyển đổi hệ tọa độ VN-2000", subtitle: "WGS-84 / DMS / UTM / 63 tỉnh thành TT24/2025", action: onOpenConverter)
-                        Divider().padding(.leading, 56)
-                        actionRow(icon: "antenna.radiowaves.left.and.right", color: Color(hex: "#FF9800"), title: "Cấu hình NTRIP / DGPS", subtitle: "Kết nối máy chủ RTCM3 trạm Base", action: onOpenNtrip)
-                        Divider().padding(.leading, 56)
-                        actionRow(icon: "gearshape.fill", color: Color(hex: "#475569"), title: "Cài đặt ứng dụng & Watermark", subtitle: "Hệ chiếu, màu/nhãn bản đồ, mẫu đóng dấu ảnh", action: onOpenSettings)
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Thư mục: BaoVeRung/.backup/").font(.subheadline.bold())
+                                Text("Tự động sao lưu SQLite khi ẩn ứng dụng").font(.caption).foregroundColor(.secondary)
+                            }
+                            Spacer()
+                            Toggle("", isOn: $autoDriveSync).labelsHidden().tint(AppColors.forestGreenMain)
+                        }
+                        .padding(12)
+                        .background(Color(hex: "#F5F7F5"))
+                        .cornerRadius(12)
+
+                        Button {
+                            AppDatabase.shared.backupToDocuments()
+                            viewModel.statusBanner = "Đã sao lưu cơ sở dữ liệu thành công"
+                        } label: {
+                            Label("SAO LƯU NGAY", systemImage: "arrow.triangle.2.circlepath")
+                                .font(.system(size: 12.5, weight: .bold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                                .background(AppColors.forestGreenMain)
+                                .foregroundColor(.white)
+                                .cornerRadius(10)
+                        }
                     }
-                    .background(Color(.systemBackground))
-                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.gray.opacity(0.2), lineWidth: 0.7))
+                    .padding(16)
+                    .background(Color.white)
                     .cornerRadius(18)
                     .shadow(color: .black.opacity(0.06), radius: 6, y: 2)
 
-                    Text("Bảo Vệ Rừng • Phiên bản iOS 1.22 (Build 22)")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                        .padding(.top, 4)
+                    // CARD 3: CẤU HÌNH BÁO CÁO EMAIL (16_basemap.png)
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Label("CẤU HÌNH BÁO CÁO EMAIL", systemImage: "envelope.badge.fill")
+                                .font(.system(size: 13.5, weight: .heavy))
+                                .foregroundColor(AppColors.forestGreenDark)
+                            Spacer()
+                            Text("Chờ gửi: \(viewModel.pendingEmails.count)")
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 10).padding(.vertical, 4)
+                                .background(Color(hex: "#ECEFF1"))
+                                .cornerRadius(12)
+                        }
+                        TextField("Email nhận báo cáo thực địa mặc định", text: $reportRecipient)
+                            .textFieldStyle(.roundedBorder)
+                            .keyboardType(.emailAddress)
+                            .autocapitalization(.none)
+                    }
+                    .padding(16)
+                    .background(Color.white)
+                    .cornerRadius(18)
+                    .shadow(color: .black.opacity(0.06), radius: 6, y: 2)
+
+                    // Quick Tools Card
+                    VStack(spacing: 0) {
+                        toolRow(icon: "globe.asia.australia.fill", color: AppColors.forestGreenMain, title: "Chuyển đổi tọa độ VN-2000", action: onOpenConverter)
+                        Divider().padding(.leading, 50)
+                        toolRow(icon: "antenna.radiowaves.left.and.right", color: Color(hex: "#FF9800"), title: "Cấu hình NTRIP / DGPS", action: onOpenNtrip)
+                        Divider().padding(.leading, 50)
+                        toolRow(icon: "gearshape.fill", color: Color(hex: "#475569"), title: "Cài đặt ứng dụng & Watermark", action: onOpenSettings)
+                    }
+                    .background(Color.white)
+                    .cornerRadius(18)
+                    .shadow(color: .black.opacity(0.06), radius: 6, y: 2)
+
+                    Text("Bảo Vệ Rừng • iOS 1.22 (Build 22)")
+                        .font(.caption2).foregroundColor(.secondary)
+                        .padding(.bottom, 16)
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
+                .padding(.horizontal, 14)
             }
         }
-        .background(Color(.systemGroupedBackground))
+        .background(AppColors.surfaceLight)
         .onAppear {
             let s = viewModel.userSession
-            name = s.displayName
-            email = s.email
-            phone = s.phoneNumber
-            unit = s.unit
-            department = s.department
+            name = s.displayName; email = s.email; phone = s.phoneNumber
+            unit = s.unit; department = s.department
         }
     }
 
-    private func actionRow(icon: String, color: Color, title: String, subtitle: String, action: @escaping () -> Void) -> some View {
+    private func infoRow(icon: String, label: String, value: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 13))
+                .foregroundColor(Color(hex: "#689F38"))
+                .frame(width: 20)
+            Text(label)
+                .font(.system(size: 12.5))
+                .foregroundColor(.secondary)
+                .frame(width: 96, alignment: .leading)
+            Text(value)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundColor(.primary)
+                .lineLimit(1)
+            Spacer()
+        }
+    }
+
+    private func toolRow(icon: String, color: Color, title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(color.opacity(0.14))
-                        .frame(width: 36, height: 36)
-                    Image(systemName: icon)
-                        .foregroundColor(color)
-                        .font(.system(size: 16))
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 14, weight: .semibold)).foregroundColor(.primary)
-                    Text(subtitle).font(.system(size: 11)).foregroundColor(.secondary).lineLimit(1)
-                }
+                Image(systemName: icon).foregroundColor(color).frame(width: 26)
+                Text(title).font(.system(size: 14, weight: .semibold)).foregroundColor(.primary)
                 Spacer()
                 Image(systemName: "chevron.right").font(.caption).foregroundColor(.secondary)
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.vertical, 13)
         }
     }
 }
