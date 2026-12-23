@@ -37,4 +37,29 @@ class DgnParserTest {
         assert(features.isNotEmpty()) { "Parsed feature list is empty – DGN loading failed!" }
         assert(textFeatures.isNotEmpty()) { "Text features were not extracted!" }
     }
+
+    @Test
+    fun parseWorkspaceDgnV8WithPureKotlinCfbfFallback() {
+        val candidates = listOf(
+            File("GEOGIS/VIDU/DC1.dgn"),
+            File("../GEOGIS/VIDU/DC1.dgn"),
+            File("E:/New folder/bvr_android/GEOGIS/VIDU/DC1.dgn")
+        )
+        val dc1File = candidates.firstOrNull { it.exists() }
+        assert(dc1File != null && dc1File.exists()) { "DC1.dgn sample file not found" }
+
+        val headers = ArrayList<ByteArray>()
+        val levels = ArrayList<ByteArray>()
+        val graphics = ArrayList<ByteArray>()
+        DgnParser.collectV8CfbfStreamsFallback(dc1File!!, headers, levels, graphics)
+
+        assert(graphics.isNotEmpty()) { "Pure-Kotlin CFBF fallback collected 0 graphic streams for ${dc1File.name}" }
+
+        val cfbfRaw = DgnParser.parseDgnV8FromCollectedStreams(1L, headers, levels, graphics)
+        assert(cfbfRaw.isNotEmpty()) { "Pure-Kotlin CFBF decoded 0 raw features for ${dc1File.name}" }
+
+        val features = DgnParser.parseDgn(dc1File, layerId = 1L, centralMeridian = 107.75, zoneDegrees = 3)
+        assert(features.isNotEmpty()) { "DgnParser.parseDgn returned 0 features for ${dc1File.name}" }
+        println("DC1.dgn CFBF fallback streams=${graphics.size}, raw=${cfbfRaw.size}, converted=${features.size}")
+    }
 }

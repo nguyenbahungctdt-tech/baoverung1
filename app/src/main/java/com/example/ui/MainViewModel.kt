@@ -199,7 +199,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
             }
         }
         featMap.toMap()
-    }.flowOn(Dispatchers.IO).catch { emit(emptyMap()) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+    }.flowOn(Dispatchers.IO).catch { emit(emptyMap()) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     private val _gisStreamingProgress = MutableStateFlow<com.baoverung.app.data.model.GisStreamingProgress?>(null)
     val gisStreamingProgress: StateFlow<com.baoverung.app.data.model.GisStreamingProgress?> = _gisStreamingProgress.asStateFlow()
@@ -225,6 +225,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
     private val _isTrackingGpx = MutableStateFlow(false)
     val isTrackingGpx: StateFlow<Boolean> = _isTrackingGpx.asStateFlow()
 
+    private val _isTrackPaused = MutableStateFlow(false)
+    val isTrackPaused: StateFlow<Boolean> = _isTrackPaused.asStateFlow()
+
+    private val _showTracklogControlDialog = MutableStateFlow(false)
+    val showTracklogControlDialog: StateFlow<Boolean> = _showTracklogControlDialog.asStateFlow()
+
+    fun setShowTracklogControlDialog(show: Boolean) {
+        _showTracklogControlDialog.value = show
+    }
+
     private val _trackedPoints = MutableStateFlow<List<GpsPoint>>(emptyList())
     val trackedPoints: StateFlow<List<GpsPoint>> = _trackedPoints.asStateFlow()
 
@@ -233,6 +243,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
 
     private val _mapFocusRequest = MutableSharedFlow<MapFocusEvent>(replay = 1)
     val mapFocusRequest = _mapFocusRequest.asSharedFlow()
+
+    private val _externalSelectRequest = MutableStateFlow<Any?>(null)
+    val externalSelectRequest: StateFlow<Any?> = _externalSelectRequest.asStateFlow()
 
     private val _vn2000CentralMeridian = MutableStateFlow(repository.prefs.vn2000CentralMeridian)
     val vn2000CentralMeridian: StateFlow<Double> = _vn2000CentralMeridian.asStateFlow()
@@ -361,6 +374,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
             naturalImpactColor = p.naturalImpactColor,
             showNaturalImpactLabels = p.showNaturalImpactLabels,
             naturalImpactFontSize = p.naturalImpactFontSize,
+            editedLineVisible = p.editedLineVisible,
+            editedLineColor = p.editedLineColor,
+            editedLineWidth = p.editedLineWidth,
+            editedLineStyle = p.editedLineStyle,
+            editedLineShowLabels = p.editedLineShowLabels,
+            editedLineShowValue = p.editedLineShowValue,
+            editedLineFontSize = p.editedLineFontSize,
+            editedPolygonVisible = p.editedPolygonVisible,
+            editedPolygonBoundaryColor = p.editedPolygonBoundaryColor,
+            editedPolygonFillColor = p.editedPolygonFillColor,
+            editedPolygonWidth = p.editedPolygonWidth,
+            editedPolygonStyle = p.editedPolygonStyle,
+            editedPolygonShowLabels = p.editedPolygonShowLabels,
+            editedPolygonShowArea = p.editedPolygonShowArea,
+            editedPolygonFontSize = p.editedPolygonFontSize,
+            editedGisVisible = p.editedGisVisible,
+            editedGisBoundaryColor = p.editedGisBoundaryColor,
+            editedGisFillColor = p.editedGisFillColor,
+            editedGisWidth = p.editedGisWidth,
+            editedGisStyle = p.editedGisStyle,
+            editedGisShowLabels = p.editedGisShowLabels,
+            editedGisShowArea = p.editedGisShowArea,
+            editedGisFontSize = p.editedGisFontSize,
             distanceUnit = p.distanceUnit,
             areaUnit = p.areaUnit
         )
@@ -597,6 +633,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
             isBound = true
             viewModelScope.launch { trackingService?.currentLocation?.collect { _currentLocation.value = it } }
             viewModelScope.launch { trackingService?.isTracking?.collect { _isTrackingGpx.value = it } }
+            viewModelScope.launch { trackingService?.isPaused?.collect { _isTrackPaused.value = it } }
             viewModelScope.launch { trackingService?.trackedPoints?.collect { _trackedPoints.value = it } }
             viewModelScope.launch { trackingService?.satellitesCount?.collect { _satellitesCount.value = it } }
             viewModelScope.launch { trackingService?.satellitesVisible?.collect { _satellitesVisible.value = it } }
@@ -619,13 +656,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                     sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
                 }
             }
-            if (_shakeToMoveMap.value) {
-                sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.also { sensor ->
-                    sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
-                }
-                sensorManager.getDefaultSensor(Sensor.TYPE_GRAVITY)?.also { sensor ->
-                    sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
-                }
+            sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.also { sensor ->
+                sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
+            }
+            sensorManager.getDefaultSensor(Sensor.TYPE_GRAVITY)?.also { sensor ->
+                sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
             }
             trackingService?.setAppForegroundState(true)
         } else {
@@ -774,7 +809,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
             val zone = _vn2000ZoneDegrees.value
             
             val currentSystem = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value }
-                ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS[0]
+                ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.firstOrNull() ?: com.baoverung.app.gis.CoordinateSystemConverter.getActiveSystem(_activeCoordinateSystem.value)
             val systemName = currentSystem.name
 
             _syncStatus.value = SyncStatus.SYNCING
@@ -1050,8 +1085,49 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
         trackingService?.startTracking()
     }
 
+    fun pauseGpxTracking() {
+        trackingService?.pauseTracking()
+        _isTrackPaused.value = true
+        try {
+            val appCtx = getApplication<Application>()
+            appCtx.startService(Intent(appCtx, GpxTrackingService::class.java).apply {
+                action = GpxTrackingService.ACTION_PAUSE_TRACKING
+            })
+        } catch (_: Throwable) {}
+    }
+
+    fun resumeGpxTracking() {
+        trackingService?.resumeTracking()
+        _isTrackPaused.value = false
+        try {
+            val appCtx = getApplication<Application>()
+            appCtx.startService(Intent(appCtx, GpxTrackingService::class.java).apply {
+                action = GpxTrackingService.ACTION_RESUME_TRACKING
+            })
+        } catch (_: Throwable) {}
+    }
+
+    fun cancelGpxTracking(context: Context? = null) {
+        val appCtx = getApplication<Application>()
+        _showTracklogControlDialog.value = false
+        _isTrackPaused.value = false
+        try {
+            val draftFile = java.io.File(appCtx.filesDir, "active_tracklog_draft.json")
+            if (draftFile.exists()) draftFile.delete()
+        } catch (_: Throwable) {}
+        try {
+            trackingService?.cancelTracking()
+            appCtx.startService(Intent(appCtx, GpxTrackingService::class.java).apply {
+                action = GpxTrackingService.ACTION_CANCEL_TRACKING
+            })
+        } catch (_: Throwable) {}
+        android.widget.Toast.makeText(context ?: appCtx, "Đã hủy ghi Tracklog", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
     fun stopAndSaveGpxTracking(title: String, context: Context? = null) {
         if (isReadOnlyUser()) { notifyReadOnlyRestriction(context); return }
+        _showTracklogControlDialog.value = false
+        _isTrackPaused.value = false
         val appCtx = getApplication<Application>()
         val servicePoints = trackingService?.trackedPoints?.value ?: emptyList()
         val draftFile = java.io.File(appCtx.filesDir, "active_tracklog_draft.json")
@@ -1065,7 +1141,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
 
         if (com.baoverung.app.gis.GisAreaCalculator.calculatePathLength(points) < 5.0) {
             android.widget.Toast.makeText(context ?: appCtx, "Đường quá ngắn!", android.widget.Toast.LENGTH_SHORT).show()
-            trackingService?.stopTracking()
+            try {
+                trackingService?.stopTracking()
+                appCtx.startService(Intent(appCtx, GpxTrackingService::class.java).apply { action = GpxTrackingService.ACTION_STOP_TRACKING })
+            } catch (_: Throwable) {}
             if (draftFile.exists()) try { draftFile.delete() } catch (_: Exception) {}
             return
         }
@@ -1111,18 +1190,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                 val finalPhotoPath = if (photoPath != null && (context ?: appCtx) != null) {
                     val photoIdx = repository.getTodayPhotoCount() + 1
                     val photoName = if (title.isBlank() || title.startsWith("Ảnh") || title.startsWith("Hình")) "Hình $photoIdx" else title
-                    val finalUriStr = processPhotoWithWatermark(context ?: appCtx, photoPath, currentLocation.value ?: GpsPoint(lat, lon), photoName, watermarkSettings)
-                    try {
-                        val uri = android.net.Uri.parse(finalUriStr)
-                        val realPath = com.baoverung.app.util.UriPathHelper.getRealPathFromURI(context ?: appCtx, uri)
-                        if (realPath != null) {
-                            val file = java.io.File(realPath)
-                            com.baoverung.app.util.WatermarkHelper.writeExifMetadata(file, lat, lon, currentLocation.value?.altitude ?: 0.0)
-                        }
-                    } catch (e: Exception) {
-                        android.util.Log.e("MainViewModel", "Error writing EXIF data to photo", e)
-                    }
-                    finalUriStr
+                    processPhotoWithWatermark(context ?: appCtx, photoPath, currentLocation.value ?: GpsPoint(lat, lon), photoName, watermarkSettings)
                 } else photoPath
                 val count = repository.db.waypointDao().getAllWaypointsList().size + 1
                 val finalTitle = if (title.isBlank()) "Điểm $count" else title
@@ -1161,52 +1229,136 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
         }
     }
 
-    private fun saveOrResolvePhotoPath(context: Context, path: String, index: Int, prefix: String): String {
-        if (path.isBlank()) return path
+    private suspend fun saveOrResolvePhotoPath(
+        context: Context,
+        path: String,
+        index: Int,
+        prefix: String,
+        watermarkSettings: com.baoverung.app.util.WatermarkHelper.WatermarkSettings = _watermarkSettings.value
+    ): String = withContext(Dispatchers.IO) {
+        if (path.isBlank()) return@withContext path
+        val cleanPath = if (path.startsWith("file://")) android.net.Uri.parse(path).path ?: path else path
+        if (cleanPath.contains("TEMP_IMG_") || cleanPath.contains("/cache/") || cleanPath.contains("\\cache\\")) {
+            val loc = currentLocation.value ?: GpsPoint(0.0, 0.0)
+            return@withContext processPhotoWithWatermark(context, cleanPath, loc, "${prefix}_${index + 1}", watermarkSettings)
+        }
         if (path.startsWith("content://")) {
-            return try {
+            // Đã nằm trong MediaStore Bộ sưu tập thì giữ nguyên URI để tránh nhân bản file
+            if (path.startsWith("content://media/")) {
+                return@withContext path
+            }
+            return@withContext try {
                 val uri = android.net.Uri.parse(path)
-                val inputStream = context.contentResolver.openInputStream(uri)
-                if (inputStream != null) {
-                    val destDir = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES), "BaoVeRung")
-                    if (!destDir.exists()) destDir.mkdirs()
-                    val fileName = "${prefix}_${System.currentTimeMillis()}_${index + 1}.jpg"
-                    val destFile = java.io.File(destDir, fileName)
-                    java.io.FileOutputStream(destFile).use { out -> inputStream.copyTo(out) }
-                    destFile.absolutePath
+                val realPath = com.baoverung.app.util.UriPathHelper.getRealPathFromURI(context, uri)
+                if (!realPath.isNullOrBlank()) {
+                    val f = java.io.File(realPath)
+                    if (f.exists() && f.length() > 0L) {
+                        return@withContext realPath
+                    }
+                }
+                val bmp = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) }
+                if (bmp != null) {
+                    val officerName = _userSession.value.displayName.ifEmpty { "CanBo" }
+                        .toNonAccent().replace(" ", "").replace("[^a-zA-Z0-9]".toRegex(), "")
+                    val idx = repository.getNextPhotoIndex()
+                    val saved = com.baoverung.app.util.StorageUtils.saveImageToPublicStorage(
+                        context = context,
+                        bitmap = bmp,
+                        fileName = "${officerName}_${prefix}_${idx}_${index + 1}.jpg",
+                        quality = watermarkSettings.imageQuality.coerceIn(10, 100)
+                    )
+                    bmp.recycle()
+                    saved ?: path
                 } else path
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 path
             }
-        } else if (path.startsWith("file://")) {
-            return android.net.Uri.parse(path).path ?: path
         }
-        return path
+        return@withContext cleanPath
     }
 
-    fun savePatrolLog(context: Context, incidentType: String, leaderName: String, violationTime: String, violationLocation: String, violatorName: String, violatorIdCard: String, violatorAddress: String, violatorPhone: String, confiscatedTools: String, relatedPersons: String, onSiteAction: String, onSiteRecordings: String, notes: String, photoPaths: List<String>, violationField: String, shouldReport: Boolean, logId: Long? = null, watermarkSettings: com.baoverung.app.util.WatermarkHelper.WatermarkSettings = com.baoverung.app.util.WatermarkHelper.WatermarkSettings()) {
+    fun savePatrolLog(
+        context: Context,
+        incidentType: String,
+        leaderName: String,
+        violationTime: String,
+        violationLocation: String,
+        violatorName: String,
+        violatorIdCard: String,
+        violatorAddress: String,
+        violatorPhone: String,
+        confiscatedTools: String,
+        relatedPersons: String,
+        onSiteAction: String,
+        onSiteRecordings: String,
+        notes: String,
+        photoPaths: List<String>,
+        violationField: String,
+        shouldReport: Boolean,
+        logId: Long? = null,
+        watermarkSettings: com.baoverung.app.util.WatermarkHelper.WatermarkSettings = com.baoverung.app.util.WatermarkHelper.WatermarkSettings(),
+        selectedExtractPdfPaths: List<String> = emptyList(),
+        province: String = "",
+        district: String = "",
+        commune: String = "",
+        forestOwner: String = "",
+        compartment: String = "",
+        subCompartment: String = "",
+        plot: String = "",
+        forestCategory: String = "",
+        confiscatedVolume: String = "",
+        legalBasis: String = "",
+        signatureTeamPath: String = "",
+        signatureViolatorPath: String = "",
+        signatureCreatorPath: String = ""
+    ) {
         if (isReadOnlyUser()) { notifyReadOnlyRestriction(context); return }
         val appCtx = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val savedPaths = photoPaths.mapIndexed { index, path ->
-                    saveOrResolvePhotoPath(appCtx, path, index, "suvu")
+                    saveOrResolvePhotoPath(appCtx, path, index, "suvu", watermarkSettings)
                 }
                 val watermarkedPathString = if (savedPaths.isNotEmpty()) savedPaths.joinToString("|") else null
-                
-                val pCount = repository.db.patrolLogDao().getAllPatrolLogsList().size + 1
-                val standardizedIncidentType = if (incidentType.isBlank()) "suvu_$pCount" else "suvu_${pCount}_$incidentType"
+                val exactIncidentType = incidentType.trim()
+                val extractPathString = com.baoverung.app.util.MapExtractAttachmentHelper.joinExtractPdfPathStrings(selectedExtractPdfPaths)
 
                 val finalLogId = repository.savePatrolLog(
-                    standardizedIncidentType,
-                    currentLocation.value?.latitude ?: 0.0,
-                    currentLocation.value?.longitude ?: 0.0,
-                    currentLocation.value?.altitude ?: 0.0,
-                    currentLocation.value?.accuracy ?: 0f,
-                    currentLocation.value?.satellitesCount ?: 0,
-                    leaderName, violationTime, violationLocation, violatorName, violatorIdCard,
-                    violatorAddress, violatorPhone, confiscatedTools, relatedPersons, onSiteAction,
-                    onSiteRecordings, notes, watermarkedPathString, violationField, logId
+                    incidentType = exactIncidentType,
+                    lat = currentLocation.value?.latitude ?: 0.0,
+                    lon = currentLocation.value?.longitude ?: 0.0,
+                    alt = currentLocation.value?.altitude ?: 0.0,
+                    acc = currentLocation.value?.accuracy ?: 0f,
+                    sat = currentLocation.value?.satellitesCount ?: 0,
+                    leader = leaderName,
+                    vTime = violationTime,
+                    vLoc = violationLocation,
+                    vName = violatorName,
+                    vId = violatorIdCard,
+                    vAddr = violatorAddress,
+                    vPhone = violatorPhone,
+                    tools = confiscatedTools,
+                    persons = relatedPersons,
+                    action = onSiteAction,
+                    recs = onSiteRecordings,
+                    notes = notes,
+                    photo = watermarkedPathString,
+                    field = violationField,
+                    logId = logId,
+                    province = province,
+                    district = district,
+                    commune = commune,
+                    forestOwner = forestOwner,
+                    compartment = compartment,
+                    subCompartment = subCompartment,
+                    plot = plot,
+                    forestCategory = forestCategory,
+                    confiscatedVolume = confiscatedVolume,
+                    legalBasis = legalBasis,
+                    signatureTeamPath = signatureTeamPath,
+                    signatureViolatorPath = signatureViolatorPath,
+                    signatureCreatorPath = signatureCreatorPath,
+                    mapExtractPdfPath = extractPathString
                 )
                 withContext(Dispatchers.Main) {
                     android.widget.Toast.makeText(appCtx, "Đã lưu nhật ký sự vụ!", android.widget.Toast.LENGTH_SHORT).show()
@@ -1215,7 +1367,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                 if (shouldReport) {
                     val savedLog = repository.db.patrolLogDao().getById(finalLogId)
                     if (savedLog != null) {
-                        sendPatrolLogEmail(context, savedLog)
+                        val extractFiles = selectedExtractPdfPaths.map { File(it) }.filter { it.exists() && it.length() > 0L }
+                        sendPatrolLogEmail(context, savedLog, extractFiles)
                     }
                 }
             } catch (e: Throwable) {
@@ -1227,7 +1380,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
         }
     }
 
-    fun saveFloraFaunaLog(context: Context, appearance: String, features: String, count: String, habitat: String, temp: String, humidity: String, canopy: String, surroundPlants: String, specimens: String, photoPaths: List<String>, logId: Long? = null, shouldReport: Boolean = false) {
+    fun saveFloraFaunaLog(
+        context: Context,
+        appearance: String,
+        features: String,
+        count: String,
+        habitat: String,
+        temp: String,
+        humidity: String,
+        canopy: String,
+        surroundPlants: String,
+        specimens: String,
+        photoPaths: List<String>,
+        logId: Long? = null,
+        shouldReport: Boolean = false,
+        vietnameseName: String = "",
+        scientificName: String = "",
+        protectionGroup: String = "",
+        iucnStatus: String = "",
+        treeHeight: String = "",
+        diameterDbh: String = "",
+        density: String = "",
+        compartment: String = "",
+        subCompartment: String = "",
+        plot: String = "",
+        forestCategory: String = "",
+        forestOwner: String = "",
+        notes: String = "",
+        signatureReviewerPath: String = "",
+        signatureCreatorPath: String = "",
+        selectedExtractPdfPaths: List<String> = emptyList()
+    ) {
         if (isReadOnlyUser()) { notifyReadOnlyRestriction(context); return }
         val appCtx = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
@@ -1236,15 +1419,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                     saveOrResolvePhotoPath(appCtx, path, index, "dongthucvat")
                 }
                 val watermarkedPathString = if (savedPaths.isNotEmpty()) savedPaths.joinToString("|") else null
-                
-                val totalLogs = repository.db.floraFaunaLogDao().getAllLogsList().size + 1
-                val standardizedAppearance = if (appearance.isBlank()) "dongthucvat_$totalLogs" else "dongthucvat_${totalLogs}_$appearance"
+                val exactAppearance = appearance.trim()
+                val extractPathString = com.baoverung.app.util.MapExtractAttachmentHelper.joinExtractPdfPathStrings(selectedExtractPdfPaths)
 
                 val finalLogId = repository.saveFloraFaunaLog(
-                    currentLocation.value?.latitude ?: 0.0, currentLocation.value?.longitude ?: 0.0,
-                    currentLocation.value?.altitude ?: 0.0, currentLocation.value?.accuracy ?: 0f,
-                    currentLocation.value?.satellitesCount ?: 0, _userSession.value.displayName,
-                    standardizedAppearance, features, count, habitat, temp, humidity, canopy, surroundPlants, specimens, watermarkedPathString, logId
+                    lat = currentLocation.value?.latitude ?: 0.0,
+                    lon = currentLocation.value?.longitude ?: 0.0,
+                    alt = currentLocation.value?.altitude ?: 0.0,
+                    acc = currentLocation.value?.accuracy ?: 0f,
+                    sat = currentLocation.value?.satellitesCount ?: 0,
+                    officer = _userSession.value.displayName,
+                    appearance = exactAppearance,
+                    features = features,
+                    count = count,
+                    habitat = habitat,
+                    temp = temp,
+                    humidity = humidity,
+                    canopy = canopy,
+                    surroundPlants = surroundPlants,
+                    specimens = specimens,
+                    photo = watermarkedPathString,
+                    logId = logId,
+                    vietnameseName = vietnameseName.trim(),
+                    scientificName = scientificName.trim(),
+                    protectionGroup = protectionGroup.trim(),
+                    iucnStatus = iucnStatus.trim(),
+                    treeHeight = treeHeight.trim(),
+                    diameterDbh = diameterDbh.trim(),
+                    density = density.trim(),
+                    compartment = compartment.trim(),
+                    subCompartment = subCompartment.trim(),
+                    plot = plot.trim(),
+                    forestCategory = forestCategory.trim(),
+                    forestOwner = forestOwner.trim(),
+                    notes = notes.trim(),
+                    signatureReviewerPath = signatureReviewerPath,
+                    signatureCreatorPath = signatureCreatorPath,
+                    mapExtractPdfPath = extractPathString
                 )
                 withContext(Dispatchers.Main) {
                     android.widget.Toast.makeText(appCtx, "Đã lưu nhật ký động thực vật!", android.widget.Toast.LENGTH_SHORT).show()
@@ -1265,7 +1476,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
         }
     }
 
-    fun saveNaturalImpactLog(context: Context, cause: String, otherCause: String, area: String, before: String, after: String, damage: String, time: String, photoPaths: List<String>, logId: Long? = null, shouldReport: Boolean = false) {
+    fun saveNaturalImpactLog(
+        context: Context,
+        cause: String,
+        otherCause: String,
+        area: String,
+        before: String,
+        after: String,
+        damage: String,
+        time: String,
+        photoPaths: List<String>,
+        logId: Long? = null,
+        shouldReport: Boolean = false,
+        affectedAreaHa: Double = 0.0,
+        impactType: String = "",
+        fireSeverity: String = "",
+        damagedForestType: String = "",
+        compartment: String = "",
+        subCompartment: String = "",
+        plot: String = "",
+        forestCategory: String = "",
+        forestOwner: String = "",
+        damageVolume: String = "",
+        remediationProposal: String = "",
+        notes: String = "",
+        signatureReviewerPath: String = "",
+        signatureCreatorPath: String = "",
+        selectedExtractPdfPaths: List<String> = emptyList()
+    ) {
         if (isReadOnlyUser()) { notifyReadOnlyRestriction(context); return }
         val appCtx = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO) {
@@ -1274,16 +1512,39 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                     saveOrResolvePhotoPath(appCtx, path, index, "tacdong")
                 }
                 val watermarkedPathString = if (savedPaths.isNotEmpty()) savedPaths.joinToString("|") else null
-                
-                val totalLogs = repository.db.naturalImpactLogDao().getAllLogsList().size + 1
-                val finalCause = if (cause == "Khác") otherCause else cause
-                val standardizedCause = if (finalCause.isBlank()) "tacdong_$totalLogs" else "tacdong_${totalLogs}_$finalCause"
+                val extractPathString = com.baoverung.app.util.MapExtractAttachmentHelper.joinExtractPdfPathStrings(selectedExtractPdfPaths)
 
                 val finalLogId = repository.saveNaturalImpactLog(
-                    currentLocation.value?.latitude ?: 0.0, currentLocation.value?.longitude ?: 0.0,
-                    currentLocation.value?.altitude ?: 0.0, currentLocation.value?.accuracy ?: 0f,
-                    currentLocation.value?.satellitesCount ?: 0, _userSession.value.displayName,
-                    standardizedCause, "", area, before, after, damage, time, watermarkedPathString, logId
+                    lat = currentLocation.value?.latitude ?: 0.0,
+                    lon = currentLocation.value?.longitude ?: 0.0,
+                    alt = currentLocation.value?.altitude ?: 0.0,
+                    acc = currentLocation.value?.accuracy ?: 0f,
+                    sat = currentLocation.value?.satellitesCount ?: 0,
+                    officer = _userSession.value.displayName,
+                    cause = cause.trim(),
+                    otherCause = otherCause.trim(),
+                    area = area.trim(),
+                    before = before.trim(),
+                    after = after.trim(),
+                    damage = damage.trim(),
+                    time = time.trim(),
+                    photo = watermarkedPathString,
+                    logId = logId,
+                    affectedAreaHa = affectedAreaHa,
+                    impactType = impactType.trim(),
+                    fireSeverity = fireSeverity.trim(),
+                    damagedForestType = damagedForestType.trim(),
+                    compartment = compartment.trim(),
+                    subCompartment = subCompartment.trim(),
+                    plot = plot.trim(),
+                    forestCategory = forestCategory.trim(),
+                    forestOwner = forestOwner.trim(),
+                    damageVolume = damageVolume.trim(),
+                    remediationProposal = remediationProposal.trim(),
+                    notes = notes.trim(),
+                    signatureReviewerPath = signatureReviewerPath,
+                    signatureCreatorPath = signatureCreatorPath,
+                    mapExtractPdfPath = extractPathString
                 )
                 withContext(Dispatchers.Main) {
                     android.widget.Toast.makeText(appCtx, "Đã lưu nhật ký tác động tự nhiên!", android.widget.Toast.LENGTH_SHORT).show()
@@ -1374,7 +1635,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
             
             val currentSystem = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value }
                 ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.projection == "VN2000" }
-                ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS[0]
+                ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.firstOrNull() ?: com.baoverung.app.gis.CoordinateSystemConverter.getActiveSystem(_activeCoordinateSystem.value)
             
             val (vx, vy) = com.baoverung.app.gis.CoordinateSystemConverter.fromWgs84(gps.latitude, gps.longitude, currentSystem)
             
@@ -1414,17 +1675,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
             val photoIndex = repository.getNextPhotoIndex()
             val fileName = "${cleanOfficerName}_$photoIndex.jpg"
 
-            val internalPath = com.baoverung.app.util.StorageUtils.saveImageToInternalStorage(context, watermarkedBitmap, fileName)
-            val publicPath = com.baoverung.app.util.StorageUtils.saveImageToPublicStorage(context, watermarkedBitmap, fileName)
-            
+            val publicPath = com.baoverung.app.util.StorageUtils.saveImageToPublicStorage(
+                context = context,
+                bitmap = watermarkedBitmap,
+                fileName = fileName,
+                quality = watermarkSettings.imageQuality.coerceIn(10, 100),
+                latitude = gps.latitude,
+                longitude = gps.longitude,
+                altitude = gps.altitude
+            )
+
             try {
-                if (photoPath.contains("cache")) {
-                    val sourceFile = File(android.net.Uri.parse(photoPath).path ?: "")
+                val rawPath = if (photoPath.startsWith("file://")) android.net.Uri.parse(photoPath).path ?: "" else photoPath
+                if (rawPath.contains("cache") || rawPath.contains("TEMP_IMG_")) {
+                    val sourceFile = File(rawPath)
                     if (sourceFile.exists()) sourceFile.delete()
                 }
-            } catch (e: Exception) {}
-            
-            return@withContext publicPath ?: internalPath ?: photoPath
+            } catch (_: Exception) {}
+
+            return@withContext publicPath ?: photoPath
         } catch (e: Exception) { return@withContext photoPath }
     }
 
@@ -1467,13 +1736,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
 
                     // 1. Tạo gói báo cáo đầy đủ (Word, GPX, Ảnh thực địa, Tệp ZIP)
                     val pkg = repository.exportFullDailyReportPackage()
-                    
-                    // 2. Tạo tệp JSON dữ liệu chi tiết
-                    val jsonBackup = repository.exportAllDataToJsonString()
-                    val dir = repository.getExportDirectory()
-                    val jsonFile = java.io.File(dir, "BaoVeRung_Backup_$todayStr.json")
-                    jsonFile.writeText(jsonBackup, Charsets.UTF_8)
-                    
+
                     val now = System.currentTimeMillis()
                     repository.prefs.lastDriveSyncTimestamp = now
                     repository.prefs.lastAutoReportExportDate = todayStr
@@ -1490,6 +1753,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                             "- Tác động TN: ${naturalImpactLogs.value.count { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date(it.timestampUtc)) == todayStr }}\n" +
                             "- Hình ảnh hiện trường: ${pkg.photoFiles.size} ảnh\n" +
                             "- Nhật ký công tác ngày: ${if (todayJournalCount > 0) "Đã hoàn thành" else "Chưa lập"}" +
+                            (if (pkg.mapExtractFiles.isNotEmpty()) "\n- Sơ đồ trích lục đính kèm: ${pkg.mapExtractFiles.size} tệp (${pkg.mapExtractFiles.joinToString(", ") { it.name }})" else "") +
                             if (pkg.zipFile != null) "\n(Gói dữ liệu lớn > 10MB: Toàn bộ ${pkg.photoFiles.size} hình ảnh (.jpg, .png) và dữ liệu đã được nén an toàn trong tệp .ZIP đính kèm)" else ""
                     
                     val attachPaths = if (pkg.zipFile != null) {
@@ -1542,6 +1806,55 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
         }
     }
     fun clearPreviewTrackLog() { _previewTrackPoints.value = emptyList() }
+    fun clearExternalSelectRequest() { _externalSelectRequest.value = null }
+
+    fun focusAndSelectGisFeature(feat: GisFeature) {
+        val lat = if (feat.centroidLat != 0.0) feat.centroidLat else feat.points.firstOrNull()?.latitude ?: return
+        val lon = if (feat.centroidLon != 0.0) feat.centroidLon else feat.points.firstOrNull()?.longitude ?: return
+        _externalSelectRequest.value = feat
+        viewModelScope.launch { _mapFocusRequest.emit(MapFocusEvent(lat, lon, 17f)) }
+    }
+
+    fun focusAndSelectGisFeatureById(layerId: Long, featureId: String, fallbackLat: Double, fallbackLon: Double) {
+        val realFeat = gisFeaturesMap.value[layerId]?.find { it.id == featureId }
+        if (realFeat != null) {
+            focusAndSelectGisFeature(realFeat)
+        } else {
+            viewModelScope.launch {
+                val layerEntity = gisLayers.value.find { it.id == layerId }
+                val loaded = if (layerEntity != null) repository.getFeaturesForLayer(layerEntity).find { it.id == featureId } else null
+                if (loaded != null) {
+                    focusAndSelectGisFeature(loaded)
+                } else if (fallbackLat != 0.0 && fallbackLon != 0.0) {
+                    _mapFocusRequest.emit(MapFocusEvent(fallbackLat, fallbackLon, 17f))
+                }
+            }
+        }
+    }
+
+    fun focusAndSelectSurveyItem(item: Any) {
+        val pos: Pair<Double, Double>? = when (item) {
+            is WaypointEntity -> item.latitude to item.longitude
+            is PolygonEntity -> {
+                val pts = repository.parseTrackPoints(item.pointsJson)
+                val lat = if (item.centroidLat != 0.0) item.centroidLat else pts.firstOrNull()?.latitude ?: 0.0
+                val lon = if (item.centroidLon != 0.0) item.centroidLon else pts.firstOrNull()?.longitude ?: 0.0
+                if (lat != 0.0 && lon != 0.0) lat to lon else null
+            }
+            is TrackLogEntity -> {
+                val pts = repository.parseTrackPoints(item.pointsJson).ifEmpty { repository.parseTrackPoints(item.sampledPointsJson ?: "") }
+                pts.firstOrNull()?.let { it.latitude to it.longitude }
+            }
+            is PatrolLogEntity -> if (item.latitude != 0.0 && item.longitude != 0.0) item.latitude to item.longitude else null
+            is FloraFaunaLogEntity -> if (item.latitude != 0.0 && item.longitude != 0.0) item.latitude to item.longitude else null
+            is NaturalImpactLogEntity -> if (item.latitude != 0.0 && item.longitude != 0.0) item.latitude to item.longitude else null
+            else -> null
+        }
+        if (pos != null) {
+            _externalSelectRequest.value = item
+            viewModelScope.launch { _mapFocusRequest.emit(MapFocusEvent(pos.first, pos.second, 17.5f)) }
+        }
+    }
     fun isReadOnlyUser(): Boolean = _userSession.value.permissions == "VIEW_ONLY"
     private fun notifyReadOnlyRestriction(c: Context?) { android.widget.Toast.makeText(c ?: getApplication(), "Tài khoản không có quyền lưu dữ liệu (Chế độ Xem).", android.widget.Toast.LENGTH_LONG).show() }
     fun isGuestUser(): Boolean = !_userSession.value.isActivated()
@@ -1574,13 +1887,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
         } 
     }
     fun updateWaypointColor(id: Long, c: String) { viewModelScope.launch { repository.updateWaypointColor(id, c) } }
+    fun updateWaypointStyle(id: Long, iconType: String, c: String) { viewModelScope.launch { repository.updateWaypointStyle(id, iconType, c) } }
     fun updateWaypointTitle(id: Long, t: String) { viewModelScope.launch { repository.updateWaypointTitle(id, t) } }
     fun updateTrackLogColor(id: Long, c: String) { viewModelScope.launch { repository.updateTrackLogColor(id, c) } }
     fun updateTrackLogTitle(id: Long, t: String) { viewModelScope.launch { repository.updateTrackLogTitle(id, t) } }
     fun updatePatrolLogColor(id: Long, c: String) { viewModelScope.launch { repository.updatePatrolLogColor(id, c) } }
+    fun updatePatrolLogStyle(id: Long, iconType: String, c: String) { viewModelScope.launch { repository.updatePatrolLogStyle(id, iconType, c) } }
     fun updatePatrolLogTitle(id: Long, t: String) { viewModelScope.launch { repository.updatePatrolLogTitle(id, t) } }
     fun updateFloraFaunaColor(id: Long, c: String) { viewModelScope.launch { repository.updateFloraFaunaColor(id, c) } }
+    fun updateFloraFaunaStyle(id: Long, iconType: String, c: String) { viewModelScope.launch { repository.updateFloraFaunaStyle(id, iconType, c) } }
     fun updateNaturalImpactColor(id: Long, c: String) { viewModelScope.launch { repository.updateNaturalImpactColor(id, c) } }
+    fun updateNaturalImpactStyle(id: Long, iconType: String, c: String) { viewModelScope.launch { repository.updateNaturalImpactStyle(id, iconType, c) } }
     fun updateDailyJournalColor(id: Long, c: String) { viewModelScope.launch { repository.updateDailyJournalColor(id, c) } }
     fun deleteWaypoint(id: Long) { viewModelScope.launch { repository.deleteWaypoint(id) } }
     fun deleteTrackLog(id: Long) { viewModelScope.launch { repository.deleteTrackLog(id) } }
@@ -1657,16 +1974,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
     fun updateWaypointLocation(id: Long, lat: Double, lon: Double) { viewModelScope.launch { repository.updateWaypointLocation(id, lat, lon); runCloudSync() } }
     fun deleteDailyJournal(id: Long) { viewModelScope.launch { repository.deleteDailyJournal(id) } }
 
-    fun saveDailyJournal(dateStr: String, content: String, notes: String, weather: String = "", patrolTeam: String = "", patrolCompartment: String = "", color: String = "#FF1976D2", context: Context? = null) {
+    fun saveDailyJournal(journal: com.baoverung.app.data.local.entity.DailyJournalEntity, context: Context? = null, shouldReport: Boolean = false) {
         if (isReadOnlyUser()) { notifyReadOnlyRestriction(context); return }
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                repository.saveDailyJournal(dateStr, content, notes, weather, patrolTeam, patrolCompartment, color)
+                val savedId = repository.saveDailyJournal(
+                    date = journal.dateStr,
+                    content = journal.content,
+                    notes = journal.notes,
+                    weather = journal.weather,
+                    team = journal.patrolTeam,
+                    compartment = journal.patrolCompartment,
+                    color = journal.displayColorHex,
+                    editId = journal.id.takeIf { it > 0L },
+                    province = journal.province,
+                    district = journal.district,
+                    commune = journal.commune,
+                    forestOwner = journal.forestOwner,
+                    patrolRoute = journal.patrolRoute,
+                    fireRiskLevel = journal.fireRiskLevel,
+                    forestCompartment = journal.compartment,
+                    subCompartment = journal.subCompartment,
+                    plot = journal.plot,
+                    forestCategory = journal.forestCategory,
+                    workVolume = journal.workVolume,
+                    mapExtractPdfPath = journal.mapExtractPdfPath
+                )
                 runCloudSync()
                 context?.let {
                     withContext(Dispatchers.Main) {
                         android.widget.Toast.makeText(it, "Đã lưu nhật ký hằng ngày!", android.widget.Toast.LENGTH_SHORT).show()
                     }
+                }
+                if (shouldReport && context != null) {
+                    val savedJournal = repository.getDailyJournalById(savedId) ?: journal.copy(id = savedId)
+                    sendDailyJournalViaGmail(context, savedJournal)
                 }
             } catch (e: Throwable) {
                 Log.e("MainViewModel", "saveDailyJournal error: ${e.message}", e)
@@ -1691,6 +2033,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                 val sysName = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value }?.name ?: _activeCoordinateSystem.value
                 val reportFileName = ReportNamingHelper.dailyJournalWord(cleanOfficer, dateStr)
                 val reportFile = File(repository.getExportDirectory(), reportFileName)
+                val extractPdfs = com.baoverung.app.util.MapExtractAttachmentHelper.resolveExtractPdfFiles(context, journal.mapExtractPdfPath)
 
                 WordExportHelper.exportDailyJournalToWord(
                     context = context,
@@ -1706,31 +2049,40 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
 
                 val recipient = repository.prefs.defaultRecipientEmail
                 val subject = ReportNamingHelper.dailyJournalEmailSubject(user.displayName, journal.dateStr)
-                val details = """
-                    - Ngày nhật ký: ${journal.dateStr}
-                    - Cán bộ thực hiện: ${user.displayName} (${user.unit}${if (user.department.isNotBlank()) " - ${user.department}" else ""})
-                    - Thời tiết: ${journal.weather.ifEmpty { "Bình thường" }}
-                    - Đoàn tuần tra: ${journal.patrolTeam.ifEmpty { user.displayName }}
-                    - Khu vực tuần tra: ${journal.patrolCompartment.ifEmpty { "Lâm phận chung" }}
-                    NỘI DUNG NHẬT KÝ TUẦN TRA:
-                    ${journal.content}
-                    GHI CHÚ & KIẾN NGHỊ:
-                    ${journal.notes.ifEmpty { "Không có" }}
-                """.trimIndent()
+                val tkKhLo = listOfNotNull(
+                    journal.compartment.takeIf { it.isNotBlank() }?.let { "TK $it" },
+                    journal.subCompartment.takeIf { it.isNotBlank() }?.let { "Khoảnh $it" },
+                    journal.plot.takeIf { it.isNotBlank() }?.let { "Lô $it" }
+                ).joinToString(", ")
+                val unitLine = listOf(user.unit, user.department).filter { it.isNotBlank() }.joinToString(" - ")
+                val detailLines = mutableListOf<String>()
+                detailLines.add("- Ngày nhật ký: ${journal.dateStr}")
+                if (user.displayName.isNotBlank() || unitLine.isNotBlank()) {
+                    detailLines.add("- Cán bộ thực hiện: ${listOf(user.displayName, unitLine.takeIf { it.isNotBlank() }?.let { "($it)" }).filterNotNull().joinToString(" ")}")
+                }
+                if (journal.weather.isNotBlank()) detailLines.add("- Thời tiết: ${journal.weather}")
+                if (journal.fireRiskLevel.isNotBlank()) detailLines.add("- Cấp dự báo cháy rừng: ${journal.fireRiskLevel}")
+                if (journal.patrolTeam.isNotBlank()) detailLines.add("- Đoàn tuần tra: ${journal.patrolTeam}")
+                if (journal.patrolRoute.isNotBlank()) detailLines.add("- Tuyến tuần tra: ${journal.patrolRoute}")
+                if (tkKhLo.isNotBlank()) detailLines.add("- Tiểu khu / Khoảnh / Lô: $tkKhLo")
+                if (journal.patrolCompartment.isNotBlank()) detailLines.add("- Khu vực tuần tra: ${journal.patrolCompartment}")
+                if (journal.forestCategory.isNotBlank()) detailLines.add("- Loại rừng: ${journal.forestCategory}")
+                if (journal.forestOwner.isNotBlank()) detailLines.add("- Lâm phần: ${journal.forestOwner}")
+                if (journal.workVolume.isNotBlank()) detailLines.add("- Khối lượng công việc: ${journal.workVolume}")
+                if (extractPdfs.isNotEmpty()) detailLines.add("- Sơ đồ trích lục đính kèm: ${extractPdfs.joinToString(", ") { it.name }}")
+                if (journal.content.isNotBlank()) {
+                    detailLines.add("NỘI DUNG NHẬT KÝ TUẦN TRA:")
+                    detailLines.add(journal.content)
+                }
+                if (journal.notes.isNotBlank()) {
+                    detailLines.add("GHI CHÚ & KIẾN NGHỊ:")
+                    detailLines.add(journal.notes)
+                }
+                val details = detailLines.joinToString("\n")
                 val body = generateReportBody(ReportNamingHelper.TITLE_DAILY_JOURNAL_WORD, details)
                 val attachmentsList = mutableListOf<String>()
                 if (reportFile.exists()) attachmentsList.add(reportFile.absolutePath)
-                if (journal.mapExtractPdfPath.isNotBlank() && File(journal.mapExtractPdfPath).exists()) {
-                    attachmentsList.add(journal.mapExtractPdfPath)
-                } else {
-                    val expDir = repository.getExportDirectory()
-                    val pdfs = expDir.listFiles { f -> f.name.startsWith("So_Do_Trich_Luc_") && f.extension.equals("pdf", ignoreCase = true) }
-                    pdfs?.maxByOrNull { it.lastModified() }?.let {
-                        if (System.currentTimeMillis() - it.lastModified() < 24 * 3600 * 1000L) {
-                            attachmentsList.add(it.absolutePath)
-                        }
-                    }
-                }
+                extractPdfs.forEach { attachmentsList.add(it.absolutePath) }
                 val attachmentPaths = attachmentsList.joinToString("|")
                 withContext(Dispatchers.Main) {
                     EmailSenderHelper.sendEmail(context, recipient, subject, body, attachmentPaths)
@@ -1801,12 +2153,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                     Log.i("MainViewModel", "Đã đồng bộ sơ đồ trích lục lên Web-Admin: ${targetPdf.name}")
                 }
                 com.baoverung.app.service.GoogleDriveSyncWorker.triggerImmediateSync(context ?: getApplication())
-
-                val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date(data.timestamp))
-                val journal = dailyJournals.value.find { it.dateStr == todayStr }
-                if (journal != null) {
-                    repository.db.dailyJournalDao().update(journal.copy(mapExtractPdfPath = targetPdf.absolutePath))
-                }
             } catch (e: Throwable) {
                 Log.e("MainViewModel", "onMapExtractPdfGenerated error: ${e.message}", e)
             }
@@ -1822,7 +2168,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
             try {
                 val user = _userSession.value
                 val currentSystem = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value }
-                    ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS[0]
+                    ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.firstOrNull() ?: com.baoverung.app.gis.CoordinateSystemConverter.getActiveSystem(_activeCoordinateSystem.value)
                 val (vx, vy) = CoordinateSystemConverter.fromWgs84(wp.latitude, wp.longitude, currentSystem)
                 val cleanOfficer = ReportNamingHelper.cleanOfficerName(user.displayName)
                 val dateStr = ReportNamingHelper.formatDate(wp.timestampUtc)
@@ -1851,7 +2197,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
             try {
                 val user = _userSession.value
                 val currentSystem = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value }
-                    ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS[0]
+                    ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.firstOrNull() ?: com.baoverung.app.gis.CoordinateSystemConverter.getActiveSystem(_activeCoordinateSystem.value)
                 val (vx, vy) = CoordinateSystemConverter.fromWgs84(p.centroidLat, p.centroidLon, currentSystem)
                 val cleanOfficer = ReportNamingHelper.cleanOfficerName(user.displayName)
                 val dateStr = ReportNamingHelper.formatDate(p.timestampUtc)
@@ -1884,6 +2230,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                 val targetGpx = File(repository.getExportDirectory(), gpxFileName)
                 if (!t.gpxFilePath.isNullOrBlank() && File(t.gpxFilePath).exists()) {
                     File(t.gpxFilePath).copyTo(targetGpx, overwrite = true)
+                } else {
+                    val pts = repository.parseTrackPoints(t.pointsJson)
+                    if (pts.isNotEmpty()) {
+                        GpxExporter.exportTrackLogToGpx(t, pts, targetGpx, user.displayName, user.phoneNumber)
+                    }
                 }
                 val gpxFileToAttach = if (targetGpx.exists()) targetGpx else t.gpxFilePath?.let { File(it) }
                 val attachments = gpxFileToAttach?.absolutePath ?: ""
@@ -1906,13 +2257,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                 val user = _userSession.value
                 val cleanOfficer = ReportNamingHelper.cleanOfficerName(user.displayName)
                 val sdf = java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault())
-                val dateWaypoints = waypoints.value.filter { sdf.format(java.util.Date(it.timestampUtc)) == d }
-                val dateTracks = trackLogs.value.filter { sdf.format(java.util.Date(it.startTimeUtc)) == d }
-                val datePatrols = patrolLogs.value.filter { sdf.format(java.util.Date(it.discoveryTimeUtc)) == d }
+                fun isEditedItem(title: String?, desc: String? = null, category: String? = null): Boolean {
+                    val t = title.orEmpty().trim()
+                    val descStr = desc.orEmpty()
+                    return t.endsWith("Đã sửa", ignoreCase = true) ||
+                        t.contains("Đã sửa", ignoreCase = true) ||
+                        t.startsWith("GIS_") ||
+                        descStr.contains("[ĐÃ SỬA]", ignoreCase = true) ||
+                        descStr.contains("Đã sửa", ignoreCase = true) ||
+                        category == "EDITED_LINE" ||
+                        category == "EDITED_GIS_LINE"
+                }
+                val dateWaypoints = waypoints.value.filter { sdf.format(java.util.Date(it.timestampUtc)) == d && !isEditedItem(it.title, it.description) }
+                val dateTracks = trackLogs.value.filter { sdf.format(java.util.Date(it.startTimeUtc)) == d && !isEditedItem(it.title, category = it.category) }
+                val datePatrols = patrolLogs.value.filter { sdf.format(java.util.Date(it.discoveryTimeUtc)) == d && !isEditedItem(it.incidentType, it.notes) }
                 val dateFF = floraFaunaLogs.value.filter { sdf.format(java.util.Date(it.timestampUtc)) == d }
                 val dateNI = naturalImpactLogs.value.filter { sdf.format(java.util.Date(it.timestampUtc)) == d }
-                val datePolygons = polygons.value.filter { sdf.format(java.util.Date(it.timestampUtc)) == d }
-                val dayJournal = dailyJournals.value.find { it.dateStr == d || sdf.format(java.util.Date(it.timestampUtc)) == d }
+                val datePolygons = polygons.value.filter { sdf.format(java.util.Date(it.timestampUtc)) == d && !isEditedItem(it.title, it.description) }
+                val isoFmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                val isoDate = try { sdf.parse(d)?.let { isoFmt.format(it) } ?: "" } catch (_: Exception) { "" }
+                val dayJournal = dailyJournals.value.find {
+                    it.dateStr == d ||
+                        (isoDate.isNotEmpty() && it.dateStr == isoDate) ||
+                        sdf.format(java.util.Date(it.timestampUtc)) == d
+                }
 
                 val pkg = repository.exportFilteredDailyReportPackage(
                     waypoints = dateWaypoints,
@@ -1933,6 +2301,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                         "- Số lượng vùng diện tích: ${datePolygons.size}\n" +
                         "- Số lượng hình ảnh hiện trường đính kèm: ${pkg.photoFiles.size} ảnh\n" +
                         "- Nhật ký công tác ngày: ${if (dayJournal != null) "Đã hoàn thành" else "Chưa lập"}" +
+                        (if (pkg.mapExtractFiles.isNotEmpty()) "\n- Sơ đồ trích lục đính kèm: ${pkg.mapExtractFiles.size} tệp (${pkg.mapExtractFiles.joinToString(", ") { it.name }})" else "") +
                         if (pkg.zipFile != null) "\n(Gói dữ liệu lớn > 10MB: Đã nén trọn vẹn 100% hình ảnh, báo cáo Word và GPX vào file .ZIP đính kèm)" else ""
                 
                 val attachmentPaths = if (pkg.zipFile != null) {
@@ -1952,9 +2321,63 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
             }
         } 
     }
+
+    fun deleteAllDataByDate(context: Context, dateStr: String) {
+        if (isReadOnlyUser()) {
+            notifyReadOnlyRestriction(context)
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val sdf = java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault())
+                val isoFmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                val isoDate = try { sdf.parse(dateStr)?.let { isoFmt.format(it) } ?: "" } catch (_: Exception) { "" }
+
+                val dateWaypoints = waypoints.value.filter { sdf.format(java.util.Date(it.timestampUtc)) == dateStr }
+                val dateTracks = trackLogs.value.filter { sdf.format(java.util.Date(it.startTimeUtc)) == dateStr }
+                val datePatrols = patrolLogs.value.filter { sdf.format(java.util.Date(it.discoveryTimeUtc)) == dateStr }
+                val dateFF = floraFaunaLogs.value.filter { sdf.format(java.util.Date(it.timestampUtc)) == dateStr }
+                val dateNI = naturalImpactLogs.value.filter { sdf.format(java.util.Date(it.timestampUtc)) == dateStr }
+                val datePolygons = polygons.value.filter { sdf.format(java.util.Date(it.timestampUtc)) == dateStr }
+                val dateJournals = dailyJournals.value.filter {
+                    it.dateStr == dateStr ||
+                        (isoDate.isNotEmpty() && it.dateStr == isoDate) ||
+                        sdf.format(java.util.Date(it.timestampUtc)) == dateStr
+                }
+
+                dateWaypoints.forEach { repository.deleteWaypoint(it.id) }
+                dateTracks.forEach { repository.deleteTrackLog(it.id) }
+                datePatrols.forEach { repository.deletePatrolLog(it.id) }
+                dateFF.forEach { repository.deleteFloraFaunaLog(it.id) }
+                dateNI.forEach { repository.deleteNaturalImpactLog(it.id) }
+                datePolygons.forEach { repository.deletePolygon(it.id) }
+                dateJournals.forEach { repository.deleteDailyJournal(it.id) }
+
+                val deletedCount = dateWaypoints.size + dateTracks.size + datePatrols.size +
+                    dateFF.size + dateNI.size + datePolygons.size + dateJournals.size
+
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(
+                        context,
+                        "Đã xóa toàn bộ $deletedCount mục dữ liệu ngày $dateStr",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (e: Throwable) {
+                Log.e("MainViewModel", "deleteAllDataByDate error: ${e.message}", e)
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(
+                        context,
+                        "Lỗi khi xóa dữ liệu ngày $dateStr: ${e.message}",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    }
     fun sendPendingEmails(c: Context) { viewModelScope.launch(Dispatchers.IO) { try { val list = repository.emailQueueFlow.first(); if (list.isEmpty()) return@launch; EmailSenderHelper.sendEmailQueueBatch(c, list); list.forEach { repository.markEmailSent(it.id) } } catch (e: Throwable) { e.printStackTrace() } } }
 
-    fun sendPatrolLogEmail(c: Context, p: PatrolLogEntity) { 
+    fun sendPatrolLogEmail(c: Context, p: PatrolLogEntity, selectedExtractPdfs: List<File> = emptyList()) { 
         viewModelScope.launch(Dispatchers.IO) { 
             try {
                 val user = _userSession.value
@@ -1977,15 +2400,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                 val gpxFile = File(repository.getExportDirectory(), gpxFileName)
                 GpxExporter.exportPatrolLogToGpx(p, gpxFile)
 
-                val sysObj = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value } ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS[0]
+                val sysObj = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value } ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.firstOrNull() ?: com.baoverung.app.gis.CoordinateSystemConverter.getActiveSystem(_activeCoordinateSystem.value)
                 val (vx, vy) = com.baoverung.app.gis.CoordinateSystemConverter.fromWgs84(p.latitude, p.longitude, sysObj)
                 val photos = com.baoverung.app.util.PhotoAttachmentScanner.extractPhotosFromPathString(c, p.photoPath)
-                val details = "Sự vụ: ${p.incidentType}\nĐịa điểm: ${p.violationLocation}\nTọa độ: X=${String.format("%.2f", vx)}, Y=${String.format("%.2f", vy)} ($sysName)\nHình ảnh hiện trường: ${photos.size} ảnh"
+                val extractPdfs = (com.baoverung.app.util.MapExtractAttachmentHelper.resolveExtractPdfFiles(c, p.mapExtractPdfPath) + selectedExtractPdfs)
+                    .filter { it.exists() && it.length() > 0L }
+                    .distinctBy { it.name.lowercase() }
+                val tkKhLo = listOfNotNull(
+                    p.compartment.takeIf { it.isNotBlank() }?.let { "TK $it" },
+                    p.subCompartment.takeIf { it.isNotBlank() }?.let { "Khoảnh $it" },
+                    p.plot.takeIf { it.isNotBlank() }?.let { "Lô $it" }
+                ).joinToString(", ")
+                val extractInfoLine = if (extractPdfs.isNotEmpty()) "\nSơ đồ trích lục đính kèm: ${extractPdfs.joinToString(", ") { it.name }}" else ""
+                val details = buildString {
+                    if (p.incidentType.isNotBlank()) appendLine("Sự vụ: ${p.incidentType}")
+                    if (p.violationLocation.isNotBlank()) appendLine("Địa điểm: ${p.violationLocation}")
+                    if (tkKhLo.isNotBlank()) appendLine("Tiểu khu / Khoảnh / Lô: $tkKhLo")
+                    if (p.forestCategory.isNotBlank()) appendLine("Loại rừng: ${p.forestCategory}")
+                    if (p.forestOwner.isNotBlank()) appendLine("Lâm phần: ${p.forestOwner}")
+                    if (p.confiscatedVolume.isNotBlank()) appendLine("Khối lượng: ${p.confiscatedVolume}")
+                    appendLine("Tọa độ: X=${String.format("%.2f", vx)}, Y=${String.format("%.2f", vy)} ($sysName)")
+                    append("Hình ảnh hiện trường: ${photos.size} ảnh$extractInfoLine")
+                }
                 
                 val attachmentList = mutableListOf<String>()
                 if (reportFile.exists()) attachmentList.add(reportFile.absolutePath)
                 if (gpxFile.exists()) attachmentList.add(gpxFile.absolutePath)
                 photos.forEach { attachmentList.add(it.absolutePath) }
+                extractPdfs.forEach { attachmentList.add(it.absolutePath) }
                 val attachments = attachmentList.joinToString("|")
                 val subject = ReportNamingHelper.patrolEmailSubject(p.incidentType, cleanOfficer, dateStr)
                 withContext(Dispatchers.Main) {
@@ -2007,7 +2449,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                 val cleanOfficer = ReportNamingHelper.cleanOfficerName(user.displayName)
                 val dateStr = ReportNamingHelper.formatDate(log.timestampUtc)
                 val sysName = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value }?.name ?: _activeCoordinateSystem.value
-                val sysObj = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value } ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS[0]
+                val sysObj = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value } ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.firstOrNull() ?: com.baoverung.app.gis.CoordinateSystemConverter.getActiveSystem(_activeCoordinateSystem.value)
                 val (vx, vy) = com.baoverung.app.gis.CoordinateSystemConverter.fromWgs84(log.latitude, log.longitude, sysObj)
                 val reportFileName = ReportNamingHelper.floraFaunaWord(cleanOfficer, dateStr, log.id)
                 val reportFile = File(repository.getExportDirectory(), reportFileName)
@@ -2027,12 +2469,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
 
                 val speciesName = log.vietnameseName.ifEmpty { log.scientificName.ifEmpty { log.appearanceDescription } }
                 val photos = com.baoverung.app.util.PhotoAttachmentScanner.extractPhotosFromPathString(c, log.photoPath)
-                val details = "Động thực vật: $speciesName\nSố lượng: ${log.count}\nSinh cảnh: ${log.habitatType}\nTọa độ: X=${String.format("%.1f", vx)}, Y=${String.format("%.1f", vy)} ($sysName)\nHình ảnh hiện trường: ${photos.size} ảnh"
+                val extractPdfs = com.baoverung.app.util.MapExtractAttachmentHelper.resolveExtractPdfFiles(c, log.mapExtractPdfPath)
+                val extractInfoLine = if (extractPdfs.isNotEmpty()) "\nSơ đồ trích lục đính kèm: ${extractPdfs.joinToString(", ") { it.name }}" else ""
+                val tkKhLo = listOfNotNull(
+                    log.compartment.takeIf { it.isNotBlank() }?.let { "TK $it" },
+                    log.subCompartment.takeIf { it.isNotBlank() }?.let { "Khoảnh $it" },
+                    log.plot.takeIf { it.isNotBlank() }?.let { "Lô $it" }
+                ).joinToString(", ")
+                val details = buildString {
+                    if (speciesName.isNotBlank()) appendLine("Động thực vật: $speciesName")
+                    if (log.protectionGroup.isNotBlank()) appendLine("Phân nhóm: ${log.protectionGroup}")
+                    if (log.count.isNotBlank()) appendLine("Số lượng: ${log.count}")
+                    if (log.habitatType.isNotBlank()) appendLine("Sinh cảnh: ${log.habitatType}")
+                    if (log.forestCategory.isNotBlank()) appendLine("Loại rừng: ${log.forestCategory}")
+                    if (log.forestOwner.isNotBlank()) appendLine("Lâm phần: ${log.forestOwner}")
+                    if (tkKhLo.isNotBlank()) appendLine("Tiểu khu / Khoảnh / Lô: $tkKhLo")
+                    appendLine("Tọa độ: X=${String.format("%.1f", vx)}, Y=${String.format("%.1f", vy)} ($sysName)")
+                    append("Hình ảnh hiện trường: ${photos.size} ảnh$extractInfoLine")
+                }
                 
                 val attachmentList = mutableListOf<String>()
                 if (reportFile.exists()) attachmentList.add(reportFile.absolutePath)
                 if (gpxFile.exists()) attachmentList.add(gpxFile.absolutePath)
                 photos.forEach { attachmentList.add(it.absolutePath) }
+                extractPdfs.forEach { attachmentList.add(it.absolutePath) }
                 val attachments = attachmentList.joinToString("|")
                 val subject = ReportNamingHelper.floraFaunaEmailSubject(speciesName, cleanOfficer, dateStr)
                 withContext(Dispatchers.Main) {
@@ -2054,7 +2514,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                 val cleanOfficer = ReportNamingHelper.cleanOfficerName(user.displayName)
                 val dateStr = ReportNamingHelper.formatDate(log.timestampUtc)
                 val sysName = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value }?.name ?: _activeCoordinateSystem.value
-                val sysObj = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value } ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS[0]
+                val sysObj = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value } ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.firstOrNull() ?: com.baoverung.app.gis.CoordinateSystemConverter.getActiveSystem(_activeCoordinateSystem.value)
                 val (vx, vy) = com.baoverung.app.gis.CoordinateSystemConverter.fromWgs84(log.latitude, log.longitude, sysObj)
                 val reportFileName = ReportNamingHelper.naturalImpactWord(cleanOfficer, dateStr, log.id)
                 val reportFile = File(repository.getExportDirectory(), reportFileName)
@@ -2072,16 +2532,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                 val gpxFile = File(repository.getExportDirectory(), gpxFileName)
                 GpxExporter.exportNaturalImpactToGpx(log, gpxFile)
 
-                val cause = log.impactType.ifEmpty { if (log.cause == "Khác") log.otherCause else log.cause }
+                val finalCause = if (log.cause == "Khác") log.otherCause else log.cause
+                val impactLabel = listOf(log.impactType, finalCause).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" - ")
                 val photos = com.baoverung.app.util.PhotoAttachmentScanner.extractPhotosFromPathString(c, log.photoPath)
-                val details = "Tác động tự nhiên: $cause\nDiện tích: ${log.affectedArea}\nThiệt hại: ${log.resourceDamage}\nTọa độ: X=${String.format("%.1f", vx)}, Y=${String.format("%.1f", vy)} ($sysName)\nHình ảnh hiện trường: ${photos.size} ảnh"
+                val extractPdfs = com.baoverung.app.util.MapExtractAttachmentHelper.resolveExtractPdfFiles(c, log.mapExtractPdfPath)
+                val extractInfoLine = if (extractPdfs.isNotEmpty()) "\nSơ đồ trích lục đính kèm: ${extractPdfs.joinToString(", ") { it.name }}" else ""
+                val tkKhLo = listOfNotNull(
+                    log.compartment.takeIf { it.isNotBlank() }?.let { "TK $it" },
+                    log.subCompartment.takeIf { it.isNotBlank() }?.let { "Khoảnh $it" },
+                    log.plot.takeIf { it.isNotBlank() }?.let { "Lô $it" }
+                ).joinToString(", ")
+                val details = buildString {
+                    if (impactLabel.isNotBlank()) appendLine("Tác động tự nhiên: $impactLabel")
+                    if (log.affectedArea.isNotBlank() || log.affectedAreaHa > 0) {
+                        val areaStr = listOfNotNull(
+                            log.affectedArea.takeIf { it.isNotBlank() },
+                            log.affectedAreaHa.takeIf { it > 0.0 }?.let { "$it ha" }
+                        ).joinToString(" / ")
+                        appendLine("Diện tích: $areaStr")
+                    }
+                    if (log.resourceDamage.isNotBlank()) appendLine("Thiệt hại: ${log.resourceDamage}")
+                    if (log.damageVolume.isNotBlank()) appendLine("Khối lượng thiệt hại: ${log.damageVolume}")
+                    if (log.forestCategory.isNotBlank()) appendLine("Loại rừng: ${log.forestCategory}")
+                    if (log.forestOwner.isNotBlank()) appendLine("Lâm phần: ${log.forestOwner}")
+                    if (tkKhLo.isNotBlank()) appendLine("Tiểu khu / Khoảnh / Lô: $tkKhLo")
+                    appendLine("Tọa độ: X=${String.format("%.1f", vx)}, Y=${String.format("%.1f", vy)} ($sysName)")
+                    append("Hình ảnh hiện trường: ${photos.size} ảnh$extractInfoLine")
+                }
                 
                 val attachmentList = mutableListOf<String>()
                 if (reportFile.exists()) attachmentList.add(reportFile.absolutePath)
                 if (gpxFile.exists()) attachmentList.add(gpxFile.absolutePath)
                 photos.forEach { attachmentList.add(it.absolutePath) }
+                extractPdfs.forEach { attachmentList.add(it.absolutePath) }
                 val attachments = attachmentList.joinToString("|")
-                val subject = ReportNamingHelper.naturalImpactEmailSubject(cause, cleanOfficer, dateStr)
+                val subject = ReportNamingHelper.naturalImpactEmailSubject(impactLabel, cleanOfficer, dateStr)
                 withContext(Dispatchers.Main) {
                     EmailSenderHelper.sendEmail(c, repository.prefs.defaultRecipientEmail, subject, generateReportBody(ReportNamingHelper.TITLE_NATURAL_IMPACT_WORD, details), attachments)
                 }
@@ -2200,19 +2685,375 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
     )
     private val _importState = MutableStateFlow(ImportState()); val importState: StateFlow<ImportState> = _importState.asStateFlow()
 
-    private fun countGisFeatures(file: File, extension: String): Int {
-        val sysCm = repository.prefs.vn2000CentralMeridian
-        val sysZd = repository.prefs.vn2000ZoneDegrees
-        try {
-            com.baoverung.app.gis.NativeGdalParser.initGdalData(getApplication())
-            val nativeFeats = com.baoverung.app.gis.NativeGdalParser.readGisLayerNativeSafe(getApplication(), file.absolutePath, 0L, sysCm, sysZd)
-            if (nativeFeats != null && nativeFeats.isNotEmpty()) {
-                return nativeFeats.size
+    data class DriveDownloadState(
+        val folderTitle: String = "",
+        val isListing: Boolean = false,
+        val files: List<com.baoverung.app.gis.GoogleDriveFolderDownloader.DriveGisEntry> = emptyList(),
+        val isDownloading: Boolean = false,
+        val currentFileIndex: Int = 0,
+        val totalFilesToDownload: Int = 0,
+        val currentFileName: String = "",
+        val downloadedBytes: Long = 0L,
+        val totalBytes: Long = -1L,
+        val statusMessage: String = "",
+        val errorMessage: String? = null,
+        val completedCount: Int = 0,
+        val lastImportedLayerId: Long? = null
+    )
+
+    private val _driveDownloadState = MutableStateFlow(DriveDownloadState())
+    val driveDownloadState: StateFlow<DriveDownloadState> = _driveDownloadState.asStateFlow()
+    private var driveDownloadJob: kotlinx.coroutines.Job? = null
+
+    fun fetchDriveGisFiles(
+        folderId: String = com.baoverung.app.gis.GoogleDriveFolderDownloader.DEFAULT_GIS_FOLDER_ID
+    ) {
+        if (!_userSession.value.isActivated()) {
+            _driveDownloadState.update {
+                it.copy(
+                    isListing = false,
+                    errorMessage = "Chức năng tải bản đồ GIS trực tuyến yêu cầu kích hoạt mã Key."
+                )
             }
-        } catch (e: Exception) {
-            Log.w("MainViewModel", "Native feature count error: ${e.message}")
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            _driveDownloadState.update {
+                it.copy(
+                    isListing = true,
+                    errorMessage = null,
+                    statusMessage = "",
+                    completedCount = if (it.isDownloading) it.completedCount else 0,
+                    lastImportedLayerId = if (it.isDownloading) it.lastImportedLayerId else null
+                )
+            }
+            try {
+                val (folderTitle, entries) = com.baoverung.app.gis.GoogleDriveFolderDownloader.listGisFilesInFolder(folderId)
+                _driveDownloadState.update {
+                    it.copy(
+                        folderTitle = folderTitle.ifBlank { "Kho bản đồ GIS trực tuyến" },
+                        isListing = false,
+                        files = entries,
+                        errorMessage = null
+                    )
+                }
+                // Truy vấn dung lượng nền cho các tệp để hiển thị chi tiết trước khi tải
+                for (entry in entries.take(20)) {
+                    val size = com.baoverung.app.gis.GoogleDriveFolderDownloader.probeFileSize(entry.fileId)
+                    if (size > 0L) {
+                        _driveDownloadState.update { state ->
+                            if (state.files.none { f -> f.fileId == entry.fileId }) state
+                            else state.copy(
+                                files = state.files.map { f ->
+                                    if (f.fileId == entry.fileId) f.copy(sizeBytes = size) else f
+                                }
+                            )
+                        }
+                    }
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                _driveDownloadState.update {
+                    it.copy(
+                        isListing = false,
+                        errorMessage = e.message ?: "Không thể tải danh sách tệp từ Google Drive."
+                    )
+                }
+            }
+        }
+    }
+
+    fun cancelDriveGisDownload() {
+        driveDownloadJob?.cancel()
+        driveDownloadJob = null
+        _driveDownloadState.update {
+            it.copy(
+                isDownloading = false,
+                statusMessage = "Đã hủy tải bản đồ.",
+                downloadedBytes = 0L,
+                totalBytes = -1L
+            )
+        }
+    }
+
+    fun zoomToLayerById(layerId: Long, onReady: () -> Unit = {}) {
+        viewModelScope.launch {
+            val layer = withContext(Dispatchers.IO) {
+                repository.db.gisLayerDao().getAllGisLayersList().find { it.id == layerId }
+            }
+            if (layer != null) {
+                zoomToLayer(layer)
+                onReady()
+            }
+        }
+    }
+
+    fun downloadAndImportDriveGisFiles(
+        context: Context,
+        entries: List<com.baoverung.app.gis.GoogleDriveFolderDownloader.DriveGisEntry>
+    ) {
+        if (!_userSession.value.isActivated()) {
+            _driveDownloadState.update {
+                it.copy(
+                    isDownloading = false,
+                    errorMessage = "Chức năng tải bản đồ GIS trực tuyến yêu cầu kích hoạt mã Key."
+                )
+            }
+            return
+        }
+        if (isReadOnlyUser()) {
+            notifyReadOnlyRestriction(context)
+            return
+        }
+        if (entries.isEmpty()) return
+
+        driveDownloadJob?.cancel()
+        driveDownloadJob = viewModelScope.launch(Dispatchers.IO) {
+            val appCtx = context.applicationContext
+            val driveRootDir = File(appCtx.filesDir, "imported_gis/drive_maps").apply { mkdirs() }
+            var importedCount = 0
+            var lastLayerId: Long? = null
+
+            _driveDownloadState.update {
+                it.copy(
+                    isDownloading = true,
+                    currentFileIndex = 0,
+                    totalFilesToDownload = entries.size,
+                    currentFileName = "",
+                    downloadedBytes = 0L,
+                    totalBytes = -1L,
+                    statusMessage = "Đang chuẩn bị tải ${entries.size} tệp bản đồ GIS...",
+                    errorMessage = null,
+                    completedCount = 0,
+                    lastImportedLayerId = null
+                )
+            }
+
+            try {
+                entries.forEachIndexed { idx, entry ->
+                    val safeDirName = "item_${System.currentTimeMillis()}_$idx"
+                    val itemDir = File(driveRootDir, safeDirName).apply { mkdirs() }
+                    val safePrimaryName = entry.name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                    val destPrimaryFile = File(itemDir, safePrimaryName)
+
+                    _driveDownloadState.update {
+                        it.copy(
+                            currentFileIndex = idx + 1,
+                            currentFileName = entry.name,
+                            downloadedBytes = 0L,
+                            totalBytes = entry.sizeBytes,
+                            statusMessage = "Đang tải ${entry.name} (${idx + 1}/${entries.size})..."
+                        )
+                    }
+
+                    com.baoverung.app.gis.GoogleDriveFolderDownloader.downloadFile(
+                        fileId = entry.fileId,
+                        destFile = destPrimaryFile,
+                        expectedExtension = entry.extension
+                    ) { readBytes, total ->
+                        _driveDownloadState.update { st ->
+                            st.copy(
+                                downloadedBytes = readBytes,
+                                totalBytes = if (total > 0L) total else st.totalBytes
+                            )
+                        }
+                    }
+
+                    for (comp in entry.companionFiles) {
+                        val safeCompName = comp.name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                        val destCompFile = File(itemDir, safeCompName)
+                        _driveDownloadState.update {
+                            it.copy(statusMessage = "Đang tải tệp phụ trợ ${comp.name}...")
+                        }
+                        com.baoverung.app.gis.GoogleDriveFolderDownloader.downloadFile(
+                            fileId = comp.fileId,
+                            destFile = destCompFile,
+                            expectedExtension = comp.name.substringAfterLast(".", "")
+                        )
+                    }
+
+                    _driveDownloadState.update {
+                        it.copy(statusMessage = "Đang nạp ${entry.name} vào lớp GIS...")
+                    }
+
+                    val importedIds = importDownloadedLocalGisFile(appCtx, destPrimaryFile)
+                    if (importedIds.isNotEmpty()) {
+                        importedCount += importedIds.size
+                        lastLayerId = importedIds.last()
+                    }
+                }
+
+                withContext(Dispatchers.Main) {
+                    _driveDownloadState.update {
+                        it.copy(
+                            isDownloading = false,
+                            completedCount = importedCount,
+                            lastImportedLayerId = lastLayerId,
+                            statusMessage = "Đã tải và nạp thành công $importedCount lớp bản đồ GIS!",
+                            errorMessage = null
+                        )
+                    }
+                    android.widget.Toast.makeText(
+                        appCtx,
+                        "Đã tải & nạp $importedCount lớp GIS ngoại tuyến!",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                _driveDownloadState.update {
+                    it.copy(
+                        isDownloading = false,
+                        errorMessage = e.message ?: "Lỗi khi tải tệp bản đồ từ Google Drive."
+                    )
+                }
+            }
+        }
+    }
+
+    /** Nạp tệp GIS đã tải về máy (hỗ trợ cả giải nén ZIP an toàn) và thay thế lớp trùng tên cùng định dạng. */
+    private suspend fun importDownloadedLocalGisFile(context: Context, localFile: File): List<Long> {
+        val ext = localFile.extension.lowercase()
+        if (ext == "zip") {
+            val extractDir = File(localFile.parentFile, "unzipped_${localFile.nameWithoutExtension}").apply { mkdirs() }
+            val canonicalExtractRoot = extractDir.canonicalFile
+            java.util.zip.ZipInputStream(localFile.inputStream().buffered()).use { zis ->
+                var zipEntry = zis.nextEntry
+                while (zipEntry != null) {
+                    if (!zipEntry.isDirectory) {
+                        val outFile = File(canonicalExtractRoot, zipEntry.name).canonicalFile
+                        if (!outFile.path.startsWith(canonicalExtractRoot.path + File.separator)) {
+                            throw SecurityException("Đường dẫn trong tệp ZIP không hợp lệ: ${zipEntry.name}")
+                        }
+                        outFile.parentFile?.mkdirs()
+                        outFile.outputStream().use { out -> zis.copyTo(out) }
+                    }
+                    zis.closeEntry()
+                    zipEntry = zis.nextEntry
+                }
+            }
+            val innerPrimaryFiles = extractDir.walkTopDown()
+                .filter { it.isFile }
+                .filter {
+                    val t = com.baoverung.app.gis.GoogleDriveFolderDownloader.detectGisFileType(it.name)
+                    t != null && t != "ZIP"
+                }
+                .toList()
+            val addedIds = mutableListOf<Long>()
+            for (innerFile in innerPrimaryFiles) {
+                addedIds.addAll(importDownloadedLocalGisFile(context, innerFile))
+            }
+            return addedIds
         }
 
+        val gisType = com.baoverung.app.gis.GoogleDriveFolderDownloader.detectGisFileType(localFile.name) ?: return emptyList()
+        val layerName = localFile.nameWithoutExtension
+        val matchingTypes = if (gisType == "MBTILES") setOf("MBTILES", "SQLITE") else setOf(gisType)
+
+        // Xóa lớp cũ cùng tên và cùng định dạng để cập nhật sạch thay vì tạo bản sao trùng
+        val existingLayers = repository.db.gisLayerDao().getAllGisLayersList()
+        for (old in existingLayers) {
+            if (old.name.equals(layerName, ignoreCase = true) && old.fileType.uppercase() in matchingTypes) {
+                _mbtilesReaders.value[old.id]?.close()
+                _mbtilesReaders.update { it - old.id }
+                repository.deleteGisLayer(old.id)
+                try {
+                    val oldFile = File(old.filePath)
+                    if (oldFile.exists() && oldFile.absolutePath.contains("drive_maps")) {
+                        val parentItemDir = oldFile.parentFile
+                        if (parentItemDir != null && parentItemDir.parentFile?.name == "drive_maps") {
+                            parentItemDir.deleteRecursively()
+                        } else {
+                            oldFile.delete()
+                        }
+                    }
+                } catch (_: Throwable) {}
+            }
+        }
+
+        val sysDefaultCm = repository.prefs.vn2000CentralMeridian
+        val sysDefaultZd = repository.prefs.vn2000ZoneDegrees
+        val nextPriority = (repository.db.gisLayerDao().getAllGisLayersList().maxOfOrNull { it.priority } ?: 0) + 1
+
+        val layerId: Long = when (gisType) {
+            "MBTILES", "RASTER" -> {
+                val id = repository.addGisLayer(layerName, gisType, localFile.absolutePath, 0.0, 0, nextPriority, null)
+                _gisRefreshTrigger.value++
+                id
+            }
+            "KML", "GEOJSON", "GPX" -> {
+                val id = repository.addGisLayer(layerName, gisType, localFile.absolutePath, 0.0, 0, nextPriority, null)
+                val layer = repository.db.gisLayerDao().getAllGisLayersList().find { it.id == id }
+                if (layer != null) repository.cacheLayerFeatures(layer)
+                _gisRefreshTrigger.value++
+                id
+            }
+            "SHP" -> {
+                val staged = com.baoverung.app.gis.ShapefileSafHelper.stageFileSetFromFile(context, localFile)
+                val stagedPath = staged.shpPath
+                    ?: throw IllegalStateException(
+                        if (staged.missingExtensions.isNotEmpty())
+                            "Thiếu bộ tệp Shapefile (.SHP/.DBF/.SHX): ${staged.missingExtensions.joinToString(", ")}"
+                        else staged.error ?: "Không thể nạp tệp Shapefile."
+                    )
+                var cm = sysDefaultCm
+                var zd = sysDefaultZd
+                val parent = File(stagedPath).parentFile
+                val base = File(stagedPath).nameWithoutExtension
+                val prjFile = listOf("$base.prj", "$base.PRJ", "${base.lowercase()}.prj", "${base.uppercase()}.PRJ")
+                    .mapNotNull { if (parent != null) File(parent, it) else null }
+                    .firstOrNull { it.exists() }
+                if (prjFile != null) {
+                    try {
+                        com.baoverung.app.gis.PrjParser.parsePrjText(prjFile.readText())?.let {
+                            cm = it.centralMeridian
+                            zd = it.zoneDegrees
+                        }
+                    } catch (_: Exception) {}
+                }
+                val id = repository.addGisLayer(layerName, "SHP", stagedPath, cm, zd, nextPriority, null)
+                val layer = repository.db.gisLayerDao().getAllGisLayersList().find { it.id == id }
+                if (layer != null) repository.cacheLayerFeatures(layer)
+                _gisRefreshTrigger.value++
+                id
+            }
+            "TAB" -> {
+                val staged = com.baoverung.app.gis.MapInfoSafHelper.stageFileSetFromFile(context, localFile)
+                val stagedPath = staged.tabPath
+                    ?: throw IllegalStateException(
+                        if (staged.missingExtensions.isNotEmpty())
+                            "Thiếu bộ tệp MapInfo (.TAB/.MAP/.ID/.DAT): ${staged.missingExtensions.joinToString(", ")}"
+                        else staged.error ?: "Không thể nạp tệp MapInfo."
+                    )
+                var cm = sysDefaultCm
+                var zd = sysDefaultZd
+                try {
+                    val tabText = File(stagedPath).readText()
+                    CoordinateSystemConverter.extractVn2000Metadata(tabText)?.let {
+                        cm = it.centralMeridian
+                        zd = it.zoneDegrees
+                    }
+                } catch (_: Exception) {}
+                val id = repository.addGisLayer(layerName, "TAB", stagedPath, cm, zd, nextPriority, null)
+                val layer = repository.db.gisLayerDao().getAllGisLayersList().find { it.id == id }
+                if (layer != null) repository.cacheLayerFeatures(layer)
+                _gisRefreshTrigger.value++
+                id
+            }
+            else -> {
+                val id = repository.addGisLayer(layerName, gisType, localFile.absolutePath, sysDefaultCm, sysDefaultZd, nextPriority, null)
+                val layer = repository.db.gisLayerDao().getAllGisLayersList().find { it.id == id }
+                if (layer != null) repository.cacheLayerFeatures(layer)
+                _gisRefreshTrigger.value++
+                id
+            }
+        }
+        return listOf(layerId)
+    }
+
+    private fun countGisFeatures(file: File, extension: String): Int {
         return try {
             when (extension.lowercase()) {
                 "shp" -> {
@@ -2228,7 +3069,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                             val hb = java.nio.ByteBuffer.wrap(header).order(java.nio.ByteOrder.LITTLE_ENDIAN)
                             hb.getInt(4)
                         }
-                    } else 0
+                    } else {
+                        val shxFile = listOf("$base.shx", "$base.SHX", "${base.lowercase()}.shx", "${base.uppercase()}.SHX")
+                            .mapNotNull { if (parent != null) File(parent, it) else null }
+                            .firstOrNull { it.exists() }
+                        if (shxFile != null && shxFile.length() > 100L) ((shxFile.length() - 100L) / 8L).toInt() else 0
+                    }
                 }
                 "tab", "mif" -> {
                     val base = file.nameWithoutExtension
@@ -2250,40 +3096,81 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                         if (idFile != null) (idFile.length() / 4).toInt() else 0
                     }
                 }
-                "kml", "kmz" -> {
-                    val text = try { file.readText() } catch (e: Exception) { "" }
-                    val count = "<Placemark".toRegex(RegexOption.IGNORE_CASE).findAll(text).count()
+                "kml" -> {
+                    var count = 0
+                    file.bufferedReader().useLines { lines ->
+                        lines.forEach { line ->
+                            if (line.contains("<Placemark", ignoreCase = true)) count++
+                        }
+                    }
+                    if (count > 0) count else 1
+                }
+                "kmz" -> {
+                    var count = 0
+                    java.util.zip.ZipInputStream(file.inputStream().buffered()).use { zis ->
+                        var entry = zis.nextEntry
+                        while (entry != null) {
+                            if (!entry.isDirectory && entry.name.endsWith(".kml", ignoreCase = true)) {
+                                val reader = java.io.BufferedReader(java.io.InputStreamReader(zis))
+                                var line = reader.readLine()
+                                while (line != null) {
+                                    if (line.contains("<Placemark", ignoreCase = true)) count++
+                                    line = reader.readLine()
+                                }
+                            }
+                            zis.closeEntry()
+                            entry = zis.nextEntry
+                        }
+                    }
                     if (count > 0) count else 1
                 }
                 "gpx" -> {
-                    val text = try { file.readText() } catch (e: Exception) { "" }
-                    val trk = "<trkpt".toRegex(RegexOption.IGNORE_CASE).findAll(text).count()
-                    val wpt = "<wpt".toRegex(RegexOption.IGNORE_CASE).findAll(text).count()
-                    if (trk + wpt > 0) trk + wpt else 1
-                }
-                "geojson", "json" -> {
-                    val text = file.readText()
-                    val json = org.json.JSONObject(text)
-                    if (json.has("features")) json.getJSONArray("features").length() else 1
-                }
-                "dxf", "dwg" -> {
                     var count = 0
-                    kotlinx.coroutines.runBlocking {
-                        com.baoverung.app.gis.DxfParser.parseDxfStreaming(file, 0L, sysCm, sysZd, null) {
-                            count++
+                    file.bufferedReader().useLines { lines ->
+                        lines.forEach { line ->
+                            if (line.contains("<trkpt", ignoreCase = true) || line.contains("<wpt", ignoreCase = true)) count++
                         }
                     }
-                    count
+                    if (count > 0) count else 1
                 }
-                "dgn" -> {
-                    var count = 0
-                    kotlinx.coroutines.runBlocking {
-                        com.baoverung.app.gis.DgnParser.parseDgnStreaming(file, 0L, sysCm, sysZd, null) {
-                            count++
+                "geojson", "json", "topojson", "esrijson" -> {
+                    if (file.length() <= 4L * 1024L * 1024L) {
+                        val json = org.json.JSONObject(file.readText())
+                        if (json.has("features")) json.getJSONArray("features").length() else 1
+                    } else {
+                        var count = 0
+                        file.bufferedReader().useLines { lines ->
+                            lines.forEach { line ->
+                                if (line.contains("\"Feature\"") || line.contains("\"geometry\"")) count++
+                            }
                         }
+                        if (count > 0) count else 1
                     }
-                    count
                 }
+                "dxf" -> {
+                    // Đếm nhanh trong ASCII DXF, tránh parse lại toàn bộ tọa độ trước khi xác nhận hệ chiếu
+                    val head = ByteArray(24)
+                    val n = file.inputStream().use { it.read(head) }
+                    val isBin = n >= 18 && String(head, 0, 18, Charsets.US_ASCII) == "AutoCAD Binary DXF"
+                    if (isBin) {
+                        1
+                    } else {
+                        var count = 0
+                        file.bufferedReader().useLines { lines ->
+                            var prevLine = ""
+                            lines.forEach { line ->
+                                val t = line.trim()
+                                if (prevLine == "0" && (t == "LINE" || t == "LWPOLYLINE" || t == "POLYLINE" || t == "POINT" || t == "CIRCLE" || t == "ARC" || t == "TEXT" || t == "MTEXT" || t == "HATCH" || t == "INSERT")) {
+                                    count++
+                                }
+                                prevLine = t
+                            }
+                        }
+                        if (count > 0) count else 1
+                    }
+                }
+                "dwg" -> 1
+                "dgn" -> com.baoverung.app.gis.DgnParser.estimateDgnFeatureCountFast(file)
                 else -> 0
             }
         } catch (e: Exception) { 0 }
@@ -3007,6 +3894,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
     }
 
     fun deleteGisLayer(id: Long) { viewModelScope.launch { repository.deleteGisLayer(id); _gisRefreshTrigger.value++ } }
+    fun deleteAllGisLayers() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val currentLayers = gisLayers.value
+            currentLayers.forEach { layer ->
+                repository.deleteGisLayer(layer.id)
+            }
+            _gisRefreshTrigger.value++
+            withContext(Dispatchers.Main) {
+                android.widget.Toast.makeText(getApplication(), "Đã xóa tất cả lớp GIS", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    fun deleteGisFeature(layerId: Long, featureId: String) { viewModelScope.launch { repository.deleteGisFeature(layerId, featureId); _gisRefreshTrigger.value++ } }
     fun updateGisLayerColors(id: Long, stroke: String, fill: String) { 
         viewModelScope.launch { 
             repository.updateGisLayerColors(id, stroke, fill)
@@ -3220,7 +4120,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
     fun updateShowZoomLevel(v: Boolean) { repository.prefs.showZoomLevel = v; _showZoomLevel.value = v; refreshUiSettings() }
     fun updateShowMapCenter(v: Boolean) { repository.prefs.showMapCenter = v; _showMapCenter.value = v; refreshUiSettings() }
 
-    fun updateShowDataLabelsGlobal(v: Boolean) { repository.prefs.showDataLabelsGlobal = v; _showDataLabelsGlobal.value = v; _showLabelsGlobal.value = v; refreshUiSettings() }
+    fun updateShowDataLabelsGlobal(v: Boolean) { repository.prefs.showDataLabelsGlobal = v; repository.prefs.showLabelsGlobal = v; _showDataLabelsGlobal.value = v; _showLabelsGlobal.value = v; refreshUiSettings() }
     fun updateShowGisLabelsGlobal(v: Boolean) { repository.prefs.showGisLabelsGlobal = v; _showGisLabelsGlobal.value = v; refreshUiSettings() }
     fun updateShowLabelsGlobal(v: Boolean) { updateShowDataLabelsGlobal(v) }
     fun updateShowImagesGlobal(v: Boolean) { repository.prefs.showImagesGlobal = v; _showImagesGlobal.value = v; refreshUiSettings() }
@@ -3234,66 +4134,66 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
     fun updateShowNaturalImpactGlobal(v: Boolean) { repository.prefs.showNaturalImpactGlobal = v; _showNaturalImpactGlobal.value = v; refreshUiSettings() }
     fun updateShowEditedDataGlobal(v: Boolean) { repository.prefs.showEditedDataGlobal = v; _showEditedDataGlobal.value = v; refreshUiSettings() }
 
-    fun updateImageIconType(t: String) { repository.prefs.imageIconType = t; _imageIconType.value = t }
-    fun updateImageIconSize(s: Int) { repository.prefs.imageIconSize = s; _imageIconSize.value = s }
-    fun updateImageColor(c: String) { repository.prefs.imageColor = c; _imageColor.value = c; viewModelScope.launch { repository.updateAllImagesColor(c) } }
-    fun updateShowImageLabels(v: Boolean) { repository.prefs.showImageLabels = v; _showImageLabels.value = v }
-    fun updateImageLabelSize(s: Int) { repository.prefs.imageLabelSize = s; _imageLabelSize.value = s }
+    fun updateImageIconType(t: String) { repository.prefs.imageIconType = t; _imageIconType.value = t; refreshUiSettings() }
+    fun updateImageIconSize(s: Int) { repository.prefs.imageIconSize = s; _imageIconSize.value = s; refreshUiSettings() }
+    fun updateImageColor(c: String) { repository.prefs.imageColor = c; _imageColor.value = c; refreshUiSettings(); viewModelScope.launch { repository.updateAllImagesColor(c) } }
+    fun updateShowImageLabels(v: Boolean) { repository.prefs.showImageLabels = v; _showImageLabels.value = v; refreshUiSettings() }
+    fun updateImageLabelSize(s: Int) { repository.prefs.imageLabelSize = s; _imageLabelSize.value = s; refreshUiSettings() }
     fun updateImageQuality(q: Int) { repository.prefs.imageQuality = q; _imageQuality.value = q }
     fun updateImageResize(r: Int) { repository.prefs.imageResize = r; _imageResize.value = r }
 
-    fun updatePointIconType(t: String) { repository.prefs.pointIconType = t; _pointIconType.value = t }
-    fun updatePointIconSize(s: Int) { repository.prefs.pointIconSize = s; _pointIconSize.value = s }
-    fun updatePointColor(c: String) { repository.prefs.pointColor = c; _pointColor.value = c; viewModelScope.launch { repository.updateAllWaypointsColor(c) } }
-    fun updateShowPointLabels(v: Boolean) { repository.prefs.showPointLabels = v; _showPointLabels.value = v }
-    fun updatePointLabelSize(s: Int) { repository.prefs.pointLabelSize = s; _pointLabelSize.value = s }
+    fun updatePointIconType(t: String) { repository.prefs.pointIconType = t; _pointIconType.value = t; refreshUiSettings() }
+    fun updatePointIconSize(s: Int) { repository.prefs.pointIconSize = s; _pointIconSize.value = s; refreshUiSettings() }
+    fun updatePointColor(c: String) { repository.prefs.pointColor = c; _pointColor.value = c; refreshUiSettings(); viewModelScope.launch { repository.updateAllWaypointsColor(c) } }
+    fun updateShowPointLabels(v: Boolean) { repository.prefs.showPointLabels = v; _showPointLabels.value = v; refreshUiSettings() }
+    fun updatePointLabelSize(s: Int) { repository.prefs.pointLabelSize = s; _pointLabelSize.value = s; refreshUiSettings() }
 
-    fun updateTracklogColor(c: String) { repository.prefs.tracklogColor = c; _tracklogColor.value = c; viewModelScope.launch { repository.updateAllTracksColor(c) } }
-    fun updateTracklogWidth(w: Float) { repository.prefs.tracklogWidth = w; _tracklogWidth.value = w }
-    fun updateTracklogStyle(s: String) { repository.prefs.tracklogStyle = s; _tracklogStyle.value = s }
-    fun updateShowTracklogLabels(v: Boolean) { repository.prefs.showTracklogLabels = v; _showTracklogLabels.value = v }
-    fun updateShowTracklogValue(v: Boolean) { repository.prefs.showTracklogValue = v; _showTracklogValue.value = v }
-    fun updateTracklogFontSize(s: Int) { repository.prefs.tracklogFontSize = s; _tracklogFontSize.value = s }
+    fun updateTracklogColor(c: String) { repository.prefs.tracklogColor = c; _tracklogColor.value = c; refreshUiSettings(); viewModelScope.launch { repository.updateAllTracksColor(c) } }
+    fun updateTracklogWidth(w: Float) { repository.prefs.tracklogWidth = w; _tracklogWidth.value = w; refreshUiSettings() }
+    fun updateTracklogStyle(s: String) { repository.prefs.tracklogStyle = s; _tracklogStyle.value = s; refreshUiSettings() }
+    fun updateShowTracklogLabels(v: Boolean) { repository.prefs.showTracklogLabels = v; _showTracklogLabels.value = v; refreshUiSettings() }
+    fun updateShowTracklogValue(v: Boolean) { repository.prefs.showTracklogValue = v; _showTracklogValue.value = v; refreshUiSettings() }
+    fun updateTracklogFontSize(s: Int) { repository.prefs.tracklogFontSize = s; _tracklogFontSize.value = s; refreshUiSettings() }
 
-    fun updateLineColor(c: String) { repository.prefs.lineColor = c; _lineColor.value = c; viewModelScope.launch { repository.updateAllLinesColor(c) } }
-    fun updateLineWidth(w: Float) { repository.prefs.lineWidth = w; _lineWidth.value = w }
-    fun updateLineStyle(s: String) { repository.prefs.lineStyle = s; _lineStyle.value = s }
-    fun updateShowLineLabels(v: Boolean) { repository.prefs.showLineLabels = v; _showLineLabels.value = v }
-    fun updateShowLineValue(v: Boolean) { repository.prefs.showLineValue = v; _showLineValue.value = v }
-    fun updateLineFontSize(s: Int) { repository.prefs.lineFontSize = s; _lineFontSize.value = s }
+    fun updateLineColor(c: String) { repository.prefs.lineColor = c; _lineColor.value = c; refreshUiSettings(); viewModelScope.launch { repository.updateAllLinesColor(c) } }
+    fun updateLineWidth(w: Float) { repository.prefs.lineWidth = w; _lineWidth.value = w; refreshUiSettings() }
+    fun updateLineStyle(s: String) { repository.prefs.lineStyle = s; _lineStyle.value = s; refreshUiSettings() }
+    fun updateShowLineLabels(v: Boolean) { repository.prefs.showLineLabels = v; _showLineLabels.value = v; refreshUiSettings() }
+    fun updateShowLineValue(v: Boolean) { repository.prefs.showLineValue = v; _showLineValue.value = v; refreshUiSettings() }
+    fun updateLineFontSize(s: Int) { repository.prefs.lineFontSize = s; _lineFontSize.value = s; refreshUiSettings() }
 
-    fun updatePolygonBoundaryColor(c: String) { repository.prefs.polygonBoundaryColor = c; _polygonBoundaryColor.value = c; viewModelScope.launch { repository.updateAllPolygonsColor(c) } }
-    fun updatePolygonFillColor(c: String) { repository.prefs.polygonFillColor = c; _polygonFillColor.value = c }
-    fun updatePolygonWidth(w: Float) { repository.prefs.polygonWidth = w; _polygonWidth.value = w }
-    fun updatePolygonStyle(s: String) { repository.prefs.polygonStyle = s; _polygonStyle.value = s }
-    fun updateShowPolygonLabels(v: Boolean) { repository.prefs.showPolygonLabels = v; _showPolygonLabels.value = v }
-    fun updateShowPolygonValue(v: Boolean) { repository.prefs.showPolygonValue = v; _showPolygonValue.value = v }
-    fun updatePolygonFontSize(s: Int) { repository.prefs.polygonFontSize = s; _polygonFontSize.value = s }
+    fun updatePolygonBoundaryColor(c: String) { repository.prefs.polygonBoundaryColor = c; _polygonBoundaryColor.value = c; refreshUiSettings(); viewModelScope.launch { repository.updateAllPolygonsColor(c) } }
+    fun updatePolygonFillColor(c: String) { repository.prefs.polygonFillColor = c; _polygonFillColor.value = c; refreshUiSettings() }
+    fun updatePolygonWidth(w: Float) { repository.prefs.polygonWidth = w; _polygonWidth.value = w; refreshUiSettings() }
+    fun updatePolygonStyle(s: String) { repository.prefs.polygonStyle = s; _polygonStyle.value = s; refreshUiSettings() }
+    fun updateShowPolygonLabels(v: Boolean) { repository.prefs.showPolygonLabels = v; _showPolygonLabels.value = v; refreshUiSettings() }
+    fun updateShowPolygonValue(v: Boolean) { repository.prefs.showPolygonValue = v; _showPolygonValue.value = v; refreshUiSettings() }
+    fun updatePolygonFontSize(s: Int) { repository.prefs.polygonFontSize = s; _polygonFontSize.value = s; refreshUiSettings() }
 
-    fun updateIncidentColor(c: String) { repository.prefs.incidentColor = c; _incidentColor.value = c; viewModelScope.launch { repository.updateAllIncidentsColor(c) } }
-    fun updateIncidentIconType(t: String) { repository.prefs.incidentIconType = t; _incidentIconType.value = t }
-    fun updateIncidentIconSize(s: Int) { repository.prefs.incidentIconSize = s; _incidentIconSize.value = s }
-    fun updateShowIncidentLabels(v: Boolean) { repository.prefs.showIncidentLabels = v; _showIncidentLabels.value = v }
-    fun updateIncidentFontSize(s: Int) { repository.prefs.incidentFontSize = s; _incidentFontSize.value = s }
+    fun updateIncidentColor(c: String) { repository.prefs.incidentColor = c; _incidentColor.value = c; refreshUiSettings(); viewModelScope.launch { repository.updateAllIncidentsColor(c) } }
+    fun updateIncidentIconType(t: String) { repository.prefs.incidentIconType = t; _incidentIconType.value = t; refreshUiSettings() }
+    fun updateIncidentIconSize(s: Int) { repository.prefs.incidentIconSize = s; _incidentIconSize.value = s; refreshUiSettings() }
+    fun updateShowIncidentLabels(v: Boolean) { repository.prefs.showIncidentLabels = v; _showIncidentLabels.value = v; refreshUiSettings() }
+    fun updateIncidentFontSize(s: Int) { repository.prefs.incidentFontSize = s; _incidentFontSize.value = s; refreshUiSettings() }
 
-    fun updateFloraFaunaColor(c: String) { repository.prefs.floraFaunaColor = c; _floraFaunaColor.value = c; viewModelScope.launch { repository.updateAllFloraFaunaColor(c) } }
-    fun updateFloraFaunaIconType(t: String) { repository.prefs.floraFaunaIconType = t; _floraFaunaIconType.value = t }
-    fun updateFloraFaunaIconSize(s: Int) { repository.prefs.floraFaunaIconSize = s; _floraFaunaIconSize.value = s }
-    fun updateShowFloraFaunaLabels(v: Boolean) { repository.prefs.showFloraFaunaLabels = v; _showFloraFaunaLabels.value = v }
-    fun updateFloraFaunaFontSize(s: Int) { repository.prefs.floraFaunaFontSize = s; _floraFaunaFontSize.value = s }
+    fun updateFloraFaunaColor(c: String) { repository.prefs.floraFaunaColor = c; _floraFaunaColor.value = c; refreshUiSettings(); viewModelScope.launch { repository.updateAllFloraFaunaColor(c) } }
+    fun updateFloraFaunaIconType(t: String) { repository.prefs.floraFaunaIconType = t; _floraFaunaIconType.value = t; refreshUiSettings() }
+    fun updateFloraFaunaIconSize(s: Int) { repository.prefs.floraFaunaIconSize = s; _floraFaunaIconSize.value = s; refreshUiSettings() }
+    fun updateShowFloraFaunaLabels(v: Boolean) { repository.prefs.showFloraFaunaLabels = v; _showFloraFaunaLabels.value = v; refreshUiSettings() }
+    fun updateFloraFaunaFontSize(s: Int) { repository.prefs.floraFaunaFontSize = s; _floraFaunaFontSize.value = s; refreshUiSettings() }
 
-    fun updateNaturalImpactColor(c: String) { repository.prefs.naturalImpactColor = c; _naturalImpactColor.value = c; viewModelScope.launch { repository.updateAllNaturalImpactColor(c) } }
-    fun updateNaturalImpactIconType(t: String) { repository.prefs.naturalImpactIconType = t; _naturalImpactIconType.value = t }
-    fun updateNaturalImpactIconSize(s: Int) { repository.prefs.naturalImpactIconSize = s; _naturalImpactIconSize.value = s }
-    fun updateShowNaturalImpactLabels(v: Boolean) { repository.prefs.showNaturalImpactLabels = v; _showNaturalImpactLabels.value = v }
-    fun updateNaturalImpactFontSize(s: Int) { repository.prefs.naturalImpactFontSize = s; _naturalImpactFontSize.value = s }
+    fun updateNaturalImpactColor(c: String) { repository.prefs.naturalImpactColor = c; _naturalImpactColor.value = c; refreshUiSettings(); viewModelScope.launch { repository.updateAllNaturalImpactColor(c) } }
+    fun updateNaturalImpactIconType(t: String) { repository.prefs.naturalImpactIconType = t; _naturalImpactIconType.value = t; refreshUiSettings() }
+    fun updateNaturalImpactIconSize(s: Int) { repository.prefs.naturalImpactIconSize = s; _naturalImpactIconSize.value = s; refreshUiSettings() }
+    fun updateShowNaturalImpactLabels(v: Boolean) { repository.prefs.showNaturalImpactLabels = v; _showNaturalImpactLabels.value = v; refreshUiSettings() }
+    fun updateNaturalImpactFontSize(s: Int) { repository.prefs.naturalImpactFontSize = s; _naturalImpactFontSize.value = s; refreshUiSettings() }
 
-    fun updateLandmarkColor(c: String) { repository.prefs.landmarkColor = c; _landmarkColor.value = c }
-    fun updateLandmarkIconType(t: String) { repository.prefs.landmarkIconType = t; _landmarkIconType.value = t }
-    fun updateLandmarkIconSize(s: Int) { repository.prefs.landmarkIconSize = s; _landmarkIconSize.value = s }
-    fun updateShowLandmarkLabels(v: Boolean) { repository.prefs.showLandmarkLabels = v; _showLandmarkLabels.value = v }
-    fun updateShowLandmarkCode(v: Boolean) { repository.prefs.showLandmarkCode = v; _showLandmarkCode.value = v }
-    fun updateLandmarkLabelSize(s: Int) { repository.prefs.landmarkLabelSize = s; _landmarkLabelSize.value = s }
+    fun updateLandmarkColor(c: String) { repository.prefs.landmarkColor = c; _landmarkColor.value = c; refreshUiSettings() }
+    fun updateLandmarkIconType(t: String) { repository.prefs.landmarkIconType = t; _landmarkIconType.value = t; refreshUiSettings() }
+    fun updateLandmarkIconSize(s: Int) { repository.prefs.landmarkIconSize = s; _landmarkIconSize.value = s; refreshUiSettings() }
+    fun updateShowLandmarkLabels(v: Boolean) { repository.prefs.showLandmarkLabels = v; _showLandmarkLabels.value = v; refreshUiSettings() }
+    fun updateShowLandmarkCode(v: Boolean) { repository.prefs.showLandmarkCode = v; _showLandmarkCode.value = v; refreshUiSettings() }
+    fun updateLandmarkLabelSize(s: Int) { repository.prefs.landmarkLabelSize = s; _landmarkLabelSize.value = s; refreshUiSettings() }
 
     fun updateClusterLandmarks(v: Boolean) { repository.prefs.clusterLandmarks = v }
     fun updateQuickCreateLandmark(v: Boolean) { repository.prefs.quickCreateLandmark = v }
@@ -3327,7 +4227,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
         val user = _userSession.value
         val timeNow = java.text.SimpleDateFormat("HH:mm:ss dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date())
         val currentSystem = com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.find { it.id == _activeCoordinateSystem.value }
-            ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS[0]
+            ?: com.baoverung.app.gis.CoordinateSystemConverter.SYSTEMS.firstOrNull() ?: com.baoverung.app.gis.CoordinateSystemConverter.getActiveSystem(_activeCoordinateSystem.value)
         return "$h\n----------------------------------------------------\nHệ tọa độ: ${currentSystem.name}\nTHỜI GIAN BÁO CÁO: $timeNow\n\nCHI TIẾT DỮ LIỆU:\n$d\n\nTHÔNG TIN CÁN BỘ BÁO CÁO:\n- Họ và tên: ${user.displayName}\n- Đơn vị: ${user.unit}\n- Bộ phận: ${user.department}\n- Email: ${user.email}\n- Số điện thoại: ${user.phoneNumber}\n\n----------------------------------------------------\n(Báo cáo chuyên nghiệp được trích xuất từ Ứng dụng Bảo vệ rừng)"
     }
 
@@ -3336,6 +4236,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
     private val orientationAngles = FloatArray(3)
     private var lastCompassEmitTime = 0L
     private var lastAccelEmitTime = 0L
+    private var lastGravityEmitTime = 0L
 
     override fun onSensorChanged(e: SensorEvent?) {
         if (e == null) return
@@ -3370,14 +4271,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application), S
                 }
             }
             Sensor.TYPE_ACCELEROMETER -> {
-                if (_shakeToMoveMap.value && now - lastAccelEmitTime >= 200L) {
+                if (now - lastAccelEmitTime >= 100L) {
                     lastAccelEmitTime = now
-                    _accelerometerValues.value = e.values.clone()
+                    val prev = _accelerometerValues.value
+                    if (prev.size >= 3 && (prev[0] != 0f || prev[1] != 0f || prev[2] != 0f)) {
+                        _accelerometerValues.value = floatArrayOf(
+                            prev[0] * 0.6f + e.values[0] * 0.4f,
+                            prev[1] * 0.6f + e.values[1] * 0.4f,
+                            prev[2] * 0.6f + e.values[2] * 0.4f
+                        )
+                    } else {
+                        _accelerometerValues.value = e.values.clone()
+                    }
                 }
             }
             Sensor.TYPE_GRAVITY -> {
-                if (_shakeToMoveMap.value && now - lastAccelEmitTime >= 200L) {
-                    _gravityValues.value = e.values.clone()
+                if (now - lastGravityEmitTime >= 100L) {
+                    lastGravityEmitTime = now
+                    val prev = _gravityValues.value
+                    if (prev.size >= 3 && (prev[0] != 0f || prev[1] != 0f || prev[2] != 0f)) {
+                        _gravityValues.value = floatArrayOf(
+                            prev[0] * 0.6f + e.values[0] * 0.4f,
+                            prev[1] * 0.6f + e.values[1] * 0.4f,
+                            prev[2] * 0.6f + e.values[2] * 0.4f
+                        )
+                    } else {
+                        _gravityValues.value = e.values.clone()
+                    }
                 }
             }
         }

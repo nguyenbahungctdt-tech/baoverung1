@@ -14,6 +14,9 @@ interface GisFeatureDao {
     @Query("DELETE FROM gis_features WHERE layerId = :layerId")
     suspend fun deleteByLayer(layerId: Long)
 
+    @Query("DELETE FROM gis_features WHERE layerId = :layerId AND featureId = :featureId")
+    suspend fun deleteFeature(layerId: Long, featureId: String)
+
     @Query("SELECT COUNT(*) FROM gis_features WHERE layerId = :layerId")
     suspend fun getCountByLayer(layerId: Long): Int
 

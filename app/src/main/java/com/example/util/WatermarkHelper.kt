@@ -623,34 +623,57 @@ private fun drawAltIcon(canvas: Canvas, x: Float, y: Float, size: Float) {
     ) {
         try {
             val exif = android.media.ExifInterface(imageFile.absolutePath)
-            exif.setAttribute(
-                android.media.ExifInterface.TAG_GPS_LATITUDE,
-                convertDecimalToDMS(Math.abs(latitude))
-            )
-            exif.setAttribute(
-                android.media.ExifInterface.TAG_GPS_LATITUDE_REF,
-                if (latitude >= 0) "N" else "S"
-            )
-            exif.setAttribute(
-                android.media.ExifInterface.TAG_GPS_LONGITUDE,
-                convertDecimalToDMS(Math.abs(longitude))
-            )
-            exif.setAttribute(
-                android.media.ExifInterface.TAG_GPS_LONGITUDE_REF,
-                if (longitude >= 0) "E" else "W"
-            )
-            exif.setAttribute(
-                android.media.ExifInterface.TAG_GPS_ALTITUDE,
-                "${(altitude * 1000).toInt()}/1000"
-            )
-            exif.setAttribute(
-                android.media.ExifInterface.TAG_GPS_ALTITUDE_REF,
-                if (altitude >= 0) "0" else "1"
-            )
-            exif.saveAttributes()
+            writeExifToInstance(exif, latitude, longitude, altitude)
         } catch (e: Exception) {
             android.util.Log.e("WatermarkHelper", "Error writing EXIF attributes", e)
         }
+    }
+
+    fun writeExifMetadata(
+        fd: java.io.FileDescriptor,
+        latitude: Double,
+        longitude: Double,
+        altitude: Double = 0.0
+    ) {
+        try {
+            val exif = android.media.ExifInterface(fd)
+            writeExifToInstance(exif, latitude, longitude, altitude)
+        } catch (e: Exception) {
+            android.util.Log.e("WatermarkHelper", "Error writing EXIF attributes to FileDescriptor", e)
+        }
+    }
+
+    private fun writeExifToInstance(
+        exif: android.media.ExifInterface,
+        latitude: Double,
+        longitude: Double,
+        altitude: Double
+    ) {
+        exif.setAttribute(
+            android.media.ExifInterface.TAG_GPS_LATITUDE,
+            convertDecimalToDMS(Math.abs(latitude))
+        )
+        exif.setAttribute(
+            android.media.ExifInterface.TAG_GPS_LATITUDE_REF,
+            if (latitude >= 0) "N" else "S"
+        )
+        exif.setAttribute(
+            android.media.ExifInterface.TAG_GPS_LONGITUDE,
+            convertDecimalToDMS(Math.abs(longitude))
+        )
+        exif.setAttribute(
+            android.media.ExifInterface.TAG_GPS_LONGITUDE_REF,
+            if (longitude >= 0) "E" else "W"
+        )
+        exif.setAttribute(
+            android.media.ExifInterface.TAG_GPS_ALTITUDE,
+            "${(altitude * 1000).toInt()}/1000"
+        )
+        exif.setAttribute(
+            android.media.ExifInterface.TAG_GPS_ALTITUDE_REF,
+            if (altitude >= 0) "0" else "1"
+        )
+        exif.saveAttributes()
     }
 
     private fun convertDecimalToDMS(decimal: Double): String {
@@ -668,15 +691,9 @@ private fun drawAltIcon(canvas: Canvas, x: Float, y: Float, size: Float) {
             val tileX = ((lon + 180.0) / 360.0 * n).toInt()
             val latRad = Math.toRadians(lat)
             val tileY = ((1.0 - Math.log(Math.tan(latRad) + 1.0 / Math.cos(latRad)) / Math.PI) / 2.0 * n).toInt()
-            val url = java.net.URL("https://mt1.google.com/vt/lyrs=m&x=" + tileX + "&y=" + tileY + "&z=" + zoom)
-            val conn = url.openConnection() as java.net.HttpURLConnection
-            conn.connectTimeout = 3000
-            conn.readTimeout = 3000
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0")
-            conn.requestMethod = "GET"
-            if (conn.responseCode == 200) {
-                conn.inputStream.use { BitmapFactory.decodeStream(it) }
-            } else null
+            val urls = com.baoverung.app.gis.SatelliteTileHttpClient.buildCandidateUrls("Street", zoom, tileX, tileY)
+            val bytes = com.baoverung.app.gis.SatelliteTileHttpClient.fetchTileBytes(urls) ?: return null
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         } catch (_: Throwable) {
             null
         }

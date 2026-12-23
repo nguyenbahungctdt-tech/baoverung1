@@ -13,14 +13,24 @@
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
-    body, html, #map {
+    html, body {
       margin: 0;
       padding: 0;
+      position: fixed;
+      inset: 0;
       width: 100%;
       height: 100%;
       background: #0b1120;
       overflow: hidden;
+      touch-action: none;
+      overscroll-behavior: none;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
     }
 
     /* Khung thông tin trên (Top-Left HUD) - Trình bày gọn gàng */
@@ -141,8 +151,8 @@
     /* Nút tròn thu gọn / mở bung công cụ 3D */
     .tools-fab {
       position: absolute;
-      right: 14px;
-      top: 14px;
+      right: 60px;
+      top: 12px;
       z-index: 150;
       background: rgba(15, 23, 42, 0.92);
       backdrop-filter: blur(12px);
@@ -150,7 +160,8 @@
       box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
       border-radius: 24px;
       color: #fff;
-      padding: 6px 14px;
+      height: 38px;
+      padding: 0 13px;
       font-size: 12px;
       font-weight: 700;
       display: flex;
@@ -166,20 +177,28 @@
     .floating-toolbar {
       position: absolute;
       right: 12px;
-      top: 62px;
+      top: 56px;
       z-index: 100;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
+      max-height: calc(100% - 132px);
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding: 2px;
       transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .floating-toolbar::-webkit-scrollbar {
+      display: none;
     }
     .floating-toolbar.collapsed {
       display: none !important;
     }
     .tool-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 21px;
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 19px;
       background: rgba(30, 41, 59, 0.92);
       backdrop-filter: blur(10px);
       color: #fff;
@@ -205,12 +224,15 @@
     }
     #btnContours { border-color: #7dd3fc; }
     #btnContours.contour-active {
-      background: #4ade80 !important;
-      border-color: #ffffff !important;
+      background: #15803d !important;
+      border-color: #86efac !important;
       box-shadow: 0 0 12px rgba(74, 222, 128, 0.7);
     }
-    #btnContours.contour-active svg {
-      stroke: #0f172a !important;
+    #btnContours.contour-active .contour-minor {
+      stroke: #bbf7d0 !important;
+    }
+    #btnContours.contour-active .contour-major {
+      stroke: #ffffff !important;
     }
     #btnGisLayers { border-color: #4ade80; }
     #btnGisLayers.gis-active {
@@ -232,17 +254,11 @@
     }
     #btnTilt { border-color: #4ade80; }
     #btnCompass { border-color: #ef4444; }
-    #btnDistance { border-color: #38bdf8; }
-    #btnDistance.measure-active {
+    #btnMeasure { border-color: #38bdf8; }
+    #btnMeasure.measure-active {
       background: #0284c7 !important;
       border-color: #ffffff !important;
       box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
-    }
-    #btnArea { border-color: #4ade80; }
-    #btnArea.measure-active {
-      background: #16a34a !important;
-      border-color: #ffffff !important;
-      box-shadow: 0 0 10px rgba(74, 222, 128, 0.7);
     }
     #btnCrosshair { border-color: #f87171; }
     #btnCrosshair.active {
@@ -291,18 +307,18 @@
     /* Khung thông tin dưới (Bottom-Left HUD) - Trình bày gọn gàng */
     #coords-hud {
       position: absolute;
-      bottom: 20px;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
       left: 12px;
       z-index: 100;
       background: rgba(15, 23, 42, 0.92);
       backdrop-filter: blur(10px);
-      padding: 6px 12px;
+      padding: 8px 12px;
       border-radius: 12px;
       color: #e2e8f0;
       border: 1px solid rgba(255, 255, 255, 0.16);
       box-shadow: 0 4px 14px rgba(0,0,0,0.5);
-      line-height: 1.4;
-      max-width: 88vw;
+      line-height: 1.45;
+      max-width: calc(100vw - 24px);
       transition: all 0.25s ease;
     }
     #coords-hud.collapsed {
@@ -321,18 +337,22 @@
       display: flex;
       align-items: center;
       gap: 5px;
+      white-space: normal;
+      word-break: break-word;
     }
     .hud-coord-sub {
-      color: #94a3b8;
-      font-size: 10px;
-      margin-top: 1px;
+      color: #cbd5e1;
+      font-size: 10.5px;
+      margin-top: 2px;
+      white-space: normal;
+      word-break: break-word;
     }
 
     /* Floating Pill khi thu gọn khung dưới */
     #bottom-hud-pill {
       display: none;
       position: absolute;
-      bottom: 20px;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
       left: 12px;
       z-index: 100;
       background: rgba(15, 23, 42, 0.9);
@@ -512,7 +532,7 @@
     /* Loading / Error Banner */
     #loading-overlay {
       position: absolute;
-      bottom: 20px;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
       right: 12px;
       background: rgba(15, 23, 42, 0.9);
       color: #fff;
@@ -625,7 +645,7 @@
     </div>
     <div class="status-badges">
       <span id="badge-gps" class="badge badge-gps-off">📍 GPS: Đang chờ</span>
-      <span id="badge-track" class="badge badge-track-off">🛰️ Tắt</span>
+      <span id="badge-track" class="badge badge-track-off" style="cursor:pointer;" onclick="if(isTrackingGpx) toggleTracking()">🛰️ Tắt</span>
     </div>
     <div class="exaggeration-box">
       <span>Độ nổi đồi núi:</span>
@@ -646,107 +666,131 @@
     <span id="tools-fab-label">Công cụ 3D</span>
   </button>
 
-  <!-- Thanh công cụ nổi bên phải (Mặc định thu gọn) -->
+  <!-- Thanh công cụ nổi bên phải (Mặc định thu gọn, đồng bộ 100% icon 2D) -->
   <div class="floating-toolbar collapsed">
     <!-- 1. Xem toàn cảnh (Ẩn/Hiện toàn bộ khung thông tin) -->
     <button class="tool-btn" id="btnCleanView" title="Xem toàn cảnh (Ẩn/Hiện thông tin)" onclick="toggleCleanView()">
       <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 18s5.5-10 15-10 15 10 15 10-5.5 10-15 10-15-10-15-10z"/>
-        <circle cx="18" cy="18" r="4.5" fill="#38bdf8"/>
+        <path d="M4 18s5-9 14-9 14 9 14 9-5 9-14 9-14-9-14-9z"/>
+        <circle cx="18" cy="18" r="4" fill="#38bdf8"/>
       </svg>
     </button>
 
-    <!-- 2. Bật/tắt Đường đồng mức (Icon contour 2D) -->
+    <!-- 2. Bật/tắt Đường đồng mức (Đồng bộ icon contour 2D) -->
     <button class="tool-btn" id="btnContours" title="Đường đồng mức" onclick="openContourPanel()">
-      <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round">
-        <ellipse cx="18" cy="18" rx="14" ry="7"/>
-        <ellipse cx="18" cy="18" rx="7" ry="14"/>
+      <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path class="contour-minor" d="M6 21 C5 10, 20 5, 28 11 C32 16, 28 28, 17 28 C10 28, 7 25, 6 21 Z" stroke="#38bdf8" stroke-width="1.8"/>
+        <path class="contour-major" d="M10 20 C9.5 13, 18.5 10, 23.5 14 C26.5 17.5, 23.5 24.5, 16 24.5 C12 24.5, 10.5 22.5, 10 20 Z" stroke="#7dd3fc" stroke-width="2.1"/>
+        <circle class="contour-major" cx="16.5" cy="17.5" r="3.4" stroke="#7dd3fc" stroke-width="1.7"/>
+        <circle cx="16.5" cy="17.5" r="1.8" fill="#fbbf24"/>
       </svg>
     </button>
 
-    <!-- 3. Quản lý Lớp GIS (Icon gis_layers 2D) -->
+    <!-- 3. Quản lý Lớp GIS (Đồng bộ icon gis_layers đa sắc 2D) -->
     <button class="tool-btn" id="btnGisLayers" title="Lớp bản đồ & Dữ liệu GIS" onclick="openGisLayersPanel()">
-      <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="18,6 30,12 18,18 6,12" fill="#4ade80" stroke="#4ade80"/>
-        <path d="M6 18 L18 24 L30 18"/>
-        <path d="M6 24 L18 30 L30 24"/>
+      <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="18,6 29,12.5 18,19 7,12.5" fill="#4ade80"/>
+        <line x1="13" y1="9.2" x2="23" y2="15.8" stroke="#0f172a" stroke-width="1.6"/>
+        <path d="M7 18.5 L18 24.5 L29 18.5" stroke="#38bdf8" stroke-width="2.2"/>
+        <path d="M7 23.5 L18 29.5 L29 23.5" stroke="#fbbf24" stroke-width="2.2"/>
       </svg>
     </button>
 
-    <!-- 4. Vị trí GPS của tôi (Icon my_location 2D) -->
+    <!-- 4. Vị trí GPS của tôi (Đồng bộ icon my_location 2D) -->
     <button class="tool-btn" id="btnGps" title="Vị trí GPS của tôi" onclick="flyToUserGps()">
       <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
-        <circle cx="18" cy="18" r="9"/>
-        <circle cx="18" cy="18" r="3.2" fill="#38bdf8"/>
-        <line x1="18" y1="3" x2="18" y2="8"/>
-        <line x1="18" y1="28" x2="18" y2="33"/>
-        <line x1="3" y1="18" x2="8" y2="18"/>
-        <line x1="28" y1="18" x2="33" y2="18"/>
+        <circle cx="18" cy="18" r="8.8"/>
+        <circle cx="18" cy="18" r="3.4" fill="#38bdf8"/>
+        <line x1="18" y1="3.5" x2="18" y2="9.5"/>
+        <line x1="18" y1="26.5" x2="18" y2="32.5"/>
+        <line x1="3.5" y1="18" x2="9.5" y2="18"/>
+        <line x1="26.5" y1="18" x2="32.5" y2="18"/>
       </svg>
     </button>
 
-    <!-- 5. Lưu điểm mốc 3D (Icon add_waypoint_tool 2D) -->
+    <!-- 5. Lưu điểm mốc 3D (Đồng bộ icon add_waypoint_tool 2D) -->
     <button class="tool-btn" id="btnWaypoint" title="Lưu điểm mốc 3D" onclick="openWaypointMenu()">
       <svg viewBox="0 0 36 36" width="22" height="22" fill="none">
-        <path d="M18 4 C11.5 4 6.5 9 6.5 15.5 C6.5 24 18 33 18 33 C18 33 29.5 24 29.5 15.5 C29.5 9 24.5 4 18 4 Z" fill="#c084fc"/>
-        <line x1="18" y1="10" x2="18" y2="19" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
-        <line x1="13.5" y1="14.5" x2="22.5" y2="14.5" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M18 5.5 C11.6 5.5 7.2 10.2 7.2 16.5 C7.2 23.6 18 31.2 18 31.2 C18 31.2 28.8 23.6 28.8 16.5 C28.8 10.2 24.4 5.5 18 5.5 Z" fill="#c084fc"/>
+        <line x1="18" y1="11.5" x2="18" y2="18.5" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="14.5" y1="15" x2="21.5" y2="15" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
       </svg>
     </button>
 
-    <!-- 6. Ghi Tracklog (Icon record_tracklog 2D) -->
+    <!-- 6. Ghi Tracklog (Biểu tượng người đi bộ + đường nét đứt + ghim nhiều màu sắc) -->
     <button class="tool-btn" id="btnTracklog" title="Ghi Tracklog" onclick="toggleTracking()">
-      <svg id="svg-track-icon" viewBox="0 0 36 36" width="22" height="22" fill="none">
-        <circle cx="18" cy="18" r="12" stroke="#f87171" stroke-width="2.4"/>
-        <circle cx="18" cy="18" r="6" fill="#ef4444"/>
+      <svg id="svg-track-icon" viewBox="0 0 36 36" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Ba lô cam -->
+        <rect x="4" y="12.2" width="4.2" height="8.8" rx="1.8" fill="#fb923c"/>
+        <!-- Đầu & thân + chân người đi bộ xanh dương sáng -->
+        <circle cx="11.5" cy="7.5" r="2.7" fill="#38bdf8"/>
+        <path d="M10.5 11.5 L11.5 19.5 L7.5 29" stroke="#38bdf8" stroke-width="3"/>
+        <path d="M11.5 19.5 L14.8 24.2 L13.8 29.5" stroke="#38bdf8" stroke-width="2.7"/>
+        <path d="M11.2 13.4 L16 17.2" stroke="#38bdf8" stroke-width="2.5"/>
+        <!-- Gậy tuần tra vàng -->
+        <line x1="16.4" y1="15.5" x2="15.6" y2="30" stroke="#fde047" stroke-width="1.9"/>
+        <!-- Đường mòn nét đứt chữ S xanh lá -->
+        <path d="M18 29 C23 29, 25 25, 22 22.5 C19 20, 27 19, 28 16.5" stroke="#4ade80" stroke-width="2.2" stroke-dasharray="2.8 2.2"/>
+        <!-- Ghim đích đỏ nhân trắng -->
+        <path d="M28.2 4.5 C25 4.5, 23 6.8, 23 9.7 C23 13.1, 28.2 16.2, 28.2 16.2 C28.2 16.2, 33.4 13.1, 33.4 9.7 C33.4 6.8, 31.4 4.5, 28.2 4.5 Z" fill="#ef4444"/>
+        <circle cx="28.2" cy="9.6" r="2" fill="#ffffff"/>
       </svg>
     </button>
 
-    <!-- 7. Chuyển góc nhìn 2D/3D (Giống nút 3D ở bản đồ 2D) -->
+    <!-- 7. Chuyển góc nhìn 2D/3D (Đồng bộ icon 3d_mode khối 3D xanh lá 2D) -->
     <button class="tool-btn" id="btnTilt" title="Chuyển góc nhìn 2D/3D" onclick="toggleTilt()">
-      <span id="txt-tilt" style="font-weight: 900; font-size: 13px; color: #4ade80; font-family: sans-serif;">3D</span>
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;">
+        <svg viewBox="0 0 24 18" width="17" height="13" fill="none">
+          <polygon points="12,1.5 21,6.2 12,10.8 3,6.2" fill="#86efac" stroke="#bbf7d0" stroke-width="1"/>
+          <polygon points="3,6.2 12,10.8 12,17 3,12.4" fill="#22c55e" stroke="#bbf7d0" stroke-width="1"/>
+          <polygon points="21,6.2 12,10.8 12,17 21,12.4" fill="#15803d" stroke="#bbf7d0" stroke-width="1"/>
+        </svg>
+        <span id="txt-tilt" style="font-weight:900;font-size:9px;color:#4ade80;font-family:sans-serif;margin-top:1px;">3D</span>
+      </div>
     </button>
 
-    <!-- 8. Hướng Bắc (Icon north 2D với mũi tên đỏ và chữ B) -->
-    <button class="tool-btn" id="btnCompass" title="Xoay về hướng Bắc" onclick="resetNorth()">
-      <svg viewBox="0 0 36 36" width="22" height="22" fill="none">
-        <polygon points="18,4 26,19 18,15 10,19" fill="#ef4444"/>
-        <text x="18" y="31" font-family="-apple-system, sans-serif" font-size="11" font-weight="900" fill="#ffffff" text-anchor="middle">B</text>
+    <!-- 8. Khóa hướng Bắc (Đồng bộ 100% với icon north 2D mới) -->
+    <button class="tool-btn" id="btnCompass" title="Khóa hướng Bắc" onclick="resetNorth()">
+      <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke-linecap="round">
+        <path d="M27.8 9.2 A13 13 0 0 1 27.8 26.8" stroke="#fca5a5" stroke-width="1.6"/>
+        <path d="M8.2 26.8 A13 13 0 0 1 8.2 9.2" stroke="#fca5a5" stroke-width="1.6"/>
+        <line x1="18" y1="2.2" x2="18" y2="6.2" stroke="#fbbf24" stroke-width="2.1"/>
+        <polygon points="18,6.8 18,18.5 11.8,21.2" fill="#ef4444"/>
+        <polygon points="18,6.8 24.2,21.2 18,18.5" fill="#dc2626"/>
+        <text x="18" y="30.5" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="900" fill="#ffffff" text-anchor="middle">B</text>
       </svg>
     </button>
 
-    <!-- 9. Đo khoảng cách (Icon measure_distance 2D) -->
-    <button class="tool-btn" id="btnDistance" title="Đo khoảng cách" onclick="startMeasure('distance')">
-      <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
-        <rect x="5" y="12" width="26" height="12" rx="3"/>
-        <line x1="10" y1="12" x2="10" y2="18"/>
-        <line x1="15.5" y1="12" x2="15.5" y2="16"/>
-        <line x1="21" y1="12" x2="21" y2="18"/>
-        <line x1="26.5" y1="12" x2="26.5" y2="16"/>
-      </svg>
-    </button>
-
-    <!-- 10. Đo diện tích (Icon measure_area 2D) -->
-    <button class="tool-btn" id="btnArea" title="Đo diện tích" onclick="startMeasure('area')">
-      <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linejoin="round">
-        <polygon points="18,6 30,15 25,28 11,28 6,15" fill="rgba(74, 222, 128, 0.25)"/>
-        <circle cx="18" cy="6" r="2.5" fill="#4ade80"/>
-        <circle cx="30" cy="15" r="2.5" fill="#4ade80"/>
-        <circle cx="25" cy="28" r="2.5" fill="#4ade80"/>
-        <circle cx="11" cy="28" r="2.5" fill="#4ade80"/>
-        <circle cx="6" cy="15" r="2.5" fill="#4ade80"/>
+    <!-- 9. Công cụ Đo vẽ tổng hợp (Lồng ghép Đường & Vùng đồng bộ 2D) -->
+    <button class="tool-btn" id="btnMeasure" title="Đo vẽ khoảng cách & diện tích" onclick="toggleMeasureTool()">
+      <svg viewBox="0 0 36 36" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Vùng đa giác xanh lá -->
+        <polygon points="9,25.5 15,15 28.5,17.5 26,29 12,30" fill="rgba(74, 222, 128, 0.32)" stroke="#4ade80" stroke-width="2"/>
+        <circle cx="9" cy="25.5" r="1.9" fill="#4ade80"/>
+        <circle cx="28.5" cy="17.5" r="1.9" fill="#4ade80"/>
+        <circle cx="26" cy="29" r="1.9" fill="#4ade80"/>
+        <circle cx="12" cy="30" r="1.9" fill="#4ade80"/>
+        <!-- Đường thước đo có vạch chia lồng ghép phía trên -->
+        <polyline points="6.5,15.5 17.5,7.5 29.5,12" stroke="#38bdf8" stroke-width="2.4"/>
+        <line x1="10.5" y1="12.6" x2="12" y2="14.7" stroke="#7dd3fc" stroke-width="1.6"/>
+        <line x1="14" y1="10" x2="15.5" y2="12.2" stroke="#7dd3fc" stroke-width="1.6"/>
+        <line x1="21.5" y1="9" x2="20.7" y2="11.5" stroke="#7dd3fc" stroke-width="1.6"/>
+        <line x1="25.5" y1="10.5" x2="24.7" y2="13" stroke="#7dd3fc" stroke-width="1.6"/>
+        <circle cx="6.5" cy="15.5" r="2.2" fill="#fbbf24"/>
+        <circle cx="17.5" cy="7.5" r="2.2" fill="#fbbf24"/>
+        <circle cx="29.5" cy="12" r="2.2" fill="#fbbf24"/>
       </svg>
     </button>
 
     <!-- 11. Bật/tắt tâm ngắm bản đồ -->
     <button class="tool-btn active" id="btnCrosshair" title="Bật/Tắt tâm bản đồ" onclick="toggleCrosshair()">
       <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round">
-        <circle cx="18" cy="18" r="11"/>
+        <circle cx="18" cy="18" r="10.5"/>
         <circle cx="18" cy="18" r="3" fill="#ef4444"/>
-        <line x1="18" y1="2" x2="18" y2="9"/>
-        <line x1="18" y1="27" x2="18" y2="34"/>
-        <line x1="2" y1="18" x2="9" y2="18"/>
-        <line x1="27" y1="18" x2="34" y2="18"/>
+        <line x1="18" y1="2.5" x2="18" y2="9"/>
+        <line x1="18" y1="27" x2="18" y2="33.5"/>
+        <line x1="2.5" y1="18" x2="9" y2="18"/>
+        <line x1="27" y1="18" x2="33.5" y2="18"/>
       </svg>
     </button>
   </div>
@@ -835,7 +879,11 @@
 
   <!-- Bảng kết quả đo -->
   <div id="measure-panel">
-    <div id="measure-title" style="font-size: 11.5px; color: #94a3b8;">Đang đo khoảng cách</div>
+    <div style="display:flex; gap:5px; margin-bottom:6px;">
+      <button id="btnModeDist" class="measure-act-btn" style="flex:1;" onclick="switchMeasureMode('distance')">📏 Đường</button>
+      <button id="btnModeArea" class="measure-act-btn" style="flex:1;" onclick="switchMeasureMode('area')">📐 Vùng</button>
+    </div>
+    <div id="measure-title" style="font-size: 11px; color: #94a3b8;">Đang đo khoảng cách</div>
     <div class="measure-val" id="measure-result">Chạm để thêm điểm</div>
     <div class="measure-actions">
       <button class="measure-act-btn" onclick="undoMeasurePoint()">Hoàn tác</button>
@@ -935,16 +983,14 @@
       maxPitch: 85,
       minZoom: 0,
       maxZoom: 22,
-      pixelRatio: Math.min(window.devicePixelRatio || 1, 1.8), // Giảm tải GPU mobile gấp đôi mà vẫn sắc nét
-      fadeDuration: 0, // Tắt hiệu ứng làm mờ tile khi tải, tăng độ phản hồi tức thì
+      pixelRatio: window.devicePixelRatio || 1,
+      fadeDuration: 0,
       refreshExpiredTiles: false,
       trackResize: true,
       maxTileCacheSize: 80,
-      preserveDrawingBuffer: false, // Tăng tốc WebGL buffer
+      preserveDrawingBuffer: false,
       failIfMajorPerformanceCaveat: false,
-      dragPan: {
-        inertiaOptions: { linearity: 0.15, maxSpeed: 1400, deceleration: 2400 }
-      },
+      dragPan: true,
       touchZoomRotate: true,
       touchPitch: true,
       style: {
@@ -1141,8 +1187,6 @@
         console.warn("setTerrain error:", err);
       }
       forceResize();
-      setTimeout(forceResize, 300);
-      setTimeout(forceResize, 1000);
 
       const loader = document.getElementById('loading-overlay');
       if (loader) {
@@ -1589,27 +1633,30 @@
       // 2. Cập nhật trạng thái Tracklog
       if (typeof data.isTracking === 'boolean') {
         isTrackingGpx = data.isTracking;
+        const isTrackPaused = !!data.isTrackPaused;
         const btnTrack = document.getElementById('btnTracklog');
         const badgeTrack = document.getElementById('badge-track');
         if (isTrackingGpx) {
           btnTrack.classList.add('tracking-active');
-          btnTrack.innerHTML = `
-            <svg viewBox="0 0 36 36" width="22" height="22" fill="none">
-              <rect x="10" y="10" width="16" height="16" rx="3" fill="#FFFFFF"/>
-            </svg>
-          `;
           const count = (data.liveTrack && data.liveTrack.length) ? ` (${data.liveTrack.length}đ)` : '';
           badgeTrack.className = 'badge badge-track-on';
-          badgeTrack.innerText = `🔴 Ghi${count}`;
+          if (isTrackPaused) {
+            badgeTrack.style.background = 'rgba(245, 158, 11, 0.35)';
+            badgeTrack.style.color = '#fbbf24';
+            badgeTrack.style.borderColor = 'rgba(245, 158, 11, 0.65)';
+            badgeTrack.innerText = `⏸ Tạm dừng${count}`;
+          } else {
+            badgeTrack.style.background = '';
+            badgeTrack.style.color = '';
+            badgeTrack.style.borderColor = '';
+            badgeTrack.innerText = `🔴 Ghi${count}`;
+          }
         } else {
           btnTrack.classList.remove('tracking-active');
-          btnTrack.innerHTML = `
-            <svg viewBox="0 0 36 36" width="22" height="22" fill="none">
-              <circle cx="18" cy="18" r="12" stroke="#f87171" stroke-width="2.4"/>
-              <circle cx="18" cy="18" r="6" fill="#ef4444"/>
-            </svg>
-          `;
           badgeTrack.className = 'badge badge-track-off';
+          badgeTrack.style.background = '';
+          badgeTrack.style.color = '';
+          badgeTrack.style.borderColor = '';
           badgeTrack.innerText = '🛰️ Tắt';
         }
       }
@@ -1780,7 +1827,7 @@
 
         const popup = new maplibregl.Popup({ offset: 25, closeButton: true })
           .setHTML(`
-            <div style="padding: 8px 4px; font-family: sans-serif;">
+            <div style="padding: 8px 4px; font-family: sans-serif; min-width: 185px;">
               <strong style="color:#f97316; font-size:14px;">${wp.name || 'Điểm mốc'}</strong>
               <div style="font-size:12px; color:#475569; margin-top:4px;">
                 ${sysCoordText}
@@ -1788,6 +1835,7 @@
                 🏔️ Độ cao: ${wp.ele ? Math.round(wp.ele) + 'm' : 'Chưa có'}<br/>
                 📝 ${wp.note || 'Không có ghi chú'}
               </div>
+              <button onclick="navigateToWaypoint3D(${wp.lat}, ${wp.lon})" style="margin-top:8px; width:100%; padding:7px 10px; border:none; border-radius:8px; background:#0284c7; color:#ffffff; font-weight:700; font-size:12px; cursor:pointer;">🧭 Dẫn đường</button>
             </div>
           `);
 
@@ -1931,6 +1979,19 @@
       }
     }
 
+    function toggleMeasureTool() {
+      if (measureMode) {
+        stopMeasure();
+      } else {
+        startMeasure('distance');
+      }
+    }
+
+    function switchMeasureMode(mode) {
+      if (measureMode === mode) return;
+      startMeasure(mode);
+    }
+
     function startMeasure(mode) {
       if (measureMode === mode) {
         stopMeasure();
@@ -1939,11 +2000,20 @@
       measureMode = mode;
       measurePoints = [];
       updateMeasureUI();
-      document.getElementById('btnDistance').classList.toggle('measure-active', mode === 'distance');
-      document.getElementById('btnArea').classList.toggle('measure-active', mode === 'area');
+      document.getElementById('btnMeasure')?.classList.add('measure-active');
+      const btnD = document.getElementById('btnModeDist');
+      const btnA = document.getElementById('btnModeArea');
+      if (btnD) {
+        btnD.style.background = mode === 'distance' ? '#0284c7' : '';
+        btnD.style.borderColor = mode === 'distance' ? '#38bdf8' : '';
+      }
+      if (btnA) {
+        btnA.style.background = mode === 'area' ? '#059669' : '';
+        btnA.style.borderColor = mode === 'area' ? '#4ade80' : '';
+      }
       document.getElementById('measure-panel').style.display = 'block';
       document.getElementById('measure-title').innerText =
-        mode === 'distance' ? 'Đo khoảng cách (chạm bản đồ để đo)' : 'Đo diện tích (chạm >= 3 điểm)';
+        mode === 'distance' ? 'Đo khoảng cách (chạm bản đồ)' : 'Đo diện tích (chạm >= 3 điểm)';
       document.getElementById('measure-result').innerText = 'Chạm để thêm điểm';
     }
 
@@ -1951,8 +2021,7 @@
       measureMode = null;
       measurePoints = [];
       updateMeasureUI();
-      document.getElementById('btnDistance').classList.remove('measure-active');
-      document.getElementById('btnArea').classList.remove('measure-active');
+      document.getElementById('btnMeasure')?.classList.remove('measure-active');
       document.getElementById('measure-panel').style.display = 'none';
     }
 
@@ -1969,8 +2038,94 @@
       }
     }
 
+    function navigateToWaypoint3D(lat, lon) {
+      if (window.AndroidBridge && window.AndroidBridge.navigateToPoint) {
+        window.AndroidBridge.navigateToPoint(lat, lon);
+      }
+    }
+
+    function createWaypointAtLngLat3D(lngLat) {
+      if (!lngLat || measureMode) return;
+      let elev = 0;
+      if (map.queryTerrainElevation) {
+        elev = Math.round(map.queryTerrainElevation([lngLat.lng, lngLat.lat]) || 0);
+      }
+      const defaultName = `Điểm ${waypointMarkers.length + 1}`;
+      const name = prompt(`Tạo điểm tại vị trí vừa ấn giữ (${lngLat.lat.toFixed(5)}, ${lngLat.lng.toFixed(5)}):`, defaultName);
+      if (name && name.trim()) {
+        if (window.AndroidBridge && window.AndroidBridge.saveWaypointDirect) {
+          window.AndroidBridge.saveWaypointDirect(lngLat.lat, lngLat.lng, elev, name.trim());
+        }
+      }
+    }
+
+    map.on('contextmenu', function(e) {
+      if (e && e.originalEvent && e.originalEvent.preventDefault) e.originalEvent.preventDefault();
+      if (!measureMode) {
+        createWaypointAtLngLat3D(e.lngLat);
+      }
+    });
+
+    (function setup3DLongPress() {
+      const container = map.getContainer();
+      let holdTimer = null;
+      let startX = 0;
+      let startY = 0;
+      function cancelHold() {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+      }
+      container.addEventListener('touchstart', function(ev) {
+        cancelHold();
+        if (!ev.touches || ev.touches.length !== 1 || measureMode) return;
+        const t = ev.touches[0];
+        startX = t.clientX;
+        startY = t.clientY;
+        const rect = container.getBoundingClientRect();
+        const ptX = t.clientX - rect.left;
+        const ptY = t.clientY - rect.top;
+        holdTimer = setTimeout(function() {
+          holdTimer = null;
+          try {
+            const lngLat = map.unproject([ptX, ptY]);
+            createWaypointAtLngLat3D(lngLat);
+          } catch (_) {}
+        }, 550);
+      }, { passive: true });
+      container.addEventListener('touchmove', function(ev) {
+        if (!holdTimer || !ev.touches || ev.touches.length !== 1) {
+          cancelHold();
+          return;
+        }
+        const t = ev.touches[0];
+        if (Math.hypot(t.clientX - startX, t.clientY - startY) > 10) {
+          cancelHold();
+        }
+      }, { passive: true });
+      container.addEventListener('touchend', cancelHold, { passive: true });
+      container.addEventListener('touchcancel', cancelHold, { passive: true });
+    })();
+
     map.on('click', function(e) {
-      if (!measureMode) return;
+      const contourModal = document.getElementById('contour-modal');
+      const gisModal = document.getElementById('gis-modal');
+      const wpModal = document.getElementById('waypoint-modal');
+      if ((contourModal && contourModal.style.display === 'block') ||
+          (gisModal && gisModal.style.display === 'block') ||
+          (wpModal && wpModal.style.display === 'block')) {
+        closeContourPanel();
+        closeGisLayersPanel();
+        closeWaypointMenu();
+        return;
+      }
+      if (!measureMode) {
+        if (areToolsExpanded) {
+          toggle3DToolsPanel(false);
+        }
+        return;
+      }
       measurePoints.push([e.lngLat.lng, e.lngLat.lat]);
       updateMeasureUI();
     });

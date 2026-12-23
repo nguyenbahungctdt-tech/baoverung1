@@ -79,114 +79,27 @@ object NativeGdalParser {
 
 
     private fun loadNativeLibrariesSafe() {
-
-        var gdalLoaded = false
-
         var readerLoaded = false
-
         val libSequence = listOf(
-
             "c++_shared",
-
-            "z",
-
-            "charset",
-
-            "iconv",
-
-            "expat",
-
-            "xml2",
-
-            "json-c",
-
-            "minizip",
-
-            "deflate",
-
-            "sqlite3",
-
-            "png",
-
-            "png16",
-
-            "jpeg",
-
-            "turbojpeg",
-
-            "tiff",
-
-            "tiffxx",
-
-            "geotiff",
-
-            "geos",
-
-            "geos_c",
-
-            "proj",
-
-            "uriparser",
-
-            "openjp2",
-
-            "lcms2",
-
-            "kmlbase",
-
-            "kmldom",
-
-            "kmlengine",
-
-            "kmlregionator",
-
-            "kmlconvenience",
-
-            "kmlxsd",
-
-            
-
-            
-
             "bvr_cad",
             "bvr_dgn",
-            "gdal",
-
-            "gdalalljni",
-
             "gdal_reader"
-
         )
-
         var loadedCount = 0
-
         for (lib in libSequence) {
-
             try {
-
                 System.loadLibrary(lib)
-
-                if (lib == "gdal") gdalLoaded = true
-
                 if (lib == "gdal_reader") readerLoaded = true
-
                 loadedCount++
-
-                Log.d(TAG, "Successfully loaded binary library: lib$lib.so")
-
+                Log.d(TAG, "Successfully loaded internal native library: lib$lib.so")
             } catch (e: Throwable) {
-
                 Log.w(TAG, "Notice loading binary library lib$lib.so: ${e.message}")
-
             }
-
         }
 
-
-
-        isNativeLoaded = gdalLoaded && readerLoaded
-
-        Log.i(TAG, "Native GDAL engine loaded status: $isNativeLoaded ($loadedCount/${libSequence.size} libs).")
+        isNativeLoaded = readerLoaded
+        Log.i(TAG, "Internal C++17 GIS engine loaded status: $isNativeLoaded ($loadedCount/${libSequence.size} libs).")
 
     }
 
@@ -232,124 +145,9 @@ object NativeGdalParser {
 
      */
 
+    @Suppress("UNUSED_PARAMETER")
     fun initGdalData(context: android.content.Context) {
-
-        synchronized(this) {
-
-            try {
-
-                val gdalDir = java.io.File(context.filesDir, "gdal")
-
-                val projDb = findFileRecursively(gdalDir, "proj.db")
-
-
-
-                if (projDb == null || !projDb.exists() || projDb.length() < 1000L) {
-
-                    Log.i(TAG, "PROJ_LIB database not found or incomplete in ${gdalDir.absolutePath}. Extracting bvr_gdal_data.pak...")
-
-                    gdalDir.deleteRecursively()
-
-                    gdalDir.mkdirs()
-
-                    context.assets.open("bvr_gdal_data.pak").use { inputStream ->
-
-                        java.util.zip.ZipInputStream(java.io.BufferedInputStream(inputStream)).use { zip ->
-
-                            var entry = zip.nextEntry
-
-                            while (entry != null) {
-
-                                val outFile = java.io.File(gdalDir, entry.name)
-
-                                if (entry.isDirectory) {
-
-                                    outFile.mkdirs()
-
-                                } else {
-
-                                    outFile.parentFile?.mkdirs()
-
-                                    java.io.FileOutputStream(outFile).use { out ->
-
-                                        zip.copyTo(out)
-
-                                    }
-
-                                }
-
-                                entry = zip.nextEntry
-
-                            }
-
-                        }
-
-                    }
-
-                    Log.d(TAG, "Successfully extracted GDAL_DATA from bvr_gdal_data.pak to ${gdalDir.absolutePath}")
-
-                }
-
-
-
-                val validProjDb = findFileRecursively(gdalDir, "proj.db")
-
-                val projLibDir = validProjDb?.parentFile ?: gdalDir
-
-
-
-                val gdalCsv = findFileRecursively(gdalDir, "gcs.csv") ?: findFileRecursively(gdalDir, "gdal_datum.csv")
-
-                val gdalDataDir = gdalCsv?.parentFile ?: projLibDir
-
-
-
-                if (validProjDb != null && validProjDb.parentFile != gdalDir) {
-
-                    try {
-
-                        validProjDb.copyTo(java.io.File(gdalDir, "proj.db"), overwrite = true)
-
-                    } catch (_: Throwable) {}
-
-                }
-
-
-
-                System.setProperty("GDAL_DATA", gdalDataDir.absolutePath)
-
-                System.setProperty("PROJ_LIB", projLibDir.absolutePath)
-
-                System.setProperty("PROJ_DATA", projLibDir.absolutePath)
-
-
-
-                Log.i(TAG, "Configured PROJ_LIB: ${projLibDir.absolutePath}, GDAL_DATA: ${gdalDataDir.absolutePath}")
-
-
-
-                if (isNativeLoaded) {
-
-                    try {
-
-                        setGdalDataPathNative(projLibDir.absolutePath)
-
-                        setGdalDataPathNative(gdalDataDir.absolutePath)
-
-                        setGdalDataPathNative(gdalDir.absolutePath)
-
-                    } catch (_: Throwable) {}
-
-                }
-
-            } catch (e: Throwable) {
-
-                Log.e(TAG, "Error extracting bvr_gdal_data.pak: ${e.message}", e)
-
-            }
-
-        }
-
+        // Pure internal C++17 & Kotlin engine: no external bvr_gdal_data.pak needed
     }
 
 
@@ -572,50 +370,31 @@ object NativeGdalParser {
 
                 var dwgFeatures: List<GisFeature>? = null
 
+                // 1. Ưu tiên đọc DXF tạm bằng DxfParser thuần (xử lý chuẩn cả DXF từ LibreDWG/server lẫn AC1015, giữ đúng phép chiếu VN-2000)
                 if (tmpDxf != null && tmpDxf.exists() && tmpDxf.length() >= 16L) {
-
                     try {
-
-                        dwgFeatures = readGisLayerNative(tmpDxf.absolutePath, layerId)
-
+                        val directDxf = ArrayList<GisFeature>()
+                        kotlinx.coroutines.runBlocking {
+                            DxfParser.parseDxfStreaming(tmpDxf, layerId, centralMeridian, zoneDegrees, null) { feat ->
+                                directDxf.add(feat)
+                            }
+                        }
+                        if (directDxf.isNotEmpty()) {
+                            dwgFeatures = directDxf
+                        }
                     } catch (t: Throwable) {
-
-                        Log.w(TAG, "GDAL read temporary DXF notice: ${t.message}")
-
+                        Log.w(TAG, "DxfParser streaming notice: ${t.message}")
                     }
-
                 }
 
-                // Nếu GDAL native chưa đọc được DXF tạm (hoặc trả rỗng), đọc bổ sung qua DxfParser thuần
-
-                if (dwgFeatures.isNullOrEmpty() && tmpDxf != null && tmpDxf.exists()) {
-
+                // 2. Fallback sang GDAL native nếu DxfParser chưa ra đối tượng
+                if (dwgFeatures.isNullOrEmpty() && tmpDxf != null && tmpDxf.exists() && tmpDxf.length() >= 16L) {
                     try {
-
-                        val directDxf = ArrayList<GisFeature>()
-
-                        kotlinx.coroutines.runBlocking {
-
-                            DxfParser.parseDxfStreaming(tmpDxf, layerId, centralMeridian, zoneDegrees, null) { feat ->
-
-                                directDxf.add(feat)
-
-                            }
-
-                        }
-
-                        if (directDxf.isNotEmpty()) {
-
-                            dwgFeatures = directDxf
-
-                        }
-
+                        dwgFeatures = readGisLayerNative(tmpDxf.absolutePath, layerId)
+                            ?.filter { it.points.isNotEmpty() }
                     } catch (t: Throwable) {
-
-                        Log.w(TAG, "DxfParser streaming fallback notice: ${t.message}")
-
+                        Log.w(TAG, "GDAL read temporary DXF notice: ${t.message}")
                     }
-
                 }
 
                 try { tmpDxf?.delete() } catch (_: Throwable) {}
@@ -684,11 +463,10 @@ object NativeGdalParser {
                     val decodedAttrs = LinkedHashMap<String, String>()
                     feat.attributes.forEach { (k, value) ->
                         if (!isCad && k.equals("StyleString", ignoreCase = true)) {
-                            // Filter out internal GDAL style string for GIS files like SHP, TAB, GeoJSON
                             return@forEach
                         }
-                        val decodedKey = MapInfoEncodingConverter.decode(k).trim()
-                        val decodedVal = MapInfoEncodingConverter.decode(value)
+                        val decodedKey = decodeRawOrUtf8Attr(k).trim()
+                        val decodedVal = decodeRawOrUtf8Attr(value)
                         if (decodedKey.isNotEmpty()) {
                             decodedAttrs[decodedKey] = decodedVal
                         }
@@ -700,13 +478,56 @@ object NativeGdalParser {
                 }
             }
 
+            var effectiveCm = centralMeridian
+            var effectiveZd = zoneDegrees
             val tabShift = if (ext == "tab" && file.exists()) {
                 try {
-                    CoordinateSystemConverter.extractVn2000Metadata(file.readText())?.datumShift
+                    val tabText = file.readText()
+                    val meta = CoordinateSystemConverter.extractVn2000Metadata(tabText)
+                    if (meta != null) {
+                        effectiveCm = meta.centralMeridian
+                        effectiveZd = meta.zoneDegrees
+                    } else {
+                        // Read embedded Central Meridian / Scale Factor / False Easting from sibling .map header (offset 400..431)
+                        val mapSibling = file.parentFile?.listFiles()?.firstOrNull {
+                            it.name.equals("${file.nameWithoutExtension}.map", ignoreCase = true)
+                        }
+                        if (mapSibling != null && mapSibling.length() >= 432L) {
+                            java.io.RandomAccessFile(mapSibling, "r").use { raf ->
+                                val buf = ByteArray(32)
+                                raf.seek(400L)
+                                raf.readFully(buf)
+                                val bb = java.nio.ByteBuffer.wrap(buf).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                                val originLon = bb.getDouble(0)
+                                val scaleFactor = bb.getDouble(16)
+                                val falseEasting = bb.getDouble(24)
+                                if (originLon in 100.0..112.0 && falseEasting in 499000.0..501000.0) {
+                                    effectiveCm = originLon
+                                    effectiveZd = if (scaleFactor > 0.9997) 3 else 6
+                                    Log.i(TAG, "Detected VN-2000 CM=$effectiveCm, ZD=$effectiveZd from .map header (${mapSibling.name})")
+                                }
+                            }
+                        }
+                    }
+                    meta?.datumShift
                 } catch (_: Throwable) { null }
+            } else if (ext == "shp" && file.exists()) {
+                try {
+                    val prjSibling = file.parentFile?.listFiles()?.firstOrNull {
+                        it.name.equals("${file.nameWithoutExtension}.prj", ignoreCase = true)
+                    }
+                    if (prjSibling != null && prjSibling.exists()) {
+                        PrjParser.parsePrjText(prjSibling.readText())?.let { prj ->
+                            effectiveCm = prj.centralMeridian
+                            effectiveZd = prj.zoneDegrees
+                            Log.i(TAG, "Detected VN-2000 CM=$effectiveCm, ZD=$effectiveZd from .prj (${prjSibling.name})")
+                        }
+                    }
+                } catch (_: Throwable) {}
+                null
             } else null
 
-            normalizeFeatureCoordinates(decodedFeatures, centralMeridian, zoneDegrees, tabShift)
+            normalizeFeatureCoordinates(decodedFeatures, effectiveCm, effectiveZd, tabShift)
 
         } catch (e: Throwable) {
 
@@ -727,6 +548,16 @@ object NativeGdalParser {
      * Tách nội dung ra thuộc tính "Nội dung"/"Tên" để nhãn hiển thị đúng.
 
      */
+
+    private fun decodeRawOrUtf8Attr(text: String): String {
+        if (text.isEmpty()) return ""
+        val hasRawLatin1 = text.any { it.code in 0x80..0xFF } && text.all { it.code in 0x00..0xFF }
+        return if (hasRawLatin1) {
+            MapInfoEncodingConverter.decodeBytes(text.toByteArray(Charsets.ISO_8859_1))
+        } else {
+            MapInfoEncodingConverter.decode(text)
+        }
+    }
 
     private fun enrichCadTextAttributes(attrs: Map<String, String>): Map<String, String> {
 
@@ -862,6 +693,11 @@ object NativeGdalParser {
 
             if (pts.isEmpty()) return@mapNotNull null
 
+            val holes = feat.holes.mapNotNull { ring ->
+                val transformed = ring.mapNotNull { CadCoordinateResolver.apply(transform, it.longitude, it.latitude) }
+                if (transformed.size >= 3) transformed else null
+            }
+
             val minLat = pts.minOfOrNull { it.latitude } ?: 0.0
 
             val maxLat = pts.maxOfOrNull { it.latitude } ?: 0.0
@@ -894,7 +730,9 @@ object NativeGdalParser {
 
                 centroidLat = centroid.latitude,
 
-                centroidLon = centroid.longitude
+                centroidLon = centroid.longitude,
+
+                holes = holes
 
             )
 
@@ -955,6 +793,39 @@ object NativeGdalParser {
      * This avoids complex JNI constructor calls in C++.
 
      */
+
+    @JvmStatic
+    fun createFeatureWithHoles(
+        id: String,
+        layerId: Long,
+        type: Int,
+        lats: DoubleArray,
+        lons: DoubleArray,
+        holeCounts: IntArray,
+        holeLats: DoubleArray,
+        holeLons: DoubleArray,
+        attributeKeys: Array<String>,
+        attributeValues: Array<String>,
+        minLat: Double,
+        maxLat: Double,
+        minLon: Double,
+        maxLon: Double
+    ): GisFeature {
+        val base = createFeature(id, layerId, type, lats, lons, attributeKeys, attributeValues, minLat, maxLat, minLon, maxLon)
+        val holesList = mutableListOf<List<GpsPoint>>()
+        var offset = 0
+        val maxLen = kotlin.math.min(holeLats.size, holeLons.size)
+        for (count in holeCounts) {
+            if (count <= 0 || offset + count > maxLen) break
+            val ring = ArrayList<GpsPoint>(count)
+            for (i in 0 until count) {
+                ring.add(GpsPoint(latitude = holeLats[offset + i], longitude = holeLons[offset + i]))
+            }
+            if (ring.size >= 3) holesList.add(ring)
+            offset += count
+        }
+        return if (holesList.isEmpty()) base else base.copy(holes = holesList)
+    }
 
     @JvmStatic
 

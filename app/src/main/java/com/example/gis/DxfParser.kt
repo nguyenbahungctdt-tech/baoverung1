@@ -60,8 +60,12 @@ object DxfParser {
         } catch (_: Exception) { false }
     }
 
+    @Volatile
+    var cloudConverterUrl: String = "https://dwg-converter-production-8708db77.up.railway.app"
+
     /**
-     * Chuyển đổi file DWG (mọi phiên bản R14..R2018+) sang file DXF tạm qua thư viện native `BvrCadDgnNative` (`BvrCadDgnNative`).
+     * Chuyển đổi file DWG (mọi phiên bản R14..R2018+) sang file DXF tạm qua thư viện native `BvrCadDgnNative` (`BvrCadDgnNative`)
+     * và fallback sang Server chuyển đổi (nếu đã cấu hình `cloudConverterUrl`) cho các đời DWG mới (AC1018–AC1032).
      */
     fun convertDwgToTempDxf(file: File, dwgVersion: String = "DWG"): File? {
         return try {
@@ -101,6 +105,15 @@ object DxfParser {
                     Log.d(TAG, "convertDwgToDxfBinary result: $res")
                 } catch (t: Throwable) {
                     Log.w(TAG, "convertDwgToDxfBinary notice ($dwgVersion): ${t.message}")
+                }
+            }
+
+            // 4. Fallback sang Server chuyển đổi nếu đã cấu hình URL (dành cho DWG đời mới AC1018–AC1032)
+            if ((!tmpDxf.exists() || tmpDxf.length() < 16L) && cloudConverterUrl.isNotBlank()) {
+                try {
+                    DwgCloudConverter.convertDwgViaServer(file, tmpDxf, cloudConverterUrl)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "Cloud DWG convert notice ($dwgVersion): ${t.message}")
                 }
             }
 

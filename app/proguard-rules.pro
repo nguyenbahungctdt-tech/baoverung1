@@ -1,152 +1,95 @@
-# Project-specific ProGuard rules for R8 optimization.
+# Project-specific ProGuard rules for R8 Full Mode optimization.
 
-# --- General Optimizations & Annotations ---
+# --- WebView JavascriptInterface (3D Terrain Bridge) ---
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# --- General Optimizations & Stacktrace Attributes ---
 -keepattributes SourceFile,LineNumberTable,Signature,InnerClasses,EnclosingMethod,*Annotation*
-
-# --- Keep All Android Components (Activities, Services, Receivers, Providers) ---
--keep class * extends android.app.Activity { *; }
--keep class * extends android.app.Service { *; }
--keep class * extends android.content.BroadcastReceiver { *; }
--keep class * extends android.content.ContentProvider { *; }
-
-# --- R8 Optimization & Code Shrinking Enhancements (>25% DEX optimization threshold) ---
--repackageclasses ''
+-repackageclasses 'o'
 -allowaccessmodification
--optimizationpasses 5
 
-# --- Keep Specific Data Models, JNI & SQLite Reflection Only ---
--keep class com.baoverung.app.data.model.** { *; }
--keepclassmembers class com.baoverung.app.data.model.** { *; }
--keep class com.baoverung.app.gis.NativeGdalParser { *; }
--keepclassmembers class com.baoverung.app.gis.NativeGdalParser { native <methods>; }
--keep class com.baoverung.app.gis.BvrCadDgnNative { *; }
--keepclassmembers class com.baoverung.app.gis.BvrCadDgnNative { *; }
--keep interface com.baoverung.app.gis.BvrDgnV8Visitor { *; }
--keepclassmembers interface com.baoverung.app.gis.BvrDgnV8Visitor { *; }
--keep class com.baoverung.app.gis.DgnV8Visitor { *; }
--keepclassmembers class com.baoverung.app.gis.DgnV8Visitor {
-    public <init>(...);
-    public boolean onElement(java.lang.String);
-    public boolean onModelStart(java.lang.String);
-    public void onModelEnd();
-    *;
+# --- Remove debug/verbose logging in release ---
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
 }
--keep class * implements com.baoverung.app.gis.BvrDgnV8Visitor { *; }
--keepclassmembers class * implements com.baoverung.app.gis.BvrDgnV8Visitor {
-    public boolean onElement(java.lang.String);
-    public boolean onModelStart(java.lang.String);
-    public void onModelEnd();
-}
--keep class com.baoverung.app.gis.** { *; }
--keepclassmembers class com.baoverung.app.gis.** { *; }
--keep class com.example.gis.** { *; }
--keepclassmembers class com.example.gis.** { *; }
 
-# --- JNI & Native Methods ---
+# --- JNI & Native Methods (GDAL, PROJ, CAD/DGN) ---
 -keepclasseswithmembernames class * {
     native <methods>;
 }
+-keep class com.baoverung.app.gis.** { *; }
+-keepclassmembers class com.baoverung.app.gis.** { *; }
+-keep class com.baoverung.app.gis.NativeGdalParser { *; }
+-keep class com.baoverung.app.gis.BvrCadDgnNative { *; }
+-keep interface com.baoverung.app.gis.BvrDgnV8Visitor { *; }
+-keep class com.baoverung.app.gis.DgnV8Visitor { *; }
+-keep class * implements com.baoverung.app.gis.BvrDgnV8Visitor { *; }
+-keep class com.baoverung.app.gis.DgnParser { *; }
+-keep class com.baoverung.app.gis.DgnParser$* { *; }
 
-# --- Carto Mobile SDK Rules ---
--keep class com.carto.** { *; }
--keepclassmembers class com.carto.** { *; }
--dontwarn com.carto.**
-
-# --- Moshi & Gson Rules ---
--keep class com.squareup.moshi.** { *; }
--keep interface com.squareup.moshi.** { *; }
+# --- Data Models used by Moshi / Firestore / JSON reflection ---
+-keep class kotlin.Metadata { *; }
+-keep class com.baoverung.app.data.model.** { *; }
+-keep class com.baoverung.app.repository.ForestTypeInfo { *; }
+-keep class com.baoverung.app.repository.LandTypeInfo { *; }
+-keep class com.baoverung.app.gis.CoordinateSystem { *; }
+-keep class com.baoverung.app.gis.DatumShift { *; }
+-keep class com.baoverung.app.gis.Vn2000Metadata { *; }
+-keep class com.baoverung.app.gis.CoordinateSystemConverter { *; }
 -keepclassmembers class * {
     @com.squareup.moshi.Json *;
 }
--keep class *JsonAdapter { *; }
--keepclassmembers class *JsonAdapter { *; }
--keep class com.google.gson.** { *; }
+-keep class * extends com.squareup.moshi.JsonAdapter { *; }
 
-# --- Room Rules ---
--keep class * extends androidx.room.RoomDatabase { *; }
--keep @androidx.room.Entity class * { *; }
--keep @androidx.room.Dao class * { *; }
--keep @androidx.room.Database class * { *; }
--keep class com.baoverung.app.data.local.AppDatabase_Impl { *; }
--keep class com.baoverung.app.data.local.dao.** { *; }
--keep class com.example.data.local.AppDatabase_Impl { *; }
--keep class com.example.data.local.dao.** { *; }
--keep class com.example.data.local.** { *; }
--keepclassmembers class com.example.data.local.** { *; }
--keep class com.example.data.model.** { *; }
--keepclassmembers class com.example.data.model.** { *; }
+# --- Carto Mobile SDK (JNI callbacks) ---
+-keep class com.carto.** { *; }
+-dontwarn com.carto.**
 
-# --- Firebase & Play Services Rules ---
--keep class com.google.firebase.** { *; }
--keep interface com.google.firebase.** { *; }
--keep class com.google.android.gms.** { *; }
-
-# --- WorkManager Rules ---
--keep class androidx.work.** { *; }
-
-# --- Apache POI & OpenXML (Word Export) Comprehensive Rules ---
+# --- Apache POI / OpenXML (DGN V8 POIFS & Word .docx export reflection) ---
 -keep class org.apache.poi.** { *; }
 -keepclassmembers class org.apache.poi.** { *; }
-
 -keep class org.apache.xmlbeans.** { *; }
 -keepclassmembers class org.apache.xmlbeans.** { *; }
-
--keep class org.openxmlformats.** { *; }
--keepclassmembers class org.openxmlformats.** { *; }
-
-
-# --- Apache Logging Log4j (Required by Apache POI 5.x & POIFS) ---
 -keep class org.apache.logging.** { *; }
 -keepclassmembers class org.apache.logging.** { *; }
--dontwarn org.apache.logging.**
-
-# --- Apache Commons (Required by Apache POI & POIFS DGN Engine) ---
 -keep class org.apache.commons.** { *; }
 -keepclassmembers class org.apache.commons.** { *; }
--dontwarn org.apache.commons.**
-
+-keep class org.openxmlformats.** { *; }
+-keepclassmembers class org.openxmlformats.** { *; }
+-keep class schemaorg_apache_xmlbeans.** { *; }
 -keep class org.etsi.uri.schema.** { *; }
 -keep class com.microsoft.schemas.** { *; }
 -keep class schemasDoc.** { *; }
--keep class javax.xml.** { *; }
--keep class java.awt.** { *; }
 
-# --- DontWarn for Optional Dependencies & POI Schemas ---
+# --- CAD / DWG / DXF native & Kotlin helpers ---
+-keep class com.baoverung.app.gis.DxfParser { *; }
+-keep class com.baoverung.app.gis.DwgCloudConverter { *; }
+-keep class com.baoverung.app.gis.CadCoordinateResolver { *; }
+
+# --- Services, WorkManager Sync, Word/PDF Export & Room Entities ---
+-keep class com.baoverung.app.service.** { *; }
+-keep class com.baoverung.app.util.WordExportHelper** { *; }
+-keep class com.baoverung.app.data.local.entity.** { *; }
+
+# --- DontWarn for Optional Desktop/Server Dependencies ---
 -dontwarn com.microsoft.schemas.**
--dontwarn org.etsi.uri.schema.**
+-dontwarn org.etsi.uri.**
+-dontwarn org.w3.x2000.**
 -dontwarn schemasDoc.**
 -dontwarn org.apache.poi.**
 -dontwarn org.apache.xmlbeans.**
 -dontwarn org.openxmlformats.**
--dontwarn org.apache.commons.compress.**
+-dontwarn org.apache.commons.**
+-dontwarn org.apache.logging.**
 -dontwarn javax.xml.**
 -dontwarn java.awt.**
 -dontwarn aQute.bnd.annotation.spi.**
--dontwarn java.awt.Shape
--dontwarn javax.xml.stream.**
 -dontwarn net.sf.saxon.**
 -dontwarn org.osgi.framework.**
--dontwarn org.apache.logging.log4j.**
 -dontwarn com.graphbuilder.**
-
-# --- Retrofit Rules ---
--keep class retrofit2.** { *; }
--keep interface retrofit2.** { *; }
--keepclassmembers,allowshrinking,allowobfuscation interface * {
-    @retrofit2.http.* <methods>;
-}
-
-# --- Forestry Report Helpers, Word & Zip Exporters ---
--keep class com.baoverung.app.util.** { *; }
--keepclassmembers class com.baoverung.app.util.** { *; }
--keep class com.example.util.** { *; }
--keepclassmembers class com.example.util.** { *; }
--keep class com.baoverung.app.gis.ZipExporter { *; }
--keep class com.baoverung.app.gis.GpxExporter { *; }
--keep class com.example.gis.ZipExporter { *; }
--keep class com.example.gis.GpxExporter { *; }
--keep class com.baoverung.app.repository.** { *; }
--keepclassmembers class com.baoverung.app.repository.** { *; }
--keep class com.example.repository.** { *; }
--keepclassmembers class com.example.repository.** { *; }
-
+-dontwarn retrofit2.**

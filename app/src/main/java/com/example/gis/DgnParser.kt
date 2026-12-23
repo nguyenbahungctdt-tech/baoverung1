@@ -166,6 +166,49 @@ object DgnParser {
 
 
 
+    /**
+     * Đếm nhanh số lượng đối tượng hình học trong file DGN mà không giải mã toàn bộ đỉnh/nhãn (tránh đọc kép khi mở hộp thoại chọn hệ tọa độ).
+     */
+    fun estimateDgnFeatureCountFast(file: File): Int {
+        if (!file.exists() || file.length() < 4L) return 0
+        return try {
+            if (isDgnV8(file)) {
+                // DGN V8: nếu file lớn (> 2MB) ước lượng nhanh theo kích thước, nếu file nhỏ đọc raw
+                if (file.length() > 2 * 1024 * 1024L) {
+                    (file.length() / 450L).toInt().coerceAtLeast(1)
+                } else {
+                    parseDgnV8Raw(file, 0L).size
+                }
+            } else {
+                // DGN V7 (ISFF): nhảy trực tiếp qua các header 4-byte trong < 10ms
+                val bytes = file.readBytes()
+                var cur = 0
+                var count = 0
+                while (cur + 4 <= bytes.size) {
+                    val b0 = bytes[cur].toInt() and 0xFF
+                    val b1 = bytes[cur + 1].toInt() and 0xFF
+                    if (b0 == 0xFF && b1 == 0xFF) break
+                    val wordsToFollow = ((bytes[cur + 2].toInt() and 0xFF) or ((bytes[cur + 3].toInt() and 0xFF) shl 8))
+                    val elemSize = (wordsToFollow + 2) * 2
+                    if (elemSize < 4 || cur + elemSize > bytes.size) {
+                        cur += 2
+                        continue
+                    }
+                    val isDeleted = (b1 and 0x80) != 0
+                    val isComplexComponent = (b0 and 0x80) != 0
+                    val elemType = b1 and 0x7F
+                    if (!isDeleted && !isComplexComponent && elemType in intArrayOf(2, 3, 4, 6, 7, 11, 12, 14, 15, 16, 17, 27, 35)) {
+                        count++
+                    }
+                    cur += elemSize
+                }
+                count.coerceAtLeast(1)
+            }
+        } catch (_: Throwable) {
+            1
+        }
+    }
+
     suspend fun parseDgnStreaming(
 
         file: File,
@@ -429,7 +472,8 @@ object DgnParser {
 
                 var famisSeq = 0
 
-                // Phân bổ không gian (Spatial Bucketing) cho điểm text để tăng tốc độ gán nhãn gấp 100 lần
+                // Phân bổ không gian (Spatial Bucketing ~55m/ô cho file lớn) cho điểm text để tăng tốc độ gán nhãn
+                val bucketScale = if (file.length() > 2 * 1024 * 1024L) 2000.0 else 100.0
 
                 val textBuckets = mutableMapOf<Pair<Int, Int>, MutableList<GisFeature>>()
 
@@ -437,9 +481,9 @@ object DgnParser {
 
                     val p = txt.points.firstOrNull() ?: continue
 
-                    val bx = (p.longitude * 100.0).toInt()
+                    val bx = (p.longitude * bucketScale).toInt()
 
-                    val by = (p.latitude * 100.0).toInt()
+                    val by = (p.latitude * bucketScale).toInt()
 
                     textBuckets.getOrPut(bx to by) { mutableListOf() }.add(txt)
 
@@ -451,26 +495,28 @@ object DgnParser {
 
                     val mergedAttrs = LinkedHashMap(poly.attributes)
 
-                    val minBx = (poly.minLon * 100.0).toInt()
+                    val minBx = (poly.minLon * bucketScale).toInt()
 
-                    val maxBx = (poly.maxLon * 100.0).toInt()
+                    val maxBx = (poly.maxLon * bucketScale).toInt()
 
-                    val minBy = (poly.minLat * 100.0).toInt()
+                    val minBy = (poly.minLat * bucketScale).toInt()
 
-                    val maxBy = (poly.maxLat * 100.0).toInt()
+                    val maxBy = (poly.maxLat * bucketScale).toInt()
 
-
+                    val cellSpan = (maxBx - minBx + 3L) * (maxBy - minBy + 3L)
 
                     val candidateTexts = mutableListOf<GisFeature>()
 
-                    for (bx in (minBx - 1)..(maxBx + 1)) {
+                    if (cellSpan <= 256L) {
+                        for (bx in (minBx - 1)..(maxBx + 1)) {
 
-                        for (by in (minBy - 1)..(maxBy + 1)) {
+                            for (by in (minBy - 1)..(maxBy + 1)) {
 
-                            textBuckets[bx to by]?.let { candidateTexts.addAll(it) }
+                                textBuckets[bx to by]?.let { candidateTexts.addAll(it) }
+
+                            }
 
                         }
-
                     }
 
 
@@ -538,7 +584,7 @@ object DgnParser {
 
                         }
 
-                        for ((tIdx, tVal) in textLabels.withIndex()) {
+                        for ((tIdx, tVal) in textLabels.take(6).withIndex()) {
                             mergedAttrs["Text_${tIdx + 1}"] = tVal
                         }
 
@@ -2594,143 +2640,300 @@ object DgnParser {
      */
 
     private fun tryParseDgnV8WithPoifs(file: File, layerId: Long): List<RawDgnFeature> {
-
-        val list = ArrayList<RawDgnFeature>()
+        val headerStreams = ArrayList<ByteArray>()
+        val levelStreams = ArrayList<ByteArray>()
+        val graphicStreams = ArrayList<ByteArray>()
 
         try {
-
             POIFSFileSystem(file, true).use { fs ->
-
-                val headerStreams = ArrayList<ByteArray>()
-
-                val levelStreams = ArrayList<ByteArray>()
-
-                val graphicStreams = ArrayList<ByteArray>()
-
-
-
                 collectV8PoifsStreams(fs.root, "", headerStreams, levelStreams, graphicStreams)
-
                 Log.i(TAG, "POIFS collected: ${headerStreams.size} header, ${levelStreams.size} level, ${graphicStreams.size} graphic streams")
-
-
-
-                var uorPerMaster = 1000.0
-
-                var originX = -500_000_000.0
-
-                var originY = -1_000_000_000.0
-
-
-
-                // 1. Phân tích Model Header để lấy uorPerMaster, originX, originY
-
-                for (hRaw in headerStreams) {
-
-                    val decList = inflateAllZlibChunks(hRaw)
-
-                    for (dec in decList) {
-
-                        if (dec.size >= 0x1088) {
-
-                            val buf = ByteBuffer.wrap(dec).order(ByteOrder.LITTLE_ENDIAN)
-
-                            val upm = buf.getDouble(0x1064)
-
-                            val ox = buf.getDouble(0x1074)
-
-                            val oy = buf.getDouble(0x107C)
-
-                            if (!upm.isNaN() && !upm.isInfinite() && upm > 0.0) {
-
-                                uorPerMaster = upm
-
-                            }
-
-                            if (!ox.isNaN() && !ox.isInfinite()) originX = ox
-
-                            if (!oy.isNaN() && !oy.isInfinite()) originY = oy
-
-                            Log.i(TAG, "DGN V8 Model Header: uorPerMaster=$uorPerMaster, origin=($originX, $originY)")
-
-                            break
-
-                        }
-
-                    }
-
-                }
-
-
-
-                // 2. Phân tích bảng tên Level
-
-                val levelNames = HashMap<Int, String>()
-
-                for (lRaw in levelStreams) {
-
-                    val decList = inflateAllZlibChunks(lRaw)
-
-                    for (dec in decList) {
-
-                        extractV8LevelNames(dec, levelNames)
-
-                    }
-
-                }
-
-                Log.i(TAG, "DGN V8 parsed ${levelNames.size} level names from streams")
-
-
-
-                var featSeq = 0
-
-                val nextSeq = { ++featSeq }
-
-
-
-                // 3. Phân tích toàn bộ các stream đồ họa (Dgn^G/$1..$5)
-
-                for (gRaw in graphicStreams) {
-
-                    val decList = inflateAllZlibChunks(gRaw)
-
-                    for (dec in decList) {
-
-                        parseV8GraphicElementsFromBuffer(
-
-                            dec,
-
-                            layerId,
-
-                            uorPerMaster,
-
-                            originX,
-
-                            originY,
-
-                            levelNames,
-
-                            list,
-
-                            nextSeq
-
-                        )
-
-                    }
-
-                }
-
             }
-
         } catch (t: Throwable) {
-
-            Log.w(TAG, "POIFS DGN V8 parser notice: ${t.message}", t)
-
+            Log.w(TAG, "POIFS DGN V8 open failed, switching to pure-Kotlin CFBF reader: ${t.message}", t)
+            headerStreams.clear()
+            levelStreams.clear()
+            graphicStreams.clear()
         }
 
-        return list
+        if (graphicStreams.isEmpty()) {
+            collectV8CfbfStreamsFallback(file, headerStreams, levelStreams, graphicStreams)
+            Log.i(TAG, "Pure-Kotlin CFBF fallback collected: ${headerStreams.size} header, ${levelStreams.size} level, ${graphicStreams.size} graphic streams")
+        }
 
+        if (graphicStreams.isEmpty()) return emptyList()
+        return parseDgnV8FromCollectedStreams(layerId, headerStreams, levelStreams, graphicStreams)
+    }
+
+    /**
+     * Đọc trực tiếp cấu trúc OLE2/CFBF của file DGN V8 không phụ thuộc Apache POI/Log4j
+     * để làm dự phòng an toàn tuyệt đối khi R8/POI gặp sự cố trên bản Release.
+     */
+    internal fun collectV8CfbfStreamsFallback(
+        file: File,
+        headerOut: MutableList<ByteArray>,
+        levelOut: MutableList<ByteArray>,
+        graphicOut: MutableList<ByteArray>
+    ) {
+        try {
+            if (!file.exists() || file.length() < 512L) return
+            java.io.RandomAccessFile(file, "r").use { raf ->
+                val fileLen = raf.length()
+                val header = ByteArray(512)
+                raf.readFully(header)
+                for (i in 0 until 8) {
+                    if (header[i] != OLE2_MAGIC[i]) return
+                }
+                val hBuf = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
+                val sectorShift = hBuf.getShort(30).toInt() and 0xFFFF
+                if (sectorShift !in 7..16) return
+                val sectorSize = 1 shl sectorShift
+                val miniShiftRaw = hBuf.getShort(32).toInt() and 0xFFFF
+                val miniSectorSize = if (miniShiftRaw in 4..10) (1 shl miniShiftRaw) else 64
+                val firstDirSector = hBuf.getInt(48).toLong() and 0xFFFFFFFFL
+                val miniCutoff = (hBuf.getInt(56).toLong() and 0xFFFFFFFFL).let { if (it in 512L..65536L) it else 4096L }
+                val firstMiniFatSector = hBuf.getInt(60).toLong() and 0xFFFFFFFFL
+                val numMiniFatSectors = hBuf.getInt(64).toLong() and 0xFFFFFFFFL
+                val firstDifatSector = hBuf.getInt(68).toLong() and 0xFFFFFFFFL
+                val numDifatSectors = hBuf.getInt(72).toLong() and 0xFFFFFFFFL
+
+                val fatSectors = ArrayList<Long>()
+                for (i in 0 until 109) {
+                    val s = hBuf.getInt(76 + i * 4).toLong() and 0xFFFFFFFFL
+                    if (s in 0L until 0xFFFFFFFAL) fatSectors.add(s)
+                }
+
+                var difat = firstDifatSector
+                var difatGuard = 0L
+                val sectorTmp = ByteArray(sectorSize)
+                while (difat in 0L until 0xFFFFFFFAL && difatGuard < numDifatSectors && difatGuard < 10000L) {
+                    val off = (difat + 1L) * sectorSize
+                    if (off < 0L || off + sectorSize > fileLen) break
+                    raf.seek(off)
+                    raf.readFully(sectorTmp)
+                    val dBuf = ByteBuffer.wrap(sectorTmp).order(ByteOrder.LITTLE_ENDIAN)
+                    val entriesPerDifat = (sectorSize / 4) - 1
+                    for (i in 0 until entriesPerDifat) {
+                        val s = dBuf.getInt(i * 4).toLong() and 0xFFFFFFFFL
+                        if (s in 0L until 0xFFFFFFFAL) fatSectors.add(s)
+                    }
+                    difat = dBuf.getInt(entriesPerDifat * 4).toLong() and 0xFFFFFFFFL
+                    difatGuard++
+                }
+
+                val entriesPerFat = sectorSize / 4
+                val fat = LongArray(fatSectors.size * entriesPerFat)
+                var fatIdx = 0
+                for (fs in fatSectors) {
+                    val off = (fs + 1L) * sectorSize
+                    if (off < 0L || off + sectorSize > fileLen) break
+                    raf.seek(off)
+                    raf.readFully(sectorTmp)
+                    val fBuf = ByteBuffer.wrap(sectorTmp).order(ByteOrder.LITTLE_ENDIAN)
+                    for (i in 0 until entriesPerFat) {
+                        fat[fatIdx++] = fBuf.getInt(i * 4).toLong() and 0xFFFFFFFFL
+                    }
+                }
+
+                fun readChain(startSector: Long, maxBytes: Long): ByteArray {
+                    if (startSector !in 0L until fatIdx.toLong()) return ByteArray(0)
+                    val bos = ByteArrayOutputStream(
+                        if (maxBytes in 1L..16_777_216L) maxBytes.toInt() else 32768
+                    )
+                    var cur = startSector
+                    var guard = 0
+                    while (cur in 0L until fatIdx.toLong() && guard < 1_000_000) {
+                        val off = (cur + 1L) * sectorSize
+                        if (off < 0L || off + sectorSize > fileLen) break
+                        raf.seek(off)
+                        val remaining = if (maxBytes > 0L) (maxBytes - bos.size()).coerceAtMost(sectorSize.toLong()).toInt() else sectorSize
+                        if (remaining <= 0) break
+                        raf.readFully(sectorTmp, 0, remaining)
+                        bos.write(sectorTmp, 0, remaining)
+                        if (maxBytes > 0L && bos.size().toLong() >= maxBytes) break
+                        cur = fat[cur.toInt()]
+                        guard++
+                    }
+                    return bos.toByteArray()
+                }
+
+                val dirBytes = readChain(firstDirSector, 32L * 1024L * 1024L)
+                if (dirBytes.size < 128) return
+
+                data class CfbfDirNode(
+                    val name: String,
+                    val type: Int,
+                    val leftId: Int,
+                    val rightId: Int,
+                    val childId: Int,
+                    val startSector: Long,
+                    val size: Long
+                )
+
+                val nodes = ArrayList<CfbfDirNode>(dirBytes.size / 128)
+                val dirBuf = ByteBuffer.wrap(dirBytes).order(ByteOrder.LITTLE_ENDIAN)
+                var pos = 0
+                while (pos + 128 <= dirBytes.size) {
+                    val nameBytesLen = dirBuf.getShort(pos + 64).toInt() and 0xFFFF
+                    val type = dirBytes[pos + 66].toInt() and 0xFF
+                    val leftId = dirBuf.getInt(pos + 68)
+                    val rightId = dirBuf.getInt(pos + 72)
+                    val childId = dirBuf.getInt(pos + 76)
+                    val startSec = dirBuf.getInt(pos + 116).toLong() and 0xFFFFFFFFL
+                    var streamSize = dirBuf.getLong(pos + 120)
+                    if (sectorSize == 512) streamSize = streamSize and 0xFFFFFFFFL
+                    val charCount = (nameBytesLen / 2).coerceIn(0, 32)
+                    val sb = StringBuilder(charCount)
+                    for (cIdx in 0 until charCount) {
+                        val ch = dirBuf.getShort(pos + cIdx * 2).toInt() and 0xFFFF
+                        if (ch == 0) break
+                        sb.append(ch.toChar())
+                    }
+                    nodes.add(CfbfDirNode(sb.toString(), type, leftId, rightId, childId, startSec, streamSize))
+                    pos += 128
+                }
+                if (nodes.isEmpty()) return
+
+                val root = nodes[0]
+                val miniStream = if (root.type == 5 && root.startSector in 0L until fatIdx.toLong() && root.size > 0L) {
+                    readChain(root.startSector, root.size.coerceAtMost(64L * 1024L * 1024L))
+                } else ByteArray(0)
+
+                val miniFat = if (numMiniFatSectors > 0L && firstMiniFatSector in 0L until fatIdx.toLong() && miniStream.isNotEmpty()) {
+                    val mfRaw = readChain(firstMiniFatSector, numMiniFatSectors * sectorSize.toLong())
+                    val mfBuf = ByteBuffer.wrap(mfRaw).order(ByteOrder.LITTLE_ENDIAN)
+                    LongArray(mfRaw.size / 4) { idx -> mfBuf.getInt(idx * 4).toLong() and 0xFFFFFFFFL }
+                } else LongArray(0)
+
+                fun readMiniChain(startMiniSec: Long, size: Long): ByteArray {
+                    if (size <= 0L || miniStream.isEmpty()) return ByteArray(0)
+                    val targetSize = size.coerceAtMost(64L * 1024L * 1024L).toInt()
+                    val bos = ByteArrayOutputStream(targetSize)
+                    var cur = startMiniSec
+                    var guard = 0
+                    while (cur in 0L until miniFat.size.toLong() && bos.size() < targetSize && guard < 500_000) {
+                        val mOff = (cur * miniSectorSize).toInt()
+                        if (mOff < 0 || mOff >= miniStream.size) break
+                        val avail = (miniStream.size - mOff).coerceAtMost(miniSectorSize)
+                        val toCopy = (targetSize - bos.size()).coerceAtMost(avail)
+                        if (toCopy <= 0) break
+                        bos.write(miniStream, mOff, toCopy)
+                        cur = miniFat[cur.toInt()]
+                        guard++
+                    }
+                    return bos.toByteArray()
+                }
+
+                val visitedNodes = HashSet<Int>()
+                fun walkDirectoryTree(nodeIdx: Int, parentPath: String) {
+                    if (nodeIdx < 0 || nodeIdx >= nodes.size || !visitedNodes.add(nodeIdx)) return
+                    val node = nodes[nodeIdx]
+                    if (node.leftId >= 0) walkDirectoryTree(node.leftId, parentPath)
+
+                    when (node.type) {
+                        1 -> {
+                            val subPath = if (parentPath.isEmpty()) node.name else "$parentPath/${node.name}"
+                            if (node.childId >= 0) walkDirectoryTree(node.childId, subPath)
+                        }
+                        2 -> {
+                            if (node.size in 1L..(64L * 1024L * 1024L)) {
+                                val bytes = if (node.size < miniCutoff && miniStream.isNotEmpty()) {
+                                    readMiniChain(node.startSector, node.size)
+                                } else {
+                                    readChain(node.startSector, node.size)
+                                }
+                                if (bytes.isNotEmpty()) {
+                                    val fullPath = "$parentPath/${node.name}".lowercase()
+                                    when {
+                                        fullPath.contains("~mh") || fullPath.contains("dgn~h") -> headerOut.add(bytes)
+                                        fullPath.contains("^nm") || fullPath.contains("dgn^nm") -> levelOut.add(bytes)
+                                        fullPath.contains("^g") || fullPath.contains("graphic") ||
+                                            fullPath.contains("element") || node.name.startsWith("$") -> graphicOut.add(bytes)
+                                        bytes.size >= 16 && bytes[4].toInt() in 2..127 -> graphicOut.add(bytes)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (node.rightId >= 0) walkDirectoryTree(node.rightId, parentPath)
+                }
+
+                val rootPath = root.name.ifBlank { "Root Entry" }
+                if (root.childId >= 0) {
+                    walkDirectoryTree(root.childId, rootPath)
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "collectV8CfbfStreamsFallback notice: ${t.message}", t)
+        }
+    }
+
+    internal fun parseDgnV8FromCollectedStreams(
+        layerId: Long,
+        headerStreams: List<ByteArray>,
+        levelStreams: List<ByteArray>,
+        graphicStreams: List<ByteArray>
+    ): List<RawDgnFeature> {
+        val list = ArrayList<RawDgnFeature>()
+        try {
+            var uorPerMaster = 1000.0
+            var originX = -500_000_000.0
+            var originY = -1_000_000_000.0
+
+            // 1. Phân tích Model Header để lấy uorPerMaster, originX, originY
+            for (hRaw in headerStreams) {
+                val decList = inflateAllZlibChunks(hRaw)
+                for (dec in decList) {
+                    if (dec.size >= 0x1088) {
+                        val buf = ByteBuffer.wrap(dec).order(ByteOrder.LITTLE_ENDIAN)
+                        val upm = buf.getDouble(0x1064)
+                        val ox = buf.getDouble(0x1074)
+                        val oy = buf.getDouble(0x107C)
+                        if (!upm.isNaN() && !upm.isInfinite() && upm > 0.0) {
+                            uorPerMaster = upm
+                        }
+                        if (!ox.isNaN() && !ox.isInfinite()) originX = ox
+                        if (!oy.isNaN() && !oy.isInfinite()) originY = oy
+                        Log.i(TAG, "DGN V8 Model Header: uorPerMaster=$uorPerMaster, origin=($originX, $originY)")
+                        break
+                    }
+                }
+            }
+
+            // 2. Phân tích bảng tên Level
+            val levelNames = HashMap<Int, String>()
+            for (lRaw in levelStreams) {
+                val decList = inflateAllZlibChunks(lRaw)
+                for (dec in decList) {
+                    extractV8LevelNames(dec, levelNames)
+                }
+            }
+            Log.i(TAG, "DGN V8 parsed ${levelNames.size} level names from streams")
+
+            var featSeq = 0
+            val nextSeq = { ++featSeq }
+
+            // 3. Phân tích toàn bộ các stream đồ họa (Dgn^G/$1..$5)
+            for (gRaw in graphicStreams) {
+                val decList = inflateAllZlibChunks(gRaw)
+                for (dec in decList) {
+                    parseV8GraphicElementsFromBuffer(
+                        dec,
+                        layerId,
+                        uorPerMaster,
+                        originX,
+                        originY,
+                        levelNames,
+                        list,
+                        nextSeq
+                    )
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "DGN V8 stream decode notice: ${t.message}", t)
+        }
+        return list
     }
 
 
@@ -3485,7 +3688,7 @@ object DgnParser {
 
 
 
-            val isDeleted = (b0 and 0x40) != 0
+            val isDeleted = (b1 and 0x80) != 0
 
             val isComplexComponent = (b0 and 0x80) != 0
 

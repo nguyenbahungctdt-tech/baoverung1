@@ -66,6 +66,8 @@ fun AdvancedCompassSatelliteDialog(
 ) {
     var showSatellite by remember { mutableStateOf(initialShowSatellite) }
 
+    androidx.activity.compose.BackHandler { onDismiss() }
+
     // Bảng màu hiện đại cho Lâm nghiệp & Trắc địa
     val bgGradient = Brush.verticalGradient(
         colors = listOf(
@@ -270,10 +272,12 @@ private fun ModernCompassView(
         else -> "TÂY BẮC"
     }
 
-    // Tính độ dốc (Pitch) và góc nghiêng ngang (Roll) từ cảm biến trọng lực
-    val gX = if (gravity.isNotEmpty()) gravity[0] else 0f
-    val gY = if (gravity.size > 1) gravity[1] else 0f
-    val gZ = if (gravity.size > 2) gravity[2] else 9.8f
+    // Tính độ dốc (Pitch) và góc nghiêng ngang (Roll) từ cảm biến trọng lực (fallback sang gia tốc kế nếu cần)
+    val hasGravity = gravity.size >= 3 && (gravity[0] * gravity[0] + gravity[1] * gravity[1] + gravity[2] * gravity[2]) > 0.1f
+    val src = if (hasGravity) gravity else accel
+    val gX = if (src.isNotEmpty()) src[0] else 0f
+    val gY = if (src.size > 1) src[1] else 0f
+    val gZ = if (src.size > 2) src[2] else 9.8f
 
     val pitchDeg = (atan2(gY.toDouble(), sqrt((gX * gX + gZ * gZ).toDouble())) * (180.0 / Math.PI)).toFloat()
     val rollDeg = (atan2(-gX.toDouble(), gZ.toDouble()) * (180.0 / Math.PI)).toFloat()

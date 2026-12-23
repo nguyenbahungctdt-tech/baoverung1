@@ -53,10 +53,6 @@ class GoogleDriveSyncWorker(
             Log.i(TAG, "Kết quả đồng bộ ngầm Google Drive 'Drive của tôi': ${res.details}")
         } else {
             val fullReportPkg = repository.exportFullDailyReportPackage()
-            val jsonBackup = repository.exportAllDataToJsonString()
-            val dir = repository.getExportDirectory()
-            val jsonFile = java.io.File(dir, "BaoVeRung_Data_Backup.json")
-            jsonFile.writeText(jsonBackup, Charsets.UTF_8)
             val now = System.currentTimeMillis()
             prefs.lastDriveSyncTimestamp = now
             Log.i(TAG, "Đã tự động tạo và đóng gói ${fullReportPkg.allAttachmentFiles.size} tệp báo cáo vào thư mục ứng dụng.")

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ứng dụng Lâm nghiệp — Bảo Vệ Rừng (BVR)</title>
+    <meta name="description" content="Kho công cụ và ứng dụng MapBasic chuyên ngành Lâm nghiệp: Bộ công cụ Kiểm kê rừng KKR2025_Daithanh (48 trường, TCVN 11565, VN-2000 63 tỉnh) và Công cụ Tô màu 22 kiểu đường chuẩn TCVN.">
+    <meta property="og:title" content="Ứng dụng Lâm nghiệp — Bảo Vệ Rừng (BVR)">
+    <meta property="og:description" content="Tải miễn phí bộ công cụ MapBasic chuyên ngành Lâm nghiệp: KKR2025_Daithanh và Tô màu 22 kiểu đường chuẩn TCVN cho MapInfo Pro.">
+    <meta property="og:image" content="logo.webp">
+    <link rel="icon" type="image/webp" href="logo.webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="sticky top-0 z-50 site-header">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <a href="index.html" class="flex items-center gap-3 shrink-0">
+            <img src="logo.webp" alt="Logo Bảo Vệ Rừng" class="w-9 h-9 rounded-lg object-cover border border-slate-200">
+            <div>
+                <p class="font-bold text-slate-900 text-sm leading-tight">Bảo Vệ Rừng</p>
+                <p class="text-[11px] font-medium text-slate-500">BVR • GIS Lâm Nghiệp</p>
+            </div>
+        </a>
+        <nav class="hidden lg:flex items-center gap-4">
+            <a href="index.html" class="nav-link">Trang chủ</a>
+            <a href="tinh-nang.html" class="nav-link">Tính năng</a>
+            <a href="ban-do-gis.html" class="nav-link">Bản đồ GIS</a>
+            <a href="ung-dung-lam-nghiep.html" class="nav-link active">Ứng dụng LN</a>
+            <a href="bang-gia.html" class="nav-link">Bảng giá</a>
+            <a href="quan-tri-doanh-nghiep.html" class="nav-link">Quản trị DN</a>
+            <a href="bao-cao-gmail.html" class="nav-link">Báo cáo</a>
+            <a href="thu-vien-anh.html" class="nav-link">Thư viện ảnh</a>
+            <a href="quy-trinh.html" class="nav-link">Quy trình</a>
+            <a href="tac-gia.html" class="nav-link">Tác giả</a>
+            <a href="chinh-sach-quyen-rieng-tu.html" class="nav-link">Riêng tư</a>
+        </nav>
+        <div class="flex items-center gap-2.5 shrink-0">
+            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="btn-primary px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-2">
+                <span>Mở /geogis</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
+            </a>
+            <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700" aria-label="Menu">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </div>
+    </div>
+    <div id="mobile-menu" class="hidden lg:hidden px-4 pb-4 space-y-1 border-t border-slate-200 bg-white">
+        <a href="index.html" class="block py-2 text-sm text-slate-700">Trang chủ</a>
+        <a href="tinh-nang.html" class="block py-2 text-sm text-slate-700">Tính năng</a>
+        <a href="ban-do-gis.html" class="block py-2 text-sm text-slate-700">Bản đồ GIS</a>
+        <a href="ung-dung-lam-nghiep.html" class="block py-2 text-sm font-semibold text-emerald-800">Ứng dụng Lâm nghiệp</a>
+        <a href="bang-gia.html" class="block py-2 text-sm text-slate-700">Bảng giá dịch vụ</a>
+        <a href="quan-tri-doanh-nghiep.html" class="block py-2 text-sm text-slate-700">Quản trị DN</a>
+        <a href="bao-cao-gmail.html" class="block py-2 text-sm text-slate-700">Báo cáo</a>
+        <a href="thu-vien-anh.html" class="block py-2 text-sm text-slate-700">Thư viện ảnh</a>
+        <a href="quy-trinh.html" class="block py-2 text-sm text-slate-700">Quy trình</a>
+        <a href="tac-gia.html" class="block py-2 text-sm text-slate-700">Tác giả</a>
+        <a href="chinh-sach-quyen-rieng-tu.html" class="block py-2 text-sm text-slate-700">Chính sách riêng tư</a>
+    </div>
+</header>
+
+<section class="py-14 bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <p class="eyebrow mb-3">Kho Công cụ &amp; Ứng dụng Lâm nghiệp • MapInfo Pro &amp; GIS</p>
+        <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 leading-tight max-w-4xl">
+            Bộ công cụ MapBasic chuyên ngành cho Kiểm kê rừng &amp; Biên tập bản đồ lâm nghiệp.
+        </h1>
+        <p class="text-base text-slate-600 mt-4 max-w-3xl leading-relaxed">
+            Tổng hợp các phần mềm, tiện ích MapBasic (`.MBX`) do tác giả <strong>Nguyễn Bá Hưng (Đại Thành)</strong> biên soạn và đóng gói chuẩn TCVN 11565 / Thông tư 69, phục vụ trực tiếp công tác xử lý dữ liệu kiểm kê rừng và biên tập bản đồ trên MapInfo Pro.
+        </p>
+        <div class="flex flex-wrap gap-2.5 mt-7">
+            <a href="#kkr-2025" class="btn-outline px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-2">
+                <i class="fa-solid fa-tree text-emerald-700"></i>
+                <span>1. Kiểm kê rừng KKR2025_Daithanh</span>
+            </a>
+            <a href="#to-mau-duong" class="btn-outline px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-2">
+                <i class="fa-solid fa-bezier-curve text-emerald-700"></i>
+                <span>2. Tô màu 22 kiểu đường chuẩn</span>
+            </a>
+        </div>
+    </div>
+</section>
+
+<main class="py-14 bg-[#f8faf9]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+
+        <!-- TOOL 1: KKR2025_Daithanh -->
+        <article id="kkr-2025" class="clean-card p-6 sm:p-10 shadow-sm">
+            <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6 pb-6 border-b border-slate-200">
+                <div class="space-y-2 max-w-3xl">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold uppercase tracking-wide">Công cụ #01 • MapBasic (.MBX)</span>
+                        <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">Phiên bản 1.2 (Build v58)</span>
+                        <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">MapInfo Pro 12.0+ (32/64-bit)</span>
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 pt-1">
+                        Bộ công cụ Kiểm kê rừng <span class="text-emerald-700">KKR2025_Daithanh</span>
+                    </h2>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Tác giả: <strong>Nguyễn Bá Hưng</strong> (SĐT: <a href="tel:0983407464" class="text-emerald-700 font-semibold hover:underline">0983.407.464</a>) — Tích hợp đầy đủ chương trình xử lý dữ liệu KKR 48 trường, bộ nét vẽ TCVN 11565, ký hiệu điểm Thông tư 69, hệ quy chiếu VN-2000 63 tỉnh/thành và các script Python hỗ trợ.
+                    </p>
+                </div>
+                <div class="shrink-0 flex flex-col sm:flex-row lg:flex-col gap-2.5">
+                    <a href="downloads/KKR2025_Daithanh_Release.zip" download="KKR2025_Daithanh_Release.zip" class="btn-primary px-5 py-3 text-sm inline-flex items-center justify-center gap-2.5 shadow-sm">
+                        <i class="fa-solid fa-file-zipper"></i>
+                        <span>Tải KKR2025_Daithanh_Release.zip (1.22 MB)</span>
+                    </a>
+                    <p class="text-[11px] text-slate-500 text-center lg:text-right">Gói đầy đủ 429 tệp • Nén chuẩn giữ nguyên thư mục gốc</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-7">
+                <!-- Thành phần gói tải -->
+                <div class="lg:col-span-6 space-y-4">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-folder-tree text-emerald-700"></i>
+                        <span>Thành phần bên trong gói tải</span>
+                    </h3>
+                    <div class="space-y-2.5 text-sm text-slate-700">
+                        <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                            <p class="font-bold text-slate-900"><code>KKR2025_Daithanh.mbx</code></p>
+                            <p class="text-xs text-slate-600 mt-1">Chương trình chính chạy trong MapInfo Pro (12.0+ 32/64-bit), xử lý dữ liệu KKR 48 trường.</p>
+                        </div>
+                        <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                            <p class="font-bold text-slate-900"><code>Resources\MapInfow.pen</code> &amp; <code>MapInfow.fnt</code></p>
+                            <p class="text-xs text-slate-600 mt-1">Bộ nét vẽ chuẩn TCVN 11565 (Tiểu khu 405, Khoảnh 406, Quốc lộ 501...) và bộ font ký hiệu MapInfo.</p>
+                        </div>
+                        <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                            <p class="font-bold text-slate-900"><code>Resources\MAPINFOW.PRJ</code> &amp; <code>CustSymb\</code></p>
+                            <p class="text-xs text-slate-600 mt-1">Hệ quy chiếu VN-2000 đầy đủ 63 tỉnh/thành cùng toàn bộ ký hiệu điểm BMP (<code>111..129.bmp</code>, <code>Thongtu69</code>...).</p>
+                        </div>
+                        <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+                            <p class="font-bold text-slate-900"><code>Resources\*.py</code> (4 script Python hỗ trợ)</p>
+                            <p class="text-xs text-slate-600 mt-1">Hỗ trợ xuất Shapefile (<code>mif2shp.py</code>), tạo MBTiles (<code>img2mbtiles.py</code>), tải ảnh vệ tinh Google (<code>download_google_sat.py</code>), sửa font thuộc tính (<code>fix_attr_font.py</code>).</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hướng dẫn cài đặt -->
+                <div class="lg:col-span-6 space-y-4">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-emerald-700"></i>
+                        <span>Hướng dẫn cài đặt &amp; sử dụng</span>
+                    </h3>
+                    <ol class="space-y-3 text-sm text-slate-700">
+                        <li class="flex gap-3 p-3.5 rounded-lg bg-emerald-50/60 border border-emerald-200/80">
+                            <span class="w-6 h-6 rounded-full bg-emerald-700 text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
+                            <div>
+                                <p class="font-bold text-slate-900">Giải nén nguyên thư mục</p>
+                                <p class="text-xs text-slate-600 mt-0.5">Giải nén giữ nguyên thư mục <code>KKR2025_Daithanh_Release</code> vào ổ đĩa (ví dụ: <code>D:\KKR2025_Daithanh_Release</code>).</p>
+                            </div>
+                        </li>
+                        <li class="flex gap-3 p-3.5 rounded-lg bg-emerald-50/60 border border-emerald-200/80">
+                            <span class="w-6 h-6 rounded-full bg-emerald-700 text-white text-xs font-bold flex items-center justify-center shrink-0">2</span>
+                            <div>
+                                <p class="font-bold text-slate-900">Chạy trong MapInfo Pro</p>
+                                <p class="text-xs text-slate-600 mt-0.5">Mở MapInfo Pro → <strong>File</strong> → <strong>Run MapBasic Program...</strong> → chọn <code>KKR2025_Daithanh.mbx</code>.</p>
+                            </div>
+                        </li>
+                        <li class="flex gap-3 p-3.5 rounded-lg bg-emerald-50/60 border border-emerald-200/80">
+                            <span class="w-6 h-6 rounded-full bg-emerald-700 text-white text-xs font-bold flex items-center justify-center shrink-0">3</span>
+                            <div>
+                                <p class="font-bold text-slate-900">Cài đặt thư viện nét, ký hiệu &amp; hệ quy chiếu (lần đầu)</p>
+                                <p class="text-xs text-slate-600 mt-0.5">Vào Menu <strong>KKR2025_Daithanh</strong> → <strong>6. Tiện ích khác</strong> → <strong>10 - Cài đặt trọn bộ MapInfow.pen, CustSymb và MAPINFOW.PRJ (VN-2000)...</strong>, sau đó khởi động lại MapInfo Pro.</p>
+                            </div>
+                        </li>
+                    </ol>
+                    <div class="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+                        <strong><i class="fa-solid fa-circle-info mr-1"></i>Yêu cầu bổ sung (nếu dùng xuất SHP / MBTiles / Sửa font / Tải ảnh Google):</strong> Máy tính cần cài sẵn <strong>Python 3</strong> (đã thêm vào <code>PATH</code>) và thư viện Pillow (<code>pip install pillow</code>).
+                    </div>
+                    <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1.5 leading-relaxed">
+                        <p class="font-bold text-slate-900"><i class="fa-solid fa-sparkles text-emerald-700 mr-1"></i>Nội dung cập nhật phiên bản 1.2 (Build v58):</p>
+                        <ul class="list-disc pl-4 space-y-1 text-slate-600">
+                            <li>Gộp toàn bộ tính năng cài đặt (<code>MapInfow.pen</code>, <code>MapInfow.fnt</code>, <code>CustSymb</code>, <code>MAPINFOW.PRJ</code> VN-2000) vào duy nhất Mục <code>6 → (10)</code>.</li>
+                            <li>Hỗ trợ chọn phạm vi <code>Selection</code> cho toàn bộ công cụ Kiểm tra &amp; Sửa lỗi (QC) và các tính năng xử lý.</li>
+                            <li>Nâng cấp sửa lỗi hình học: <code>Clean Objects (3f)</code>, Sửa Chồng đè (<code>3c</code>) &amp; Lấp khe hở (<code>3d</code>) hỗ trợ 1 lớp và 2 lớp, Tách lô đa mảnh (<code>3e</code>), Làm sạch (<code>3a</code>), Đánh lại lô trùng <code>a, b, c</code> (<code>10b</code>).</li>
+                            <li>Bổ sung Cập nhật cột có điều kiện (Mục <code>1 → 3c</code>), chọn cột TK/Khoảnh linh hoạt khi tạo nhãn vòng tròn, cập nhật màu tô DTTS/DT2 (<code>B22/H15</code>) và DTK (<code>C1</code>).</li>
+                            <li>Nâng cấp hệ thống xuất Excel chuẩn <strong>Thông tư 16/2025/TT-BNNMT</strong> (22 biểu: 16 biểu Phụ lục VIII <code>KK-01..KK-16</code> &amp; 6 biểu Diễn biến rừng Phụ lục IX <code>DBR-01..DBR-06</code>), kèm <code>MucLuc</code>, công thức tự động, tô màu quy ước và sửa lỗi mã Unicode/XML.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <!-- TOOL 2: TOMAU_DUONG(CHUAN).MBX -->
+        <article id="to-mau-duong" class="clean-card p-6 sm:p-10 shadow-sm">
+            <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6 pb-6 border-b border-slate-200">
+                <div class="space-y-2 max-w-3xl">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold uppercase tracking-wide">Công cụ #02 • MapBasic (.MBX)</span>
+                        <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">Phiên bản 11.0</span>
+                        <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">22 kiểu đường chuẩn TCVN</span>
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 pt-1">
+                        Công cụ Tô màu 22 kiểu đường chuẩn <span class="text-emerald-700">tomau_duong(chuan).MBX</span>
+                    </h2>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Tác giả: <strong>Nguyễn Bá Hưng</strong> — CTY TNHH MTV ĐTPT Đại Thành. Hỗ trợ gán nhanh định dạng nét vẽ (Pen) theo 22 kiểu đường chuyên ngành lâm nghiệp, hạ tầng và thủy văn trên MapInfo Pro.
+                    </p>
+                </div>
+                <div class="shrink-0 flex flex-col sm:flex-row lg:flex-col gap-2.5">
+                    <a href="downloads/tomau_duong(chuan).MBX" download="tomau_duong(chuan).MBX" class="btn-primary px-5 py-3 text-sm inline-flex items-center justify-center gap-2.5 shadow-sm">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Tải tomau_duong(chuan).MBX (8.1 KB)</span>
+                    </a>
+                    <a href="downloads/MapInfow.pen" download="MapInfow.pen" class="btn-outline px-5 py-2.5 text-xs sm:text-sm inline-flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-pen-nib text-emerald-700"></i>
+                        <span>Tải kèm MapInfow.pen (3.4 KB)</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-7">
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Nhóm 1 • Ranh giới (9 kiểu)</p>
+                    <ul class="text-xs text-slate-700 space-y-1 leading-relaxed">
+                        <li>01. Ranh giới tiểu khu</li>
+                        <li>02. Ranh giới khoảnh</li>
+                        <li>03. Ranh giới đơn vị lâm nghiệp</li>
+                        <li>04. Ranh giới rừng sản xuất</li>
+                        <li>05. Ranh giới rừng đặc dụng</li>
+                        <li>06. Ranh giới rừng phòng hộ</li>
+                        <li>07. Ranh giới vườn quốc gia</li>
+                        <li>08. Ranh giới khu bảo tồn</li>
+                        <li>09. Ranh giới lô trạng thái</li>
+                    </ul>
+                </div>
+
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Nhóm 2 • Giao thông &amp; Hạ tầng (10 kiểu)</p>
+                    <ul class="text-xs text-slate-700 space-y-1 leading-relaxed">
+                        <li>10. Đường nhựa, bê tông</li>
+                        <li>11. Đường cấp phối</li>
+                        <li>12. Đường đất lớn</li>
+                        <li>13. Đường đất nhỏ</li>
+                        <li>14. Đường mòn</li>
+                        <li>15. Đường sắt</li>
+                        <li>16. Đường vận xuất lâm sản</li>
+                        <li>17. Cáp lao gỗ</li>
+                        <li>18. Máng lao gỗ</li>
+                        <li>19. Đường dây điện cao thế</li>
+                    </ul>
+                </div>
+
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Nhóm 3 • Thủy văn (3 kiểu)</p>
+                    <ul class="text-xs text-slate-700 space-y-1 leading-relaxed">
+                        <li>20. Sông suối có nước quanh năm</li>
+                        <li>21. Sông suối theo mùa</li>
+                        <li>22. Đường mép nước, hồ</li>
+                    </ul>
+                    <div class="pt-3 mt-3 border-t border-slate-200 text-xs text-slate-600 leading-relaxed">
+                        <p class="font-bold text-slate-900 mb-1">Cách sử dụng nhanh:</p>
+                        <p>Mở MapInfo Pro → <strong>File</strong> → <strong>Run MapBasic Program...</strong> → chọn <code>tomau_duong(chuan).MBX</code>. Menu <strong>Bộ Công Cụ 22 Đường TCVN</strong> sẽ xuất hiện trên thanh công cụ.</p>
+                        <p class="mt-1.5 text-amber-800"><strong>Lưu ý:</strong> Chép file <code>MapInfow.pen</code> tải kèm vào thư mục cài đặt MapInfo để hiển thị đúng các mã nét tùy biến (120, 122, 127...).</p>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+    </div>
+</main>
+
+<footer class="bg-white border-t border-slate-200 py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="flex items-center gap-3">
+            <img src="logo.webp" alt="Logo BVR" class="w-9 h-9 rounded-lg border border-slate-200">
+            <div>
+                <p class="text-sm font-bold text-slate-900">Ứng dụng Bảo Vệ Rừng (BVR)</p>
+                <p class="text-xs text-slate-500">Giải pháp GIS Thực địa &amp; Kho Công cụ Lâm nghiệp Việt Nam</p>
+            </div>
+        </div>
+        <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-slate-600">
+            <a href="index.html" class="hover:text-emerald-800">Trang chủ</a>
+            <a href="tinh-nang.html" class="hover:text-emerald-800">Tính năng</a>
+            <a href="ban-do-gis.html" class="hover:text-emerald-800">Bản đồ GIS</a>
+            <a href="ung-dung-lam-nghiep.html" class="hover:text-emerald-800 font-semibold text-emerald-800">Ứng dụng Lâm nghiệp</a>
+            <a href="bang-gia.html" class="hover:text-emerald-800">Bảng giá</a>
+            <a href="https://baoverung.vercel.app/geogis" target="_blank" rel="noopener" class="hover:text-emerald-800">Cổng /geogis</a>
+            <a href="thu-vien-anh.html" class="hover:text-emerald-800">Thư viện ảnh</a>
+            <a href="chinh-sach-quyen-rieng-tu.html" class="hover:text-emerald-800">Chính sách riêng tư</a>
+        </div>
+    </div>
+</footer>
+
+<!-- Floating Contact Buttons (Zalo, Facebook, SĐT) -->
+<div class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5 select-none" id="floating-contacts">
+    <a href="https://zalo.me/0983407464" target="_blank" rel="noopener noreferrer" title="Nhắn tin Zalo: 0983.407.464"
+       class="group flex items-center gap-2 bg-[#0068FF] hover:bg-[#0056d6] text-white px-3 py-2 rounded-full shadow-lg hover:shadow-xl transition-all">
+        <span class="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-300 whitespace-nowrap text-xs font-semibold pl-0 group-hover:pl-1">Zalo: 0983.407.464</span>
+        <span class="w-7 h-7 rounded-full bg-white text-[#0068FF] font-extrabold text-[11px] flex items-center justify-center shrink-0">Zalo</span>
+    </a>
+    <a href="https://www.facebook.com/vp.thecoin/" target="_blank" rel="noopener noreferrer" title="Facebook: Nguyễn Bá Hưng (vp.thecoin)"
+       class="group flex items-center gap-2 bg-[#1877F2] hover:bg-[#1465d0] text-white px-3 py-2 rounded-full shadow-lg hover:shadow-xl transition-all">
+        <span class="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-300 whitespace-nowrap text-xs font-semibold pl-0 group-hover:pl-1">Facebook</span>
+        <span class="w-7 h-7 rounded-full bg-white text-[#1877F2] flex items-center justify-center shrink-0"><i class="fa-brands fa-facebook-f text-xs"></i></span>
+    </a>
+    <a href="tel:0983407464" title="Gọi trực tiếp: 0983.407.464"
+       class="flex items-center gap-2 bg-[#166534] hover:bg-[#123726] text-white px-4 py-2.5 rounded-full shadow-lg hover:shadow-xl transition-all text-xs sm:text-sm font-bold">
+        <i class="fa-solid fa-phone text-xs"></i>
+        <span>0983.407.464</span>
+    </a>
+</div>
+
+</body>
+</html>

@@ -375,6 +375,7 @@ fun GisLayersScreen(
     getSampleAttributes: suspend (GisLayerEntity) -> Map<String, String> = { emptyMap() },
     onAddGisLayer: (name: String, fileType: String, filePath: String, cm: Double, zd: Int, labelColumn: String?) -> Unit,
     onDeleteGisLayer: (Long) -> Unit,
+    onDeleteAllGisLayers: () -> Unit = {},
     onImportGisLayer: (source: Any) -> Unit,
     onFinalizeImport: (Double, Int, String?) -> Unit = { _, _, _ -> },
     onConfirmImportWithCoordSys: (Double, Int) -> Unit = { _, _ -> },
@@ -388,12 +389,18 @@ fun GisLayersScreen(
     onGetLayerAttributeTable: suspend (Long) -> com.baoverung.app.data.model.AttributeTableData = { com.baoverung.app.data.model.AttributeTableData() },
     onNavigateToFeature: (Double, Double, String) -> Unit = { _, _, _ -> },
     onClearNewlyImportedLayer: () -> Unit = {},
+    driveDownloadState: MainViewModel.DriveDownloadState = MainViewModel.DriveDownloadState(),
+    onFetchDriveGisFiles: () -> Unit = {},
+    onDownloadDriveGisFiles: (List<com.baoverung.app.gis.GoogleDriveFolderDownloader.DriveGisEntry>) -> Unit = {},
+    onCancelDriveDownload: () -> Unit = {},
+    onZoomToLayerById: (Long) -> Unit = {},
     onBack: () -> Unit
 ) {
     var selectedCategory by remember { mutableStateOf<GisImportType>(GisImportType.ALL) }
     var scannedFiles by remember { mutableStateOf<List<File>>(emptyList()) }
     var isScanning by remember { mutableStateOf(false) }
     var showAddFileDialog by remember { mutableStateOf(false) }
+    var showDriveDownloadDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     var layerToRename by remember { mutableStateOf<GisLayerEntity?>(null) }
@@ -403,6 +410,7 @@ fun GisLayersScreen(
     var layerToEditCoordSys by remember { mutableStateOf<GisLayerEntity?>(null) }
     var layerForAttributeTable by remember { mutableStateOf<GisLayerEntity?>(null) }
     var showAttributeSearch by remember { mutableStateOf(false) }
+    var showDeleteAllConfirmDialog by remember { mutableStateOf(false) }
 
     var rescanTrigger by remember { mutableIntStateOf(0) }
     var hasStoragePerm by remember { mutableStateOf(hasStorageScanPermission(context)) }
@@ -583,11 +591,76 @@ fun GisLayersScreen(
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.primary
                 )
-                TextButton(onClick = onFitToAll) {
-                    Icon(Icons.Default.Refresh, null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("FIT TẤT CẢ", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = {
+                            if (!isActivated) {
+                                onRequireActivation("Chức năng tải bản đồ GIS trực tuyến yêu cầu kích hoạt mã Key.")
+                            } else {
+                                showDriveDownloadDialog = true
+                                onFetchDriveGisFiles()
+                            }
+                        },
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.CloudDownload,
+                            contentDescription = "Tải bản đồ GIS trực tuyến",
+                            tint = Color(0xFF10B981),
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onFitToAll,
+                        enabled = filteredGisLayers.isNotEmpty(),
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.ZoomOutMap,
+                            contentDescription = "Fit tất cả",
+                            tint = if (filteredGisLayers.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = { showDeleteAllConfirmDialog = true },
+                        enabled = gisLayers.isNotEmpty(),
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.DeleteSweep,
+                            contentDescription = "Xóa tất cả file GIS",
+                            tint = if (gisLayers.isNotEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
+            }
+
+            if (showDeleteAllConfirmDialog) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteAllConfirmDialog = false },
+                    icon = { Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                    title = { Text("Xóa tất cả lớp GIS?", fontWeight = FontWeight.Bold) },
+                    text = { Text("Bạn có chắc muốn đóng và xóa toàn bộ ${gisLayers.size} lớp GIS đang mở không?") },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                showDeleteAllConfirmDialog = false
+                                onDeleteAllGisLayers()
+                            },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        ) {
+                            Text("XÓA TẤT CẢ", fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteAllConfirmDialog = false }) { Text("HỦY") }
+                    }
+                )
             }
 
             if (filteredGisLayers.isEmpty()) {
@@ -1607,14 +1680,16 @@ fun GisLayersScreen(
             AttributeTableDialog(
                 layer = targetL,
                 onGetTableData = { onGetLayerAttributeTable(targetL.id) },
-                onSelectFeature = { lat, lon ->
+                onSelectFeature = { row ->
                     layerForAttributeTable = null
                     onSelectFeatureFromSearch(
                         com.baoverung.app.data.model.GisFeature(
-                            centroidLat = lat,
-                            centroidLon = lon,
+                            id = row.id,
+                            centroidLat = row.centroidLat,
+                            centroidLon = row.centroidLon,
                             shapeType = com.baoverung.app.data.model.GisShapeType.POINT,
                             points = emptyList(),
+                            attributes = row.attributes,
                             layerId = targetL.id
                         )
                     )
@@ -1624,6 +1699,32 @@ fun GisLayersScreen(
                     onNavigateToFeature(lat, lon, title)
                 },
                 onDismiss = { layerForAttributeTable = null }
+            )
+        }
+
+        if (showDriveDownloadDialog) {
+            DriveGisDownloadDialog(
+                state = driveDownloadState,
+                existingLayers = gisLayers,
+                isActivated = isActivated,
+                onRefresh = onFetchDriveGisFiles,
+                onDownloadSelected = { entries ->
+                    if (!isActivated) {
+                        onRequireActivation("Chức năng tải bản đồ GIS trực tuyến yêu cầu kích hoạt mã Key.")
+                    } else {
+                        onDownloadDriveGisFiles(entries)
+                    }
+                },
+                onCancelDownload = onCancelDriveDownload,
+                onViewOnMap = { layerId ->
+                    showDriveDownloadDialog = false
+                    onZoomToLayerById(layerId)
+                },
+                onDismiss = {
+                    if (!driveDownloadState.isDownloading) {
+                        showDriveDownloadDialog = false
+                    }
+                }
             )
         }
     }
@@ -1891,9 +1992,11 @@ fun GisLayerStyleDialog(
     val styles = listOf("solid" to "Nét liền", "dashed" to "Nét đứt", "dotted" to "Nét chấm", "dash_dot" to "Gạch chấm", "long_dash" to "Nét đứt dài")
     val colorModes = listOf(
         "DEFAULT" to "Màu đơn",
-        "AUTO" to "Tự động (Danh mục)",
-        "FORESTRY" to "Lâm nghiệp (TT16/33)",
-        "LAND_TYPE" to "Loại đất (BNNMT)"
+        "TT16_2023" to "Phần 1: TT16/2023",
+        "TT33_2018" to "Phần 2: TT33/2018",
+        "LAND_TYPE" to "Phần 3: Đất đai",
+        "LAND_TT08_2024" to "Phần 4: TT08/2024",
+        "FOREST_TCVN_11565" to "Phần 5: TCVN 11565"
     )
 
     val context = LocalContext.current
@@ -2111,7 +2214,7 @@ fun GisLayerStyleDialog(
                                         FilterChip(
                                             selected = colorColumn.isBlank(),
                                             onClick = { colorColumn = "" },
-                                            label = { Text("Tự động nhận diện (LDLR / MALDLR)", fontSize = 11.sp) }
+                                            label = { Text("Tự động nhận diện (MALDLR / LDLR / ID / Mã)", fontSize = 11.sp) }
                                         )
                                         fieldNames.distinct().forEach { field ->
                                             FilterChip(
@@ -2130,41 +2233,27 @@ fun GisLayerStyleDialog(
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp)) {
                                             val title = when (colorMode) {
-                                                "FORESTRY", "TT16_2023", "TT33_2018" -> "Chú giải Lâm nghiệp (Quy chuẩn TT16 & TT33):"
-                                                "LAND_TYPE" -> "Chú giải Loại đất (Quy chuẩn BNNMT):"
-                                                "AUTO" -> "Bảng màu tự động đa sắc theo danh mục:"
-                                                else -> "Tô màu tự chọn theo giá trị thuộc tính:"
+                                                "TT16_2023", "FORESTRY" -> "Chú giải Phần 1: Lâm nghiệp (TT16/2023 - 55 mã):"
+                                                "TT33_2018" -> "Chú giải Phần 2: Lâm nghiệp (TT33/2018 - 101 mã):"
+                                                "LAND_TYPE" -> "Chú giải Phần 3: Đất đai (92 mã):"
+                                                "LAND_TT08_2024" -> "Chú giải Phần 4: Đất đai (TT08/2024 - 67 mã):"
+                                                "FOREST_TCVN_11565" -> "Chú giải Phần 5: Lâm nghiệp (TCVN 11565:2016):"
+                                                else -> "Tô màu đơn:"
                                             }
                                             Text(title, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                            if (colorMode == "AUTO") {
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
-                                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                                ) {
-                                                    val palettePreview = com.baoverung.app.repository.ForestClassificationRepository.CATEGORICAL_PALETTE.take(8)
-                                                    palettePreview.forEach { hex ->
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .size(22.dp)
-                                                                .background(parseHexColor(hex), RoundedCornerShape(4.dp))
-                                                                .border(1.dp, Color.Gray, RoundedCornerShape(4.dp))
-                                                        )
-                                                    }
-                                                }
-                                                Text("Mỗi mã đối tượng, lớp hoặc tên thuộc tính sẽ được gán tự động một màu phân biệt.", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            } else {
-                                                val items = if (colorMode == "LAND_TYPE") {
-                                                    com.baoverung.app.repository.ForestClassificationRepository.getLandTypes().take(6).map { it.code to it.vn to it.hex }
-                                                } else {
-                                                    com.baoverung.app.repository.ForestClassificationRepository.getForestTypes().take(6).map { it.code to it.vn to it.hex }
-                                                }
-                                                items.forEach { (codeVn, hex) ->
-                                                    val (code, vn) = codeVn
-                                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-                                                        Box(modifier = Modifier.size(16.dp).background(parseHexColor(hex)).border(1.dp, Color.Gray))
-                                                        Spacer(modifier = Modifier.width(8.dp))
-                                                        Text("$code: $vn", fontSize = 10.sp, maxLines = 1)
-                                                    }
+                                            val items = when (colorMode) {
+                                                "TT33_2018" -> com.baoverung.app.repository.ForestClassificationRepository.getForestTypesTt33().take(6).map { (it.code to it.vn) to it.hex }
+                                                "LAND_TYPE" -> com.baoverung.app.repository.ForestClassificationRepository.getLandTypes().take(6).map { (it.code to it.vn) to it.hex }
+                                                "LAND_TT08_2024" -> com.baoverung.app.repository.ForestClassificationRepository.getLandTypesTt08().take(6).map { (it.code to it.vn) to it.hex }
+                                                "FOREST_TCVN_11565" -> com.baoverung.app.repository.ForestClassificationRepository.getForestTypesTcvn().take(6).map { (it.code to it.vn) to it.hex }
+                                                else -> com.baoverung.app.repository.ForestClassificationRepository.getForestTypesTt16().take(6).map { (it.code to it.vn) to it.hex }
+                                            }
+                                            items.forEach { (codeVn, hex) ->
+                                                val (code, vn) = codeVn
+                                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                                                    Box(modifier = Modifier.size(16.dp).background(parseHexColor(hex)).border(1.dp, Color.Gray))
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Text("$code: $vn", fontSize = 10.sp, maxLines = 1)
                                                 }
                                             }
                                         }
@@ -2347,137 +2436,130 @@ fun GisCoordSysSelectionDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Box(
-            modifier = Modifier.fillMaxSize().padding(14.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 24.dp),
             contentAlignment = Alignment.Center
         ) {
             Card(
                 modifier = Modifier
-                    .fillMaxWidth(0.95f)
-                    .fillMaxHeight(0.86f),
-                shape = RoundedCornerShape(22.dp),
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.78f),
+                shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
             ) {
-                Column(modifier = Modifier.fillMaxSize().padding(18.dp)) {
-                    // Header
+                Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
+                    // Header gọn
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = CircleShape,
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Public, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Icon(
+                            Icons.Default.Public,
+                            null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                            Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                "Tệp/Lớp: $targetName",
+                                targetName,
                                 fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        IconButton(onClick = onDismiss) {
-                            Icon(Icons.Default.Close, contentDescription = "Đóng")
+                        IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "Đóng", modifier = Modifier.size(18.dp))
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
-                    // Live Summary Banner
+                    // Banner tóm tắt 1 dòng gọn
+                    val summaryLabel = if (selectedCm == 0.0) {
+                        "WGS-84 Quốc tế (EPSG:4326)"
+                    } else {
+                        val provTitle = currentMatchedSystem?.name ?: "VN-2000 Tùy chỉnh"
+                        "$provTitle (KTT $selectedCm° • Múi $selectedZd°)"
+                    }
                     Surface(
-                        color = Color(0xFF1B3A24),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, Color(0xFF4CAF50).copy(alpha = 0.6f)),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                "THÔNG SỐ HỆ CHIẾU ĐANG CHỌN",
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFA5D6A7)
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            if (selectedCm == 0.0) {
-                                Text(
-                                    "Hệ tọa độ Quốc tế WGS-84 (Kinh độ / Vĩ độ)",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White
-                                )
-                                Text(
-                                    "EPSG:4326 • Dành cho tệp KML, GPX, GeoJSON hoặc SHP xuất theo tọa độ cầu",
-                                    fontSize = 11.sp,
-                                    color = Color(0xFFC8E6C9)
-                                )
-                            } else {
-                                val provTitle = currentMatchedSystem?.name ?: "VN-2000 Tùy chỉnh (KTT $selectedCm°)"
-                                Text(
-                                    provTitle,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White
-                                )
-                                val k0 = if (selectedZd == 3) "0.9999" else "0.9996"
-                                Text(
-                                    "Kinh tuyến trục (L₀): $selectedCm° • Múi chiếu: $selectedZd° (k₀ = $k0)",
-                                    fontSize = 11.sp,
-                                    color = Color(0xFFFFF59D),
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = summaryLabel,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                    // 3 Mode Tabs
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    // 3 Mode Tabs dạng segmented gọn
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        listOf(
-                            0 to "VN-2000 Múi 3°",
-                            1 to "VN-2000 Múi 6°",
-                            2 to "WGS-84 Quốc tế"
-                        ).forEach { (tabIdx, label) ->
-                            val selected = modeTab == tabIdx
-                            Surface(
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable {
-                                        modeTab = tabIdx
-                                        when (tabIdx) {
-                                            2 -> {
-                                                selectedCm = 0.0
-                                                selectedZd = 0
-                                            }
-                                            1 -> {
-                                                selectedZd = 6
-                                                if (selectedCm == 0.0) selectedCm = 105.0
-                                            }
-                                            0 -> {
-                                                selectedZd = 3
-                                                if (selectedCm == 0.0) selectedCm = 107.75
+                        Row(
+                            modifier = Modifier.padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            listOf(
+                                0 to "VN-2000 3°",
+                                1 to "VN-2000 6°",
+                                2 to "WGS-84 / UTM"
+                            ).forEach { (tabIdx, label) ->
+                                val selected = modeTab == tabIdx
+                                Surface(
+                                    color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            modeTab = tabIdx
+                                            when (tabIdx) {
+                                                2 -> {
+                                                    selectedCm = 0.0
+                                                    selectedZd = 0
+                                                }
+                                                1 -> {
+                                                    selectedZd = 6
+                                                    if (selectedCm == 0.0) selectedCm = 105.0
+                                                }
+                                                0 -> {
+                                                    selectedZd = 3
+                                                    if (selectedCm == 0.0) selectedCm = 107.75
+                                                }
                                             }
                                         }
-                                    }
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(vertical = 9.dp, horizontal = 4.dp)
-                                )
+                                ) {
+                                    Text(
+                                        text = label,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(vertical = 7.dp, horizontal = 4.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -2488,23 +2570,25 @@ fun GisCoordSysSelectionDialog(
                         // Search + Custom KTT Row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             OutlinedTextField(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
-                                placeholder = { Text("Tìm tỉnh/TP hoặc KTT (VD: Lâm Đồng, 107.75)...", fontSize = 11.sp) },
-                                leadingIcon = { Icon(Icons.Default.Search, null, modifier = Modifier.size(18.dp)) },
+                                placeholder = { Text("Tìm tỉnh hoặc KTT...", fontSize = 12.sp) },
+                                leadingIcon = { Icon(Icons.Default.Search, null, modifier = Modifier.size(16.dp)) },
                                 trailingIcon = {
                                     if (searchQuery.isNotEmpty()) {
-                                        IconButton(onClick = { searchQuery = "" }) {
-                                            Icon(Icons.Default.Clear, null, modifier = Modifier.size(16.dp))
+                                        IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(28.dp)) {
+                                            Icon(Icons.Default.Clear, null, modifier = Modifier.size(15.dp))
                                         }
                                     }
                                 },
                                 singleLine = true,
-                                modifier = Modifier.weight(1.4f)
+                                textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(1.5f)
                             )
                             OutlinedTextField(
                                 value = customCmText,
@@ -2518,25 +2602,27 @@ fun GisCoordSysSelectionDialog(
                                 },
                                 label = { Text("KTT (°)", fontSize = 10.sp) },
                                 singleLine = true,
+                                textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
+                                shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.weight(0.65f)
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    // List of Provinces / Coordinate Systems
+                    // List of Provinces / Coordinate Systems (compact rows)
                     LazyColumn(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         items(filteredProvinces, key = { it.id }) { sys ->
                             val isSelected = sys.centralMeridian == selectedCm && sys.zoneDegrees == selectedZd
                             Surface(
-                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                shape = RoundedCornerShape(12.dp),
+                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                shape = RoundedCornerShape(10.dp),
                                 border = BorderStroke(
-                                    if (isSelected) 1.5.dp else 0.5.dp,
-                                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                    if (isSelected) 1.2.dp else 0.5.dp,
+                                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -2549,70 +2635,57 @@ fun GisCoordSysSelectionDialog(
                                     }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    RadioButton(
-                                        selected = isSelected,
-                                        onClick = {
-                                            selectedCm = sys.centralMeridian
-                                            selectedZd = sys.zoneDegrees
-                                            if (sys.centralMeridian > 0.0) {
-                                                customCmText = sys.centralMeridian.toString()
-                                            }
-                                        }
+                                    Icon(
+                                        imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                        contentDescription = null,
+                                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = sys.name,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 13.sp,
+                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    val badgeText = if (sys.centralMeridian == 0.0) "EPSG:4326" else "${sys.centralMeridian}° • ${sys.zoneDegrees}°"
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                                        shape = RoundedCornerShape(6.dp)
+                                    ) {
                                         Text(
-                                            text = sys.name,
-                                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                            fontSize = 13.sp,
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                        )
-                                        val subText = if (sys.centralMeridian == 0.0) {
-                                            "Tọa độ Địa lý Quốc tế (WGS-84)"
-                                        } else {
-                                            "Kinh tuyến trục: ${sys.centralMeridian}° • Múi chiếu ${sys.zoneDegrees}°"
-                                        }
-                                        Text(
-                                            text = subText,
+                                            text = badgeText,
                                             fontSize = 11.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
-                                    }
-                                    if (sys.centralMeridian > 0.0) {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                            shape = RoundedCornerShape(6.dp)
-                                        ) {
-                                            Text(
-                                                text = "${sys.centralMeridian}°",
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                            )
-                                        }
                                     }
                                 }
                             }
                         }
                     }
 
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                     Row(
-                        horizontalArrangement = Arrangement.End,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         TextButton(onClick = onDismiss) {
-                            Text("HỦY", fontWeight = FontWeight.Bold)
+                            Text("Hủy", fontWeight = FontWeight.SemiBold)
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
                         Button(
                             onClick = { onConfirm(selectedCm, selectedZd) },
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             Icon(Icons.Default.Check, null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -2858,7 +2931,7 @@ fun EmptyGisCategoryGuide(
 fun AttributeTableDialog(
     layer: GisLayerEntity,
     onGetTableData: suspend () -> com.baoverung.app.data.model.AttributeTableData,
-    onSelectFeature: (Double, Double) -> Unit,
+    onSelectFeature: (com.baoverung.app.data.model.FeatureRowItem) -> Unit,
     onNavigateToFeature: (Double, Double, String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -2866,6 +2939,7 @@ fun AttributeTableDialog(
     var tableData by remember { mutableStateOf<com.baoverung.app.data.model.AttributeTableData?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedRowForDetail by remember { mutableStateOf<com.baoverung.app.data.model.FeatureRowItem?>(null) }
+    var isTwoColumnMode by remember(layer.id) { mutableStateOf(false) }
 
     LaunchedEffect(layer.id) {
         isLoading = true
@@ -2965,11 +3039,17 @@ fun AttributeTableDialog(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Text(
-                        text = "Nhấp vào dòng để xem chi tiết / dẫn đường",
-                        fontSize = 10.sp,
-                        color = Color.Gray
-                    )
+                    TextButton(
+                        onClick = { isTwoColumnMode = !isTwoColumnMode },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        modifier = Modifier.height(28.dp)
+                    ) {
+                        Text(
+                            text = if (isTwoColumnMode) "Kiểu: Bảng 2 cột" else "Kiểu: Bảng ngang",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
 
                 HorizontalDivider(thickness = 0.5.dp)
@@ -2989,6 +3069,70 @@ fun AttributeTableDialog(
                             fontSize = 12.sp,
                             color = Color.Gray
                         )
+                    }
+                } else if (isTwoColumnMode) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(vertical = 8.dp)
+                    ) {
+                        itemsIndexed(filteredRows, key = { idx, r -> "${r.id}_card_$idx" }) { index, row ->
+                            val orderedEntries = remember(row.id, row.attributes, columns) {
+                                val list = mutableListOf<Pair<String, String>>()
+                                val seen = HashSet<String>()
+                                columns.forEach { col ->
+                                    if (row.attributes.containsKey(col)) {
+                                        list.add(col to (row.attributes[col] ?: ""))
+                                        seen.add(col)
+                                    }
+                                }
+                                row.attributes.forEach { (k, v) ->
+                                    if (seen.add(k)) list.add(k to v)
+                                }
+                                list
+                            }
+                            val displayTitle = row.attributes["Tên"]?.takeIf { it.isNotBlank() }
+                                ?: row.id.ifEmpty { "Đối tượng #${index + 1}" }
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { selectedRowForDetail = row }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "#${index + 1} • $displayTitle",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.5.sp,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        IconButton(
+                                            onClick = { onSelectFeature(row) },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(Icons.Default.MyLocation, contentDescription = "Xem trên bản đồ", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                        }
+                                        IconButton(
+                                            onClick = { onNavigateToFeature(row.centroidLat, row.centroidLon, row.id) },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(Icons.Default.Explore, contentDescription = "Dẫn đường đến đối tượng", tint = Color(0xFF0288D1), modifier = Modifier.size(16.dp))
+                                        }
+                                    }
+                                }
+                                TwoColumnAttributeTable(entries = orderedEntries)
+                            }
+                        }
                     }
                 } else {
                     // Data Grid with horizontal and vertical scroll
@@ -3027,7 +3171,7 @@ fun AttributeTableDialog(
                                         // Quick Action Buttons
                                         Row(modifier = Modifier.width(90.dp), horizontalArrangement = Arrangement.Center) {
                                             IconButton(
-                                                onClick = { onSelectFeature(row.centroidLat, row.centroidLon) },
+                                                onClick = { onSelectFeature(row) },
                                                 modifier = Modifier.size(28.dp)
                                             ) {
                                                 Icon(Icons.Default.MyLocation, contentDescription = "Xem trên bản đồ", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
@@ -3074,13 +3218,7 @@ fun AttributeTableDialog(
                                 Spacer(modifier = Modifier.height(6.dp))
                                 HorizontalDivider(thickness = 0.5.dp)
                                 Spacer(modifier = Modifier.height(6.dp))
-                                det.attributes.forEach { (k, v) ->
-                                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text(k, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.weight(0.45f))
-                                        Text(v.ifEmpty { "-" }, fontSize = 12.sp, modifier = Modifier.weight(0.55f), textAlign = TextAlign.End)
-                                    }
-                                    HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray.copy(alpha = 0.2f))
-                                }
+                                TwoColumnAttributeTable(entries = det.attributes.entries.map { it.key to it.value })
                             }
                         },
                         confirmButton = {
@@ -3102,7 +3240,7 @@ fun AttributeTableDialog(
                                 TextButton(onClick = {
                                     val r = det
                                     selectedRowForDetail = null
-                                    onSelectFeature(r.centroidLat, r.centroidLon)
+                                    onSelectFeature(r)
                                 }) {
                                     Icon(Icons.Default.MyLocation, null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -3114,6 +3252,563 @@ fun AttributeTableDialog(
                             }
                         }
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TwoColumnAttributeTable(
+    entries: List<Pair<String, String>>,
+    modifier: Modifier = Modifier
+) {
+    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+    val keyBgColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.dp, borderColor)
+    ) {
+        if (entries.isEmpty()) {
+            Text(
+                text = "Không có thuộc tính",
+                fontSize = 12.sp,
+                color = Color.Gray,
+                modifier = Modifier.padding(10.dp)
+            )
+        } else {
+            entries.forEachIndexed { idx, (key, value) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                ) {
+                    Text(
+                        text = key,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .weight(0.40f)
+                            .background(keyBgColor)
+                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .width(1.dp)
+                            .background(borderColor)
+                    )
+                    Text(
+                        text = value,
+                        fontSize = 12.sp,
+                        modifier = Modifier
+                            .weight(0.60f)
+                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                    )
+                }
+                if (idx < entries.size - 1) {
+                    HorizontalDivider(thickness = 1.dp, color = borderColor)
+                }
+            }
+        }
+    }
+}
+
+private fun isDriveEntryAlreadyImported(
+    entry: com.baoverung.app.gis.GoogleDriveFolderDownloader.DriveGisEntry,
+    existingLayers: List<GisLayerEntity>
+): Boolean {
+    val baseName = entry.name.substringBeforeLast(".")
+    val matchingTypes = when (entry.detectedGisType.uppercase()) {
+        "MBTILES" -> setOf("MBTILES", "SQLITE")
+        "KML" -> setOf("KML", "KMZ")
+        else -> setOf(entry.detectedGisType.uppercase())
+    }
+    return existingLayers.any {
+        it.name.equals(baseName, ignoreCase = true) && it.fileType.uppercase() in matchingTypes
+    }
+}
+
+@Composable
+private fun DriveGisDownloadDialog(
+    state: MainViewModel.DriveDownloadState,
+    existingLayers: List<GisLayerEntity>,
+    isActivated: Boolean,
+    onRefresh: () -> Unit,
+    onDownloadSelected: (List<com.baoverung.app.gis.GoogleDriveFolderDownloader.DriveGisEntry>) -> Unit,
+    onCancelDownload: () -> Unit,
+    onViewOnMap: (Long) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val selectedIds = remember { mutableStateMapOf<String, Boolean>() }
+
+    LaunchedEffect(state.files) {
+        if (state.files.isNotEmpty()) {
+            val currentKeys = selectedIds.keys.toSet()
+            val fileKeys = state.files.map { it.fileId }.toSet()
+            if (currentKeys != fileKeys) {
+                selectedIds.clear()
+                state.files.forEach { entry ->
+                    selectedIds[entry.fileId] = !isDriveEntryAlreadyImported(entry, existingLayers)
+                }
+            }
+        }
+    }
+
+    val selectedEntries = remember(state.files, selectedIds.toMap()) {
+        state.files.filter { selectedIds[it.fileId] == true }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .heightIn(max = 640.dp),
+            shape = RoundedCornerShape(22.dp),
+            color = Color(0xFF0F172A),
+            border = BorderStroke(1.dp, Color(0xFF334155)),
+            shadowElevation = 14.dp
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Header
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF1E293B))
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFF10B981).copy(alpha = 0.16f),
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.CloudDownload,
+                                    contentDescription = null,
+                                    tint = Color(0xFF34D399),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "KHO BẢN ĐỒ GIS TRỰC TUYẾN",
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = state.folderTitle.ifBlank { "Thư mục Google Drive" },
+                                color = Color(0xFF94A3B8),
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = onRefresh,
+                            enabled = !state.isListing && !state.isDownloading,
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Làm mới",
+                                tint = Color(0xFF38BDF8),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = onDismiss,
+                            enabled = !state.isDownloading,
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Đóng",
+                                tint = Color(0xFF94A3B8),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (!isActivated) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0x22F59E0B),
+                            border = BorderStroke(1.dp, Color(0xFFF59E0B))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(18.dp))
+                                Text(
+                                    text = "Chế độ cơ bản: Cần nhập mã Key kích hoạt để tải bản đồ từ kho trực tuyến.",
+                                    color = Color(0xFFFDE68A),
+                                    fontSize = 11.5.sp
+                                )
+                            }
+                        }
+                    }
+
+                    if (state.isListing) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            CircularProgressIndicator(color = Color(0xFF10B981), modifier = Modifier.size(34.dp))
+                            Text(
+                                text = "Đang lấy danh sách tệp GIS từ Google Drive...",
+                                color = Color(0xFFCBD5E1),
+                                fontSize = 13.sp
+                            )
+                        }
+                    } else if (state.isDownloading) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFF1E293B),
+                            border = BorderStroke(1.dp, Color(0xFF334155))
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Tệp ${state.currentFileIndex}/${state.totalFilesToDownload}: ${state.currentFileName}",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = state.statusMessage,
+                                    color = Color(0xFF38BDF8),
+                                    fontSize = 12.sp
+                                )
+                                if (state.totalBytes > 0L) {
+                                    val ratio = (state.downloadedBytes.toFloat() / state.totalBytes.toFloat()).coerceIn(0f, 1f)
+                                    LinearProgressIndicator(
+                                        progress = { ratio },
+                                        color = Color(0xFF10B981),
+                                        trackColor = Color(0xFF334155),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(8.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                    )
+                                    val dlStr = com.baoverung.app.gis.GoogleDriveFolderDownloader.formatFileSize(state.downloadedBytes)
+                                    val totStr = com.baoverung.app.gis.GoogleDriveFolderDownloader.formatFileSize(state.totalBytes)
+                                    Text(
+                                        text = "$dlStr / $totStr (${(ratio * 100).toInt()}%)",
+                                        color = Color(0xFF94A3B8),
+                                        fontSize = 11.sp
+                                    )
+                                } else {
+                                    LinearProgressIndicator(
+                                        color = Color(0xFF10B981),
+                                        trackColor = Color(0xFF334155),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(8.dp)
+                                            .clip(RoundedCornerShape(4.dp))
+                                    )
+                                    if (state.downloadedBytes > 0L) {
+                                        Text(
+                                            text = "Đã tải: ${com.baoverung.app.gis.GoogleDriveFolderDownloader.formatFileSize(state.downloadedBytes)}",
+                                            color = Color(0xFF94A3B8),
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else if (state.files.isEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.FolderOff,
+                                contentDescription = null,
+                                tint = Color(0xFF64748B),
+                                modifier = Modifier.size(34.dp)
+                            )
+                            Text(
+                                text = state.errorMessage ?: "Không tìm thấy tệp GIS nào trong thư mục trực tuyến.",
+                                color = if (state.errorMessage != null) Color(0xFFF87171) else Color(0xFF94A3B8),
+                                fontSize = 12.5.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            OutlinedButton(
+                                onClick = onRefresh,
+                                border = BorderStroke(1.dp, Color(0xFF38BDF8))
+                            ) {
+                                Text("THỬ LẠI", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    } else {
+                        // Select all / Deselect all row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Tìm thấy ${state.files.size} lớp GIS",
+                                color = Color(0xFF94A3B8),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            val allChecked = selectedEntries.size == state.files.size
+                            Text(
+                                text = if (allChecked) "Bỏ chọn tất cả" else "Chọn tất cả",
+                                color = Color(0xFF38BDF8),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable {
+                                        val nextVal = !allChecked
+                                        state.files.forEach { selectedIds[it.fileId] = nextVal }
+                                    }
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 290.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(state.files, key = { it.fileId }) { entry ->
+                                val isChecked = selectedIds[entry.fileId] == true
+                                val alreadyImported = isDriveEntryAlreadyImported(entry, existingLayers)
+                                val sizeStr = com.baoverung.app.gis.GoogleDriveFolderDownloader.formatFileSize(entry.sizeBytes)
+
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isChecked) Color(0x1E10B981) else Color(0xFF1E293B),
+                                    border = BorderStroke(
+                                        width = 1.dp,
+                                        color = if (isChecked) Color(0xFF10B981) else Color(0xFF334155)
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { selectedIds[entry.fileId] = !isChecked }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Checkbox(
+                                            checked = isChecked,
+                                            onCheckedChange = { selectedIds[entry.fileId] = it },
+                                            colors = CheckboxDefaults.colors(
+                                                checkedColor = Color(0xFF10B981),
+                                                uncheckedColor = Color(0xFF64748B)
+                                            )
+                                        )
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Text(
+                                                text = entry.name,
+                                                color = Color.White,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 13.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(5.dp),
+                                                    color = Color(0xFF0284C7).copy(alpha = 0.22f)
+                                                ) {
+                                                    Text(
+                                                        text = entry.detectedGisType,
+                                                        color = Color(0xFF38BDF8),
+                                                        fontSize = 9.5.sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    )
+                                                }
+                                                if (sizeStr.isNotBlank()) {
+                                                    Text(sizeStr, color = Color(0xFF94A3B8), fontSize = 10.5.sp)
+                                                }
+                                                if (entry.companionFiles.isNotEmpty()) {
+                                                    Text(
+                                                        "+${entry.companionFiles.size} tệp phụ",
+                                                        color = Color(0xFF94A3B8),
+                                                        fontSize = 10.5.sp
+                                                    )
+                                                }
+                                                if (entry.lastModifiedLabel.isNotBlank()) {
+                                                    Text(entry.lastModifiedLabel, color = Color(0xFF64748B), fontSize = 10.5.sp)
+                                                }
+                                            }
+                                            if (entry.subFolderPath.isNotBlank()) {
+                                                Text(
+                                                    text = "Thư mục: ${entry.subFolderPath}",
+                                                    color = Color(0xFF64748B),
+                                                    fontSize = 10.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                        if (alreadyImported) {
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = Color(0xFF10B981).copy(alpha = 0.18f),
+                                                border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.5f))
+                                            ) {
+                                                Text(
+                                                    text = "Đã nạp",
+                                                    color = Color(0xFF34D399),
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (!state.isListing && !state.isDownloading && !state.errorMessage.isNullOrBlank() && state.files.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0x22EF4444),
+                            border = BorderStroke(1.dp, Color(0xFFF87171))
+                        ) {
+                            Text(
+                                text = state.errorMessage,
+                                color = Color(0xFFFCA5A5),
+                                fontSize = 11.5.sp,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                    }
+
+                    if (!state.isListing && !state.isDownloading && state.completedCount > 0 && state.statusMessage.isNotBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0x2210B981),
+                            border = BorderStroke(1.dp, Color(0xFF10B981))
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF34D399), modifier = Modifier.size(18.dp))
+                                Text(
+                                    text = state.statusMessage,
+                                    color = Color(0xFF6EE7B7),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Footer Actions
+                HorizontalDivider(thickness = 1.dp, color = Color(0xFF1E293B))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (state.isDownloading) {
+                        OutlinedButton(
+                            onClick = onCancelDownload,
+                            border = BorderStroke(1.dp, Color(0xFFF87171)),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("HỦY TẢI", color = Color(0xFFF87171), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    } else {
+                        TextButton(onClick = onDismiss) {
+                            Text("ĐÓNG", color = Color(0xFF94A3B8), fontWeight = FontWeight.SemiBold)
+                        }
+                        if (state.lastImportedLayerId != null) {
+                            Spacer(Modifier.width(6.dp))
+                            OutlinedButton(
+                                onClick = { onViewOnMap(state.lastImportedLayerId) },
+                                border = BorderStroke(1.dp, Color(0xFF38BDF8)),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("XEM BẢN ĐỒ", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
+                        if (state.files.isNotEmpty()) {
+                            Spacer(Modifier.width(8.dp))
+                            Button(
+                                onClick = { onDownloadSelected(selectedEntries) },
+                                enabled = selectedEntries.isNotEmpty(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF10B981),
+                                    contentColor = Color.White,
+                                    disabledContainerColor = Color(0xFF1E293B),
+                                    disabledContentColor = Color(0xFF64748B)
+                                ),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("TẢI & NẠP (${selectedEntries.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
+                    }
                 }
             }
         }

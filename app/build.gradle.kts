@@ -18,8 +18,8 @@ android {
         applicationId = "com.baoverung.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.16"
+        versionCode = 22
+        versionName = "1.22"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -161,6 +161,7 @@ dependencies {
   implementation("com.google.android.gms:play-services-auth:21.3.0")
   implementation(libs.carto)
   implementation(libs.play.services.location)
+  implementation(libs.play.app.update.ktx)
   implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)

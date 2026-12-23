@@ -42,7 +42,10 @@ data class MapExtractData(
     val coordinateSystemName: String = "VN-2000",
     val areaSquareMeters: Double = 0.0,
     val perimeterMeters: Double = 0.0,
-    val attributes: Map<String, String> = emptyMap()
+    val attributes: Map<String, String> = emptyMap(),
+    val creatorSignaturePath: String = "",
+    val departmentHeadSignaturePath: String = "",
+    val leaderSignaturePath: String = ""
 )
 
 object MapExtractPdfGenerator {
@@ -54,152 +57,211 @@ object MapExtractPdfGenerator {
      * Xuất tệp PDF Sơ đồ trích lục bản đồ chuẩn lâm nghiệp & địa chính (Hỗ trợ khổ A4 Ngang và Dọc).
      */
     fun generateMapExtractPdf(context: Context, data: MapExtractData, outputFile: File): Boolean {
+        var pdfDoc: PdfDocument? = null
         return try {
-            val pdfDoc = PdfDocument()
+            pdfDoc = PdfDocument()
             val pageWidth = if (data.isLandscape) 842 else 595
             val pageHeight = if (data.isLandscape) 595 else 842
             val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create()
             val page = pdfDoc.startPage(pageInfo)
-            val canvas = page.canvas
-
-            val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.BLACK
-                style = Paint.Style.STROKE
-                strokeWidth = 1f
-            }
-            val thickStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(30, 30, 30)
-                style = Paint.Style.STROKE
-                strokeWidth = 1.5f
-            }
-            val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(18, 53, 91)
-                textSize = if (data.isLandscape) 14.5f else 13.5f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                textAlign = Paint.Align.CENTER
-            }
-            val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.rgb(60, 60, 60)
-                textSize = 9.5f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                textAlign = Paint.Align.CENTER
-            }
-            val nationalTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.BLACK
-                textSize = 9.5f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                textAlign = Paint.Align.CENTER
-            }
-            val mottoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.DKGRAY
-                textSize = 8.5f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
-                textAlign = Paint.Align.CENTER
-            }
-
-            // 1. KHUNG VIỀN TRANG A4
-            canvas.drawRect(20f, 20f, pageWidth - 20f, pageHeight - 20f, thickStrokePaint)
-            canvas.drawRect(23f, 23f, pageWidth - 23f, pageHeight - 23f, strokePaint)
-
-            // 2. KHUNG TIÊU NGỮ VÀ TIÊU ĐỀ
-            val headerCenter = pageWidth / 2f
-            canvas.drawText("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", headerCenter, 40f, nationalTitlePaint)
-            canvas.drawText("Độc lập - Tự do - Hạnh phúc", headerCenter, 52f, mottoPaint)
-            canvas.drawLine(headerCenter - 65f, 56f, headerCenter + 65f, 56f, strokePaint)
-
-            val displayTitle = data.title.ifBlank { "SƠ ĐỒ TRÍCH LỤC BẢN ĐỒ LÂM NGHIỆP" }.uppercase(Locale.getDefault())
-            canvas.drawText(displayTitle, headerCenter, 72f, titlePaint)
-
-            val subText = buildString {
-                if (data.subCompartment.isNotBlank()) append("Lô: ${data.subCompartment}   ")
-                if (data.compartment.isNotBlank()) append("Khoảnh: ${data.compartment}   ")
-                if (data.subZone.isNotBlank()) append("Tiểu khu: ${data.subZone}   ")
-                if (data.administrativeLocation.isNotBlank()) append("Địa danh: ${data.administrativeLocation}")
-            }.ifBlank { "Tỷ lệ: 1:${data.scale} - Hệ chiếu: ${data.coordinateSystemName}" }
-            canvas.drawText(subText, headerCenter, 85f, subtitlePaint)
-
-            // 3. VẼ BỐ CỤC THEO HƯỚNG GIẤY (NGANG HOẶC DỌC)
-            if (data.isLandscape) {
-                // --- BỐ CỤC KHỔ NGANG (842 x 595) ---
-                val mapLeft = 32f
-                val mapTop = 95f
-                val mapRight = 505f
-                val mapBottom = 485f
-
-                val tableLeft = 515f
-                val tableTop = 95f
-                val tableRight = pageWidth - 32f
-
-                canvas.drawRect(mapLeft, mapTop, mapRight, mapBottom, thickStrokePaint)
-                drawMapContents(canvas, data, mapLeft, mapTop, mapRight, mapBottom)
-                drawVertexAndInfoTables(canvas, data, tableLeft, tableTop, tableRight)
-
-                // Ghi chú chân trang
-                val dateFmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-                val dateStr = dateFmt.format(Date(data.timestamp))
-                val footerNote = "Bản đồ được trích lục bởi cán bộ: ${data.officerName.ifBlank { "Cán bộ chuyên trách" }}${if (data.department.isNotBlank()) ", bộ phận: ${data.department}" else ""}${if (data.unit.isNotBlank()) ", đơn vị: ${data.unit}" else ""}. Ngày trích lục: $dateStr. Hệ chiếu: ${data.coordinateSystemName}."
-
-                val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.rgb(40, 40, 40)
-                    textSize = 8f
-                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
-                }
-                canvas.drawText(footerNote, 32f, 502f, notePaint)
-
-                // Khung chữ ký 3 bên
-                drawSignatures(canvas, 120f, 421f, 710f, 516f, data.officerName)
-            } else {
-                // --- BỐ CỤC KHỔ DỌC (595 x 842) ---
-                val mapLeft = 32f
-                val mapTop = 95f
-                val mapRight = pageWidth - 32f
-                val mapBottom = 480f
-
-                canvas.drawRect(mapLeft, mapTop, mapRight, mapBottom, thickStrokePaint)
-                drawMapContents(canvas, data, mapLeft, mapTop, mapRight, mapBottom)
-
-                // Hai bảng đặt cạnh nhau ở nửa dưới
-                val colW = (pageWidth - 64f - 10f) / 2f
-                val table1Left = 32f
-                val table1Right = table1Left + colW
-                val table2Left = table1Right + 10f
-                val table2Right = pageWidth - 32f
-
-                val tableTop = 492f
-                drawVertexTableOnly(canvas, data, table1Left, tableTop, table1Right)
-                drawInfoTableOnly(canvas, data, table2Left, tableTop, table2Right)
-
-                // Ghi chú chân trang
-                val dateFmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-                val dateStr = dateFmt.format(Date(data.timestamp))
-                val footerNote = "Bản đồ được trích lục bởi cán bộ: ${data.officerName.ifBlank { "Cán bộ chuyên trách" }}${if (data.department.isNotBlank()) ", bộ phận: ${data.department}" else ""}${if (data.unit.isNotBlank()) ", đơn vị: ${data.unit}" else ""}. Ngày: $dateStr. Hệ chiếu: ${data.coordinateSystemName}."
-
-                val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.rgb(40, 40, 40)
-                    textSize = 7.5f
-                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
-                }
-                canvas.drawText(footerNote, 32f, 742f, notePaint)
-
-                // Khung chữ ký 3 bên
-                drawSignatures(canvas, 100f, 297f, 495f, 756f, data.officerName)
-            }
-
+            renderMapExtractToCanvas(page.canvas, data, pageWidth, pageHeight)
             pdfDoc.finishPage(page)
 
             outputFile.parentFile?.mkdirs()
             FileOutputStream(outputFile).use { out ->
                 pdfDoc.writeTo(out)
             }
-            pdfDoc.close()
             true
         } catch (e: Throwable) {
             android.util.Log.e("MapExtractPdfGenerator", "Error generating map extract PDF: ${e.message}", e)
             false
+        } finally {
+            try { pdfDoc?.close() } catch (_: Throwable) {}
         }
     }
 
-    private fun drawSignatures(canvas: Canvas, col1: Float, col2: Float, col3: Float, top: Float, officerName: String) {
+    internal fun renderMapExtractToCanvas(canvas: Canvas, data: MapExtractData, pageWidth: Int, pageHeight: Int) {
+        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            style = Paint.Style.STROKE
+            strokeWidth = 1f
+        }
+        val thickStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(30, 30, 30)
+            style = Paint.Style.STROKE
+            strokeWidth = 1.5f
+        }
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(18, 53, 91)
+            textSize = if (data.isLandscape) 14.5f else 13.5f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+        val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(60, 60, 60)
+            textSize = 9.5f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+        val nationalTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 9.5f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+        val mottoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.DKGRAY
+            textSize = 8.5f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
+            textAlign = Paint.Align.CENTER
+        }
+
+        // 1. KHUNG VIỀN TRANG A4
+        canvas.drawRect(20f, 20f, pageWidth - 20f, pageHeight - 20f, thickStrokePaint)
+        canvas.drawRect(23f, 23f, pageWidth - 23f, pageHeight - 23f, strokePaint)
+
+        // 2. KHUNG TIÊU NGỮ VÀ TIÊU ĐỀ
+        val headerCenter = pageWidth / 2f
+        canvas.drawText("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", headerCenter, 40f, nationalTitlePaint)
+        canvas.drawText("Độc lập - Tự do - Hạnh phúc", headerCenter, 52f, mottoPaint)
+        canvas.drawLine(headerCenter - 65f, 56f, headerCenter + 65f, 56f, strokePaint)
+
+        val displayTitle = data.title.ifBlank { "SƠ ĐỒ TRÍCH LỤC BẢN ĐỒ LÂM NGHIỆP" }.uppercase(Locale.getDefault())
+        canvas.drawText(displayTitle, headerCenter, 72f, titlePaint)
+
+        val subText = buildString {
+            if (data.subCompartment.isNotBlank()) append("Lô: ${data.subCompartment}   ")
+            if (data.compartment.isNotBlank()) append("Khoảnh: ${data.compartment}   ")
+            if (data.subZone.isNotBlank()) append("Tiểu khu: ${data.subZone}   ")
+            if (data.administrativeLocation.isNotBlank()) append("Địa danh: ${data.administrativeLocation}")
+        }.ifBlank { "Tỷ lệ: 1:${data.scale} - Hệ chiếu: ${data.coordinateSystemName}" }
+        canvas.drawText(subText, headerCenter, 85f, subtitlePaint)
+
+        // 3. VẼ BỐ CỤC THEO HƯỚNG GIẤY (NGANG HOẶC DỌC)
+        if (data.isLandscape) {
+            // --- BỐ CỤC KHỔ NGANG (842 x 595) ---
+            val mapLeft = 32f
+            val mapTop = 95f
+            val mapRight = 505f
+            val mapBottom = 485f
+
+            val tableLeft = 515f
+            val tableTop = 95f
+            val tableRight = pageWidth - 32f
+
+            canvas.drawRect(mapLeft, mapTop, mapRight, mapBottom, thickStrokePaint)
+            drawMapContents(canvas, data, mapLeft, mapTop, mapRight, mapBottom)
+            drawVertexAndInfoTables(canvas, data, tableLeft, tableTop, tableRight)
+
+            // Ghi chú chân trang
+            val dateFmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+            val dateStr = dateFmt.format(Date(data.timestamp))
+            val footerNote = "Bản đồ được trích lục bởi cán bộ: ${data.officerName.ifBlank { "Cán bộ chuyên trách" }}${if (data.department.isNotBlank()) ", bộ phận: ${data.department}" else ""}${if (data.unit.isNotBlank()) ", đơn vị: ${data.unit}" else ""}. Ngày trích lục: $dateStr. Hệ chiếu: ${data.coordinateSystemName}."
+
+            val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(40, 40, 40)
+                textSize = 8f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
+            }
+            canvas.drawText(footerNote, 32f, 502f, notePaint)
+
+            // Khung chữ ký 3 bên (kèm nét ký nếu có)
+            drawSignatures(
+                canvas = canvas,
+                col1 = 120f,
+                col2 = 421f,
+                col3 = 710f,
+                top = 514f,
+                officerName = data.officerName,
+                creatorSigPath = data.creatorSignaturePath,
+                deptSigPath = data.departmentHeadSignaturePath,
+                leaderSigPath = data.leaderSignaturePath
+            )
+        } else {
+            // --- BỐ CỤC KHỔ DỌC (595 x 842) ---
+            val mapLeft = 32f
+            val mapTop = 95f
+            val mapRight = pageWidth - 32f
+            val mapBottom = 480f
+
+            canvas.drawRect(mapLeft, mapTop, mapRight, mapBottom, thickStrokePaint)
+            drawMapContents(canvas, data, mapLeft, mapTop, mapRight, mapBottom)
+
+            // Hai bảng đặt cạnh nhau ở nửa dưới
+            val colW = (pageWidth - 64f - 10f) / 2f
+            val table1Left = 32f
+            val table1Right = table1Left + colW
+            val table2Left = table1Right + 10f
+            val table2Right = pageWidth - 32f
+
+            val tableTop = 492f
+            drawVertexTableOnly(canvas, data, table1Left, tableTop, table1Right)
+            drawInfoTableOnly(canvas, data, table2Left, tableTop, table2Right)
+
+            // Ghi chú chân trang
+            val dateFmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+            val dateStr = dateFmt.format(Date(data.timestamp))
+            val footerNote = "Bản đồ được trích lục bởi cán bộ: ${data.officerName.ifBlank { "Cán bộ chuyên trách" }}${if (data.department.isNotBlank()) ", bộ phận: ${data.department}" else ""}${if (data.unit.isNotBlank()) ", đơn vị: ${data.unit}" else ""}. Ngày: $dateStr. Hệ chiếu: ${data.coordinateSystemName}."
+
+            val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(40, 40, 40)
+                textSize = 7.5f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
+            }
+            canvas.drawText(footerNote, 32f, 742f, notePaint)
+
+            // Khung chữ ký 3 bên (kèm nét ký nếu có)
+            drawSignatures(
+                canvas = canvas,
+                col1 = 100f,
+                col2 = 297f,
+                col3 = 495f,
+                top = 754f,
+                officerName = data.officerName,
+                creatorSigPath = data.creatorSignaturePath,
+                deptSigPath = data.departmentHeadSignaturePath,
+                leaderSigPath = data.leaderSignaturePath
+            )
+        }
+    }
+
+    private fun drawSignatureImage(
+        canvas: Canvas,
+        centerX: Float,
+        imgTop: Float,
+        maxW: Float,
+        maxH: Float,
+        signaturePath: String
+    ) {
+        val file = signaturePath.trim().takeIf { it.isNotEmpty() }?.let { File(it) }?.takeIf { it.exists() && it.length() > 0L } ?: return
+        try {
+            val bmp = BitmapFactory.decodeFile(file.absolutePath) ?: return
+            if (bmp.width > 0 && bmp.height > 0) {
+                val scale = minOf(maxW / bmp.width.toFloat(), maxH / bmp.height.toFloat())
+                val drawW = bmp.width * scale
+                val drawH = bmp.height * scale
+                val left = centerX - drawW / 2f
+                val top = imgTop + (maxH - drawH) / 2f
+                val dst = RectF(left, top, left + drawW, top + drawH)
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                canvas.drawBitmap(bmp, null, dst, paint)
+            }
+            bmp.recycle()
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun drawSignatures(
+        canvas: Canvas,
+        col1: Float,
+        col2: Float,
+        col3: Float,
+        top: Float,
+        officerName: String,
+        creatorSigPath: String = "",
+        deptSigPath: String = "",
+        leaderSigPath: String = ""
+    ) {
         val sigTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
             textSize = 8.5f
@@ -215,15 +277,18 @@ object MapExtractPdfGenerator {
 
         canvas.drawText("NGƯỜI TRÍCH LỤC", col1, top, sigTitlePaint)
         canvas.drawText("(Ký, ghi rõ họ tên)", col1, top + 11f, sigSubPaint)
+        drawSignatureImage(canvas, col1, top + 13f, 92f, 28f, creatorSigPath)
         if (officerName.isNotBlank()) {
-            canvas.drawText(officerName, col1, top + 46f, sigTitlePaint)
+            canvas.drawText(officerName, col1, top + 50f, sigTitlePaint)
         }
 
         canvas.drawText("PHỤ TRÁCH BỘ PHẬN", col2, top, sigTitlePaint)
         canvas.drawText("(Ký, ghi rõ họ tên)", col2, top + 11f, sigSubPaint)
+        drawSignatureImage(canvas, col2, top + 13f, 92f, 28f, deptSigPath)
 
         canvas.drawText("LÃNH ĐẠO ĐƠN VỊ", col3, top, sigTitlePaint)
         canvas.drawText("(Ký, đóng dấu)", col3, top + 11f, sigSubPaint)
+        drawSignatureImage(canvas, col3, top + 13f, 92f, 28f, leaderSigPath)
     }
 
     private fun drawMapContents(

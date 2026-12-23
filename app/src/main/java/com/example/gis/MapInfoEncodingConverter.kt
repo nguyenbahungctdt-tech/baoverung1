@@ -106,8 +106,15 @@ object MapInfoEncodingConverter {
         list
     }
 
+    private val KNOWN_UNICODE_VIETNAMESE = setOf(
+        "Tên", "Góc xoay", "Mô tả", "Nhãn", "Lớp", "Độ cao"
+    )
+
     fun stripMTextFormatting(input: String): String {
         if (input.isEmpty()) return ""
+        if (!input.contains('\\') && !input.contains('{') && !input.contains('}')) {
+            return input.trim()
+        }
         var s = input
         s = s.replace(Regex("""\\f[^;]*;"""), "")
         s = s.replace(Regex("""\\[A-Za-z0-9]+\d*(?:\.\d+)?;"""), "")
@@ -117,6 +124,9 @@ object MapInfoEncodingConverter {
     }
 
     private fun isAlreadyUnicode(text: String): Boolean {
+        if (text in KNOWN_UNICODE_VIETNAMESE || KNOWN_UNICODE_VIETNAMESE.any { text.contains(it) }) {
+            return true
+        }
         for (ch in text) {
             val code = ch.code
             if (code in 0x0100..0x1EFF && code !in 0x0118..0x011B) {
@@ -248,6 +258,7 @@ object MapInfoEncodingConverter {
     fun decode(input: String): String {
         if (input.isEmpty()) return ""
         val cleanInput = stripMTextFormatting(input)
+        if (cleanInput.none { it.code >= 0x80 }) return cleanInput
         if (isAlreadyUnicode(cleanInput)) {
             return Normalizer.normalize(cleanInput, Normalizer.Form.NFC)
         }

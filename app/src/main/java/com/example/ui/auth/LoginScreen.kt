@@ -958,7 +958,7 @@ fun LoginScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            "Hệ thống tuần tra & GIS Bảo vệ rừng • v1.16",
+                            "Hệ thống tuần tra & GIS Bảo vệ rừng • v1.22",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

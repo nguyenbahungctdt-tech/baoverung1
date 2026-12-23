@@ -104,6 +104,13 @@ object ShapefileParser {
                         }
                     } else null
 
+                    val shxFile = findCompanionFile(shpFile, "shx")
+                    val totalRecordsEst = when {
+                        dbfHeader != null && dbfHeader.recordCount > 0 -> dbfHeader.recordCount
+                        shxFile != null && shxFile.length() > 100L -> ((shxFile.length() - 100L) / 8L).toInt().coerceAtLeast(1)
+                        else -> (shpLen / 200).coerceAtLeast(1)
+                    }
+
                     var pos = 100
                     var recordIdx = 0
 
@@ -207,7 +214,9 @@ object ShapefileParser {
 
                         pos += 8 + contentLen
                         recordIdx++
-                        onProgress?.invoke(pos, shpLen)
+                        if (recordIdx % 50 == 0 || pos + 8 > shpLen) {
+                            onProgress?.invoke(recordIdx.coerceAtMost(totalRecordsEst), totalRecordsEst)
+                        }
                     }
                 } finally {
                     try { dbfRaf?.close() } catch (_: Exception) {}

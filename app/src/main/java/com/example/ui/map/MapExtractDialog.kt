@@ -225,6 +225,11 @@ fun MapExtractDialog(
     var departmentInput by remember { mutableStateOf(userSession.effectiveDepartment()) }
     var unitInput by remember { mutableStateOf(userSession.effectiveUnit()) }
 
+    // Chữ ký vẽ nét trực tiếp trên màn hình cho bản vẽ Trích lục
+    var creatorSignaturePath by remember { mutableStateOf("") }
+    var deptHeadSignaturePath by remember { mutableStateOf("") }
+    var leaderSignaturePath by remember { mutableStateOf("") }
+
     // Dialog kết quả xuất file thành công
     var generatedPdfFile by remember { mutableStateOf<File?>(null) }
     var showSuccessDialog by remember { mutableStateOf(false) }
@@ -989,6 +994,44 @@ fun MapExtractDialog(
                             )
                         }
                     }
+
+                    // KHỐI CHỮ KÝ TRÍCH LỤC (VẼ NÉT TRỰC TIẾP TRÊN MÀN HÌNH)
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "CHỮ KÝ TRÍCH LỤC (VẼ NÉT TRÊN MÀN HÌNH):",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            com.baoverung.app.ui.components.SignaturePadField(
+                                title = "NGƯỜI TRÍCH LỤC",
+                                signerName = officerInput,
+                                signaturePath = creatorSignaturePath,
+                                filePrefix = "extract_creator",
+                                onSignatureChanged = { creatorSignaturePath = it }
+                            )
+                            com.baoverung.app.ui.components.SignaturePadField(
+                                title = "PHỤ TRÁCH BỘ PHẬN",
+                                signaturePath = deptHeadSignaturePath,
+                                filePrefix = "extract_dept",
+                                onSignatureChanged = { deptHeadSignaturePath = it }
+                            )
+                            com.baoverung.app.ui.components.SignaturePadField(
+                                title = "LÃNH ĐẠO ĐƠN VỊ",
+                                subtitle = "(Ký, đóng dấu)",
+                                signaturePath = leaderSignaturePath,
+                                filePrefix = "extract_leader",
+                                onSignatureChanged = { leaderSignaturePath = it }
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -1097,7 +1140,10 @@ fun MapExtractDialog(
                                 coordinateSystemName = activeSys.name,
                                 areaSquareMeters = areaSqMeters,
                                 perimeterMeters = perimeterMeters,
-                                attributes = attributes
+                                attributes = attributes,
+                                creatorSignaturePath = creatorSignaturePath,
+                                departmentHeadSignaturePath = deptHeadSignaturePath,
+                                leaderSignaturePath = leaderSignaturePath
                             )
 
                             val rawNormalized = java.text.Normalizer.normalize(activeTitle, java.text.Normalizer.Form.NFD)

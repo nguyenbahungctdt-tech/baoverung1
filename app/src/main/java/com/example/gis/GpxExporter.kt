@@ -212,56 +212,70 @@ object GpxExporter {
     ): File {
         val dateStr = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(patrolLog.discoveryTimeUtc))
         val saveDateStr = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date())
-        val displayOfficer = if (officerName.isNotEmpty()) officerName else "Cán bộ chưa xác định"
+        val displayOfficer = officerName
 
         val sysObj = CoordinateSystemConverter.SYSTEMS.find { it.name == systemName || it.id == systemName }
-            ?: CoordinateSystemConverter.SYSTEMS[0]
+            ?: CoordinateSystemConverter.SYSTEMS.firstOrNull()
+            ?: CoordinateSystemConverter.getActiveSystem(systemName.replace("VN-2000", "VN2000"))
         val (vx, vy) = CoordinateSystemConverter.fromWgs84(patrolLog.latitude, patrolLog.longitude, sysObj)
+        val tkKhLo = listOfNotNull(
+            patrolLog.compartment.takeIf { it.isNotBlank() }?.let { "TK $it" },
+            patrolLog.subCompartment.takeIf { it.isNotBlank() }?.let { "Khoảnh $it" },
+            patrolLog.plot.takeIf { it.isNotBlank() }?.let { "Lô $it" }
+        ).joinToString(", ")
 
-        val text = """
-            CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
-            Độc lập - Tự do - Hạnh phúc
-            --------------------------
-            
-            PHIẾU GHI NHẬN TUẦN TRA BẢO VỆ RỪNG
-            (Mã số sự vụ: ${patrolLog.id})
-            
-            I. THÔNG TIN CHUNG
-            - Cán bộ thực hiện: $displayOfficer
-            - Đơn vị: ${officerUnit.ifEmpty { "Hạt Kiểm lâm / Ban Quản lý rừng" }}
-            - Bộ phận: ${officerDepartment.ifEmpty { "Tổ tuần tra bảo vệ rừng" }}
-            - Số điện thoại: ${officerPhone.ifEmpty { "Chưa cập nhật" }}
-            - Thời gian phát hiện: $dateStr
-            - Thời gian lập báo cáo: $saveDateStr
-
-            II. CHI TIẾT SỰ VỤ
-            - Loại hình sự vụ: ${patrolLog.incidentType}
-            - Lĩnh vực vi phạm: ${patrolLog.violationField}
-            - Thời gian vi phạm dự kiến: ${patrolLog.violationTime}
-            - Địa điểm: ${patrolLog.violationLocation}
-            
-            III. THÔNG TIN VỊ TRÍ (GPS)
-            - Hệ chiếu WGS84: Lat ${String.format("%.6f", patrolLog.latitude)}, Lon ${String.format("%.6f", patrolLog.longitude)}
-            - Tọa độ phẳng: x=${String.format("%.2f", vx)}, y=${String.format("%.2f", vy)} ($systemName)
-            - Cao độ: ${String.format("%.1f", patrolLog.altitude)}m
-            - Độ chính xác GPS: ±${patrolLog.accuracy}m (${patrolLog.satellitesCount} vệ tinh)
-
-            IV. DIỄN BIẾN TẠI HIỆN TRƯỜNG
-            ${patrolLog.onSiteRecordings.ifEmpty { "Không có ghi nhận đặc biệt" }}
-
-            V. ĐỐI TƯỢNG VÀ TANG VẬT
-            - Đối tượng: ${patrolLog.violatorName.ifEmpty { "Chưa xác định" }}
-            - CCCD/CMND: ${patrolLog.violatorIdCard.ifEmpty { "Không có" }}
-            - Địa chỉ: ${patrolLog.violatorAddress.ifEmpty { "Không có" }}
-            - Tang vật, phương tiện: ${patrolLog.confiscatedTools.ifEmpty { "Không có" }}
-            
-            VI. BIỆN PHÁP XỬ LÝ VÀ GHI CHÚ
-            - Xử lý tại chỗ: ${patrolLog.onSiteAction.ifEmpty { "Đã lập biên bản ghi nhận, báo cáo cấp trên" }}
-            - Ghi chú: ${patrolLog.notes.ifEmpty { "Không có" }}
-            
-            ----------------------------------------------------
-            Báo cáo được trích xuất từ Hệ thống Quản lý tuần tra Bảo vệ rừng
-        """.trimIndent()
+        val text = buildString {
+            appendLine("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM")
+            appendLine("Độc lập - Tự do - Hạnh phúc")
+            appendLine("--------------------------")
+            appendLine()
+            appendLine("PHIẾU GHI NHẬN TUẦN TRA BẢO VỆ RỪNG")
+            appendLine("(Mã số sự vụ: ${patrolLog.id})")
+            appendLine()
+            appendLine("I. THÔNG TIN CHUNG")
+            if (displayOfficer.isNotBlank()) appendLine("- Cán bộ thực hiện: $displayOfficer")
+            if (officerUnit.isNotBlank()) appendLine("- Đơn vị: $officerUnit")
+            if (officerDepartment.isNotBlank()) appendLine("- Bộ phận: $officerDepartment")
+            if (officerPhone.isNotBlank()) appendLine("- Số điện thoại: $officerPhone")
+            appendLine("- Thời gian phát hiện: $dateStr")
+            appendLine("- Thời gian lập báo cáo: $saveDateStr")
+            appendLine()
+            appendLine("II. CHI TIẾT SỰ VỤ")
+            appendLine("- Loại hình sự vụ: ${patrolLog.incidentType}")
+            if (patrolLog.violationField.isNotBlank()) appendLine("- Lĩnh vực vi phạm: ${patrolLog.violationField}")
+            if (patrolLog.violationTime.isNotBlank()) appendLine("- Thời gian vi phạm: ${patrolLog.violationTime}")
+            if (patrolLog.violationLocation.isNotBlank()) appendLine("- Địa điểm: ${patrolLog.violationLocation}")
+            if (tkKhLo.isNotBlank()) appendLine("- Tiểu khu / Khoảnh / Lô: $tkKhLo")
+            if (patrolLog.forestCategory.isNotBlank()) appendLine("- Loại rừng: ${patrolLog.forestCategory}")
+            if (patrolLog.forestOwner.isNotBlank()) appendLine("- Lâm phần: ${patrolLog.forestOwner}")
+            if (patrolLog.legalBasis.isNotBlank()) appendLine("- Căn cứ pháp lý: ${patrolLog.legalBasis}")
+            appendLine()
+            appendLine("III. THÔNG TIN VỊ TRÍ (GPS)")
+            appendLine("- Hệ chiếu WGS84: Lat ${String.format("%.6f", patrolLog.latitude)}, Lon ${String.format("%.6f", patrolLog.longitude)}")
+            appendLine("- Tọa độ phẳng: x=${String.format("%.2f", vx)}, y=${String.format("%.2f", vy)} ($systemName)")
+            appendLine("- Cao độ: ${String.format("%.1f", patrolLog.altitude)}m")
+            appendLine("- Độ chính xác GPS: ±${patrolLog.accuracy}m (${patrolLog.satellitesCount} vệ tinh)")
+            if (patrolLog.onSiteRecordings.isNotBlank()) {
+                appendLine()
+                appendLine("IV. DIỄN BIẾN TẠI HIỆN TRƯỜNG")
+                appendLine(patrolLog.onSiteRecordings)
+            }
+            appendLine()
+            appendLine("V. ĐỐI TƯỢNG VÀ TANG VẬT")
+            if (patrolLog.violatorName.isNotBlank()) appendLine("- Đối tượng: ${patrolLog.violatorName}")
+            if (patrolLog.violatorIdCard.isNotBlank()) appendLine("- CCCD/CMND: ${patrolLog.violatorIdCard}")
+            if (patrolLog.violatorPhone.isNotBlank()) appendLine("- Số điện thoại: ${patrolLog.violatorPhone}")
+            if (patrolLog.violatorAddress.isNotBlank()) appendLine("- Địa chỉ: ${patrolLog.violatorAddress}")
+            if (patrolLog.relatedPersons.isNotBlank()) appendLine("- Cá nhân liên quan: ${patrolLog.relatedPersons}")
+            if (patrolLog.confiscatedTools.isNotBlank()) appendLine("- Tang vật, phương tiện: ${patrolLog.confiscatedTools}")
+            if (patrolLog.confiscatedVolume.isNotBlank()) appendLine("- Khối lượng / Số lượng: ${patrolLog.confiscatedVolume}")
+            appendLine()
+            appendLine("VI. BIỆN PHÁP XỬ LÝ VÀ GHI CHÚ")
+            if (patrolLog.onSiteAction.isNotBlank()) appendLine("- Xử lý tại chỗ: ${patrolLog.onSiteAction}")
+            if (patrolLog.notes.isNotBlank()) appendLine("- Ghi chú: ${patrolLog.notes}")
+            appendLine()
+            append("----------------------------------------------------")
+        }
 
         outputFile.writeText(text)
         return outputFile

@@ -205,6 +205,7 @@ fun SettingsScreen(
     onUpdateNaturalImpactIconSize: (Int) -> Unit,
     onUpdateShowNaturalImpactLabels: (Boolean) -> Unit,
     onUpdateNaturalImpactFontSize: (Int) -> Unit,
+    onRefreshUiSettings: () -> Unit = {},
 
     // Misc
     onUpdateDistanceUnit: (String) -> Unit,
@@ -249,6 +250,18 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     val isSurveyMode = settingsMode.equals("SURVEY", ignoreCase = true)
+    val lockedSettingsModifier = if (!isActivated) {
+        Modifier.pointerInput(isActivated) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                if (up != null && (up.position - down.position).getDistance() < 20f) {
+                    up.consume()
+                    onRequireActivation("Chế độ cơ bản khóa thay đổi cài đặt & mail báo cáo. Nhập mã Key để mở khóa.")
+                }
+            }
+        }
+    } else Modifier
 
     val currentCoordSystem = remember(activeCoordSystemId, prefs.vn2000CentralMeridian, prefs.vn2000ZoneDegrees, prefs.vn2000ProvinceName) {
         CoordinateSystemConverter.getActiveSystem(activeCoordSystemId, prefs.vn2000CentralMeridian, prefs.vn2000ZoneDegrees, prefs.vn2000ProvinceName)
@@ -287,20 +300,6 @@ fun SettingsScreen(
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(scrollState)
-                .then(
-                    if (!isActivated) {
-                        Modifier.pointerInput(isActivated) {
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
-                                if (up != null && (up.position - down.position).getDistance() < 20f) {
-                                    up.consume()
-                                    onRequireActivation("Chế độ cơ bản khóa thay đổi cài đặt & mail báo cáo. Nhập mã Key để mở khóa.")
-                                }
-                            }
-                        }
-                    } else Modifier
-                )
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -309,7 +308,12 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(12.dp),
                     color = Color(0x22F59E0B),
                     border = BorderStroke(1.dp, Color(0xFFF59E0B)),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            onRequireActivation("Chế độ cơ bản khóa thay đổi cài đặt & mail báo cáo. Nhập mã Key để mở khóa.")
+                        }
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),
@@ -318,7 +322,11 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFFF59E0B))
                         Text(
-                            text = "Chế độ cơ bản: Cài đặt & mail báo cáo đang bị khóa. Chạm vào mục bất kỳ để nhập mã Key mở khóa.",
+                            text = if (!isSurveyMode) {
+                                "Chế độ cơ bản: Bạn vẫn có thể chọn Hệ chiếu hiển thị chính. Các cài đặt khác & mail báo cáo đang bị khóa — chạm vào mục bị khóa để nhập mã Key mở khóa."
+                            } else {
+                                "Chế độ cơ bản: Cài đặt & mail báo cáo đang bị khóa. Chạm vào mục bất kỳ để nhập mã Key mở khóa."
+                            },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface
@@ -331,7 +339,7 @@ fun SettingsScreen(
                 // CHẾ ĐỘ 1: CÀI ĐẶT BẢN ĐỒ & HỆ THỐNG (TINH GỌN, KHOA HỌC)
                 // =========================================================
 
-                // 1. HỆ CHIẾU HIỂN THỊ CHÍNH
+                // 1. HỆ CHIẾU HIỂN THỊ CHÍNH (cho phép chọn ngay cả khi chưa nhập mã Key)
                 SettingGroupCard(
                     title = "HỆ CHIẾU HIỂN THỊ CHÍNH",
                     subtitle = "Áp dụng cho thanh tọa độ, thông tin đối tượng & đo đạc",
@@ -351,60 +359,14 @@ fun SettingsScreen(
                     )
                 }
 
-                // 2. HIỂN THỊ LỚP DỮ LIỆU & NHÃN BẢN ĐỒ
-                SettingGroupCard(
-                    title = "LỚP HIỂN THỊ & PHÔNG CHỮ",
-                    subtitle = "Bật/tắt nhanh nhãn và các nhóm dữ liệu trên bản đồ",
-                    icon = Icons.Default.Layers
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(lockedSettingsModifier),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    DropdownItem(
-                        title = "Bảng mã hóa phông chữ GIS",
-                        currentValue = prefs.fontEncoding,
-                        onSelect = { onUpdateFontEncoding(it) }
-                    )
 
-                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-                    Text(
-                        "Nhãn hiển thị tổng",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                    CompactSwitchGrid(
-                        items = listOf(
-                            CompactToggleOption("Nhãn dữ liệu khảo sát", showDataLabelsGlobal, onUpdateShowDataLabelsGlobal),
-                            CompactToggleOption("Nhãn lớp bản đồ GIS", showGisLabelsGlobal, onUpdateShowGisLabelsGlobal)
-                        )
-                    )
-
-                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-                    Text(
-                        "Lớp dữ liệu thực địa trên bản đồ",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                    CompactSwitchGrid(
-                        items = listOf(
-                            CompactToggleOption("Hình ảnh chụp", showImagesGlobal, onUpdateShowImagesGlobal),
-                            CompactToggleOption("Điểm mốc (Waypoint)", showPointsGlobal, onUpdateShowPointsGlobal),
-                            CompactToggleOption("Quỹ đạo Tracklog", showTracklogsGlobal, onUpdateShowTracklogsGlobal),
-                            CompactToggleOption("Đường đo (Vệt)", showLinesGlobal, onUpdateShowLinesGlobal),
-                            CompactToggleOption("Vùng đo (Lô rừng)", showPolygonsGlobal, onUpdateShowPolygonsGlobal),
-                            CompactToggleOption("Nhật ký sự vụ", showIncidentsGlobal, onUpdateShowIncidentsGlobal),
-                            CompactToggleOption("Động thực vật", showFloraFaunaGlobal, onUpdateShowFloraFaunaGlobal),
-                            CompactToggleOption("Tác động tự nhiên", showNaturalImpactGlobal, onUpdateShowNaturalImpactGlobal),
-                            CompactToggleOption("Nhật ký hằng ngày", showDailyJournalsGlobal, onUpdateShowDailyJournalsGlobal),
-                            CompactToggleOption("Dữ liệu đã sửa", showEditedDataGlobal, onUpdateShowEditedDataGlobal)
-                        )
-                    )
-                }
-
-                // 3. CÔNG CỤ & GIAO DIỆN BẢN ĐỒ
+                // 2. CÔNG CỤ & GIAO DIỆN BẢN ĐỒ
                 SettingGroupCard(
                     title = "GIAO DIỆN & LA BÀN BẢN ĐỒ",
                     subtitle = "Tùy chỉnh các công cụ điều hướng hiển thị trên màn hình bản đồ",
@@ -484,10 +446,17 @@ fun SettingsScreen(
                         )
                     )
                 }
+                }
             } else {
                 // =========================================================
                 // CHẾ ĐỘ 2: CÀI ĐẶT DỮ LIỆU KHẢO SÁT (ĐỒNG BỘ, CHUYÊN NGHIỆP)
                 // =========================================================
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(lockedSettingsModifier),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
 
                 // 1. HÌNH ẢNH CHỤP
                 SurveyPointCategoryCard(
@@ -507,7 +476,9 @@ fun SettingsScreen(
                     onShowLabelsChanged = onUpdateShowImageLabels,
                     onFontSizeChanged = {
                         showNumberDialog(context, "Cỡ chữ nhãn ảnh", imageLabelSize, 8, 30, onUpdateImageLabelSize)
-                    }
+                    },
+                    isVisibleOnMap = showImagesGlobal,
+                    onVisibilityChanged = onUpdateShowImagesGlobal
                 )
 
                 // 2. ĐIỂM MỐC (WAYPOINT)
@@ -528,7 +499,9 @@ fun SettingsScreen(
                     onShowLabelsChanged = onUpdateShowPointLabels,
                     onFontSizeChanged = {
                         showNumberDialog(context, "Cỡ chữ nhãn điểm", pointLabelSize, 8, 30, onUpdatePointLabelSize)
-                    }
+                    },
+                    isVisibleOnMap = showPointsGlobal,
+                    onVisibilityChanged = onUpdateShowPointsGlobal
                 )
 
                 // 3. QUỸ ĐẠO TRACKLOG
@@ -554,7 +527,9 @@ fun SettingsScreen(
                     onShowMeasureChanged = onUpdateShowTracklogValue,
                     onFontSizeChanged = {
                         showNumberDialog(context, "Cỡ chữ nhãn Tracklog", tracklogFontSize, 8, 30, onUpdateTracklogFontSize)
-                    }
+                    },
+                    isVisibleOnMap = showTracklogsGlobal,
+                    onVisibilityChanged = onUpdateShowTracklogsGlobal
                 )
 
                 // 4. ĐƯỜNG ĐO (VỆT)
@@ -580,7 +555,9 @@ fun SettingsScreen(
                     onShowMeasureChanged = onUpdateShowLineValue,
                     onFontSizeChanged = {
                         showNumberDialog(context, "Cỡ chữ nhãn Đường đo", lineFontSize, 8, 30, onUpdateLineFontSize)
-                    }
+                    },
+                    isVisibleOnMap = showLinesGlobal,
+                    onVisibilityChanged = onUpdateShowLinesGlobal
                 )
 
                 // 5. VÙNG ĐO (LÔ RỪNG)
@@ -606,7 +583,9 @@ fun SettingsScreen(
                     onShowAreaChanged = onUpdateShowPolygonValue,
                     onFontSizeChanged = {
                         showNumberDialog(context, "Cỡ chữ nhãn Vùng đo", polygonFontSize, 8, 30, onUpdatePolygonFontSize)
-                    }
+                    },
+                    isVisibleOnMap = showPolygonsGlobal,
+                    onVisibilityChanged = onUpdateShowPolygonsGlobal
                 )
 
                 // 6. NHẬT KÝ SỰ VỤ
@@ -628,6 +607,8 @@ fun SettingsScreen(
                     onFontSizeChanged = {
                         showNumberDialog(context, "Cỡ chữ nhãn Sự vụ", incidentFontSize, 8, 30, onUpdateIncidentFontSize)
                     },
+                    isVisibleOnMap = showIncidentsGlobal,
+                    onVisibilityChanged = onUpdateShowIncidentsGlobal,
                     extraContent = {
                         HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         var leaderInput by remember { mutableStateOf(defaultIncidentLeader) }
@@ -666,7 +647,9 @@ fun SettingsScreen(
                     onShowLabelsChanged = onUpdateShowFloraFaunaLabels,
                     onFontSizeChanged = {
                         showNumberDialog(context, "Cỡ chữ nhãn Động thực vật", floraFaunaFontSize, 8, 30, onUpdateFloraFaunaFontSize)
-                    }
+                    },
+                    isVisibleOnMap = showFloraFaunaGlobal,
+                    onVisibilityChanged = onUpdateShowFloraFaunaGlobal
                 )
 
                 // 8. TÁC ĐỘNG TỰ NHIÊN
@@ -687,8 +670,134 @@ fun SettingsScreen(
                     onShowLabelsChanged = onUpdateShowNaturalImpactLabels,
                     onFontSizeChanged = {
                         showNumberDialog(context, "Cỡ chữ nhãn Tác động TN", naturalImpactFontSize, 8, 30, onUpdateNaturalImpactFontSize)
-                    }
+                    },
+                    isVisibleOnMap = showNaturalImpactGlobal,
+                    onVisibilityChanged = onUpdateShowNaturalImpactGlobal
                 )
+
+                // 9. DỮ LIỆU ĐÃ SỬA (3 PHẦN: ĐƯỜNG, VÙNG, FILE GIS)
+                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                Text(
+                    "CÀI ĐẶT DỮ LIỆU ĐÃ SỬA",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+
+                var edLineVis by remember { mutableStateOf(prefs.editedLineVisible) }
+                var edLineColor by remember { mutableStateOf(prefs.editedLineColor) }
+                var edLineWidth by remember { mutableFloatStateOf(prefs.editedLineWidth) }
+                var edLineStyle by remember { mutableStateOf(prefs.editedLineStyle) }
+                var edLineLabels by remember { mutableStateOf(prefs.editedLineShowLabels) }
+                var edLineValue by remember { mutableStateOf(prefs.editedLineShowValue) }
+                var edLineFont by remember { mutableIntStateOf(prefs.editedLineFontSize) }
+
+                SurveyLineCategoryCard(
+                    title = "ĐƯỜNG ĐÃ SỬA",
+                    icon = Icons.Default.Timeline,
+                    colorHex = edLineColor,
+                    lineWidth = edLineWidth,
+                    lineStyle = edLineStyle,
+                    showLabels = edLineLabels,
+                    showMeasureValue = edLineValue,
+                    measureLabel = "Hiện chiều dài",
+                    fontSize = edLineFont,
+                    dialogKey = "Kiểu nét vẽ (Đường đã sửa)",
+                    onColorSelected = { edLineColor = it; prefs.editedLineColor = it; onRefreshUiSettings() },
+                    onLineStyleSelected = { edLineStyle = it; prefs.editedLineStyle = it; onRefreshUiSettings() },
+                    onLineWidthChanged = {
+                        showNumberDialog(context, "Độ rộng nét Đường đã sửa", edLineWidth.toInt(), 1, 15) {
+                            edLineWidth = it.toFloat(); prefs.editedLineWidth = it.toFloat(); onRefreshUiSettings()
+                        }
+                    },
+                    onShowLabelsChanged = { edLineLabels = it; prefs.editedLineShowLabels = it; onRefreshUiSettings() },
+                    onShowMeasureChanged = { edLineValue = it; prefs.editedLineShowValue = it; onRefreshUiSettings() },
+                    onFontSizeChanged = {
+                        showNumberDialog(context, "Cỡ chữ Đường đã sửa", edLineFont, 8, 30) {
+                            edLineFont = it; prefs.editedLineFontSize = it; onRefreshUiSettings()
+                        }
+                    },
+                    isVisibleOnMap = edLineVis,
+                    onVisibilityChanged = { edLineVis = it; prefs.editedLineVisible = it; onRefreshUiSettings() }
+                )
+
+                var edPolyVis by remember { mutableStateOf(prefs.editedPolygonVisible) }
+                var edPolyStroke by remember { mutableStateOf(prefs.editedPolygonBoundaryColor) }
+                var edPolyFill by remember { mutableStateOf(prefs.editedPolygonFillColor) }
+                var edPolyWidth by remember { mutableFloatStateOf(prefs.editedPolygonWidth) }
+                var edPolyStyle by remember { mutableStateOf(prefs.editedPolygonStyle) }
+                var edPolyLabels by remember { mutableStateOf(prefs.editedPolygonShowLabels) }
+                var edPolyArea by remember { mutableStateOf(prefs.editedPolygonShowArea) }
+                var edPolyFont by remember { mutableIntStateOf(prefs.editedPolygonFontSize) }
+
+                SurveyPolygonCategoryCard(
+                    title = "VÙNG ĐÃ SỬA",
+                    icon = Icons.Default.Category,
+                    boundaryColorHex = edPolyStroke,
+                    fillColorHex = edPolyFill,
+                    lineWidth = edPolyWidth,
+                    lineStyle = edPolyStyle,
+                    showLabels = edPolyLabels,
+                    showAreaValue = edPolyArea,
+                    fontSize = edPolyFont,
+                    onBoundaryColorSelected = { edPolyStroke = it; prefs.editedPolygonBoundaryColor = it; onRefreshUiSettings() },
+                    onFillColorSelected = { edPolyFill = it; prefs.editedPolygonFillColor = it; onRefreshUiSettings() },
+                    onLineStyleSelected = { edPolyStyle = it; prefs.editedPolygonStyle = it; onRefreshUiSettings() },
+                    onLineWidthChanged = {
+                        showNumberDialog(context, "Độ rộng viền Vùng đã sửa", edPolyWidth.toInt(), 1, 15) {
+                            edPolyWidth = it.toFloat(); prefs.editedPolygonWidth = it.toFloat(); onRefreshUiSettings()
+                        }
+                    },
+                    onShowLabelsChanged = { edPolyLabels = it; prefs.editedPolygonShowLabels = it; onRefreshUiSettings() },
+                    onShowAreaChanged = { edPolyArea = it; prefs.editedPolygonShowArea = it; onRefreshUiSettings() },
+                    onFontSizeChanged = {
+                        showNumberDialog(context, "Cỡ chữ Vùng đã sửa", edPolyFont, 8, 30) {
+                            edPolyFont = it; prefs.editedPolygonFontSize = it; onRefreshUiSettings()
+                        }
+                    },
+                    isVisibleOnMap = edPolyVis,
+                    onVisibilityChanged = { edPolyVis = it; prefs.editedPolygonVisible = it; onRefreshUiSettings() }
+                )
+
+                var edGisVis by remember { mutableStateOf(prefs.editedGisVisible) }
+                var edGisStroke by remember { mutableStateOf(prefs.editedGisBoundaryColor) }
+                var edGisFill by remember { mutableStateOf(prefs.editedGisFillColor) }
+                var edGisWidth by remember { mutableFloatStateOf(prefs.editedGisWidth) }
+                var edGisStyle by remember { mutableStateOf(prefs.editedGisStyle) }
+                var edGisLabels by remember { mutableStateOf(prefs.editedGisShowLabels) }
+                var edGisArea by remember { mutableStateOf(prefs.editedGisShowArea) }
+                var edGisFont by remember { mutableIntStateOf(prefs.editedGisFontSize) }
+
+                SurveyPolygonCategoryCard(
+                    title = "FILE GIS ĐÃ SỬA",
+                    icon = Icons.Default.Layers,
+                    boundaryColorHex = edGisStroke,
+                    fillColorHex = edGisFill,
+                    lineWidth = edGisWidth,
+                    lineStyle = edGisStyle,
+                    showLabels = edGisLabels,
+                    showAreaValue = edGisArea,
+                    fontSize = edGisFont,
+                    onBoundaryColorSelected = { edGisStroke = it; prefs.editedGisBoundaryColor = it; onRefreshUiSettings() },
+                    onFillColorSelected = { edGisFill = it; prefs.editedGisFillColor = it; onRefreshUiSettings() },
+                    onLineStyleSelected = { edGisStyle = it; prefs.editedGisStyle = it; onRefreshUiSettings() },
+                    onLineWidthChanged = {
+                        showNumberDialog(context, "Độ rộng viền File GIS đã sửa", edGisWidth.toInt(), 1, 15) {
+                            edGisWidth = it.toFloat(); prefs.editedGisWidth = it.toFloat(); onRefreshUiSettings()
+                        }
+                    },
+                    onShowLabelsChanged = { edGisLabels = it; prefs.editedGisShowLabels = it; onRefreshUiSettings() },
+                    onShowAreaChanged = { edGisArea = it; prefs.editedGisShowArea = it; onRefreshUiSettings() },
+                    onFontSizeChanged = {
+                        showNumberDialog(context, "Cỡ chữ File GIS đã sửa", edGisFont, 8, 30) {
+                            edGisFont = it; prefs.editedGisFontSize = it; onRefreshUiSettings()
+                        }
+                    },
+                    isVisibleOnMap = edGisVis,
+                    onVisibilityChanged = { edGisVis = it; prefs.editedGisVisible = it; onRefreshUiSettings() }
+                )
+                }
             }
 
             Spacer(Modifier.height(24.dp))
@@ -807,6 +916,8 @@ private fun SurveyPointCategoryCard(
     onIconSizeChanged: () -> Unit,
     onShowLabelsChanged: (Boolean) -> Unit,
     onFontSizeChanged: () -> Unit,
+    isVisibleOnMap: Boolean = true,
+    onVisibilityChanged: ((Boolean) -> Unit)? = null,
     extraContent: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     var showColorPicker by remember { mutableStateOf(false) }
@@ -952,6 +1063,21 @@ private fun SurveyPointCategoryCard(
                 }
             }
 
+            if (onVisibilityChanged != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onVisibilityChanged(!isVisibleOnMap) }
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Hiển thị trên bản đồ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Switch(checked = isVisibleOnMap, onCheckedChange = onVisibilityChanged, modifier = Modifier.scale(0.75f).height(26.dp))
+                }
+            }
+
             // Label Visibility Row
             Row(
                 modifier = Modifier
@@ -1005,7 +1131,9 @@ private fun SurveyLineCategoryCard(
     onLineWidthChanged: () -> Unit,
     onShowLabelsChanged: (Boolean) -> Unit,
     onShowMeasureChanged: (Boolean) -> Unit,
-    onFontSizeChanged: () -> Unit
+    onFontSizeChanged: () -> Unit,
+    isVisibleOnMap: Boolean = true,
+    onVisibilityChanged: ((Boolean) -> Unit)? = null
 ) {
     var showColorPicker by remember { mutableStateOf(false) }
     var showStyleDialog by remember { mutableStateOf(false) }
@@ -1133,6 +1261,17 @@ private fun SurveyLineCategoryCard(
                 }
             }
 
+            if (onVisibilityChanged != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Hiển thị trên bản đồ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Switch(checked = isVisibleOnMap, onCheckedChange = onVisibilityChanged, modifier = Modifier.scale(0.75f).height(26.dp))
+                }
+            }
+
             CompactSwitchGrid(
                 items = listOf(
                     CompactToggleOption("Hiện nhãn tên", showLabels, onShowLabelsChanged),
@@ -1175,7 +1314,9 @@ private fun SurveyPolygonCategoryCard(
     onLineWidthChanged: () -> Unit,
     onShowLabelsChanged: (Boolean) -> Unit,
     onShowAreaChanged: (Boolean) -> Unit,
-    onFontSizeChanged: () -> Unit
+    onFontSizeChanged: () -> Unit,
+    isVisibleOnMap: Boolean = true,
+    onVisibilityChanged: ((Boolean) -> Unit)? = null
 ) {
     var showBoundaryColorPicker by remember { mutableStateOf(false) }
     var showFillColorPicker by remember { mutableStateOf(false) }
@@ -1316,6 +1457,17 @@ private fun SurveyPolygonCategoryCard(
                         Text("Cỡ nhãn", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("${fontSize}sp", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
                     }
+                }
+            }
+
+            if (onVisibilityChanged != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Hiển thị trên bản đồ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Switch(checked = isVisibleOnMap, onCheckedChange = onVisibilityChanged, modifier = Modifier.scale(0.75f).height(26.dp))
                 }
             }
 
@@ -1530,7 +1682,7 @@ private fun StyleOptionDialog(
 ) {
     val labelMap = remember {
         mapOf(
-            "camera" to "camera (Máy ảnh thực địa)",
+            "camera" to "camera (Chụp ảnh hiện trường gắn tọa độ)",
             "photo" to "photo (Ảnh phong cảnh)",
             "gallery" to "gallery (Bộ sưu tập ảnh)",
             "lens" to "lens (Ống kính ngắm)",
@@ -1554,6 +1706,25 @@ private fun StyleOptionDialog(
             "alert" to "alert (Sạt lở đất đá)",
             "storm" to "storm (Giông sét / Bão)",
             "flood" to "flood (Lũ quét / Ngập úng)",
+            "map_pin" to "map-pin (Bản đồ hiện trạng rừng / Nền)",
+            "compass" to "compass (La bàn số / Phương vị thực địa)",
+            "crosshair" to "crosshair (Định vị GPS VN-2000/WGS84)",
+            "route" to "route (Tuyến tuần tra / Tracklog)",
+            "pentagon" to "pentagon (Khoanh vẽ lô rừng / Polygon)",
+            "trees" to "trees (Hiện trạng rừng / Phân loại rừng)",
+            "sprout" to "sprout (Trồng rừng mới / Tái sinh tự nhiên)",
+            "ruler" to "ruler (Đo đếm lâm sinh D1.3, Hvn)",
+            "leaf" to "leaf (Thực vật rừng / Lâm sản ngoài gỗ)",
+            "paw_print" to "paw-print (Đa dạng sinh học / Động vật hoang dã)",
+            "flame" to "flame (Cảnh báo cháy rừng / Hotspot)",
+            "shield_alert" to "shield-alert (Báo cáo vi phạm phá rừng, lấn chiếm)",
+            "axe" to "axe (Khai thác lâm sản / Tỉa thưa / Thực bì)",
+            "binoculars" to "binoculars (Điểm quan sát / Chòi canh lửa)",
+            "cloud_off" to "cloud-off (Làm việc ngoại tuyến Offline trong rừng)",
+            "cloud_upload" to "cloud-upload (Đồng bộ dữ liệu lên máy chủ)",
+            "layers" to "layers (Quản lý lớp bản đồ Tiểu khu / Vệ tinh)",
+            "clipboard_list" to "clipboard-list (Biểu mẫu điều tra / Ô tiêu chuẩn OTC)",
+            "book_open" to "book-open (Tra cứu văn bản pháp luật lâm nghiệp)",
             "solid" to "solid (Nét liền)",
             "dashed" to "dashed (Nét đứt vừa)",
             "dotted" to "dotted (Nét chấm tròn)",
@@ -1571,11 +1742,17 @@ private fun StyleOptionDialog(
         title.contains("mã hóa") -> listOf("TCVN3", "VNI", "Unicode")
         title.contains("chiều dài") || title.contains("độ dài") -> listOf("Auto", "m", "km")
         title.contains("diện tích") -> listOf("Auto", "m2", "ha")
-        title.contains("biểu tượng (Hình ảnh)") -> listOf("camera", "photo", "gallery", "lens", "picture")
-        title.contains("biểu tượng (Sự vụ)") -> listOf("a4", "note", "ledger", "report", "contract")
-        title.contains("biểu tượng (Động thực vật)") -> listOf("tree", "forest", "eco", "nature", "grass")
-        title.contains("biểu tượng (Tác động TN)") -> listOf("warning", "fire", "alert", "storm", "flood")
-        title.contains("biểu tượng") -> listOf("pin", "flag", "star", "circle", "tree")
+        title.contains("biểu tượng (Hình ảnh)") -> listOf("camera", "photo", "gallery", "lens", "picture", "map_pin", "binoculars")
+        title.contains("biểu tượng (Sự vụ)") -> listOf("shield_alert", "axe", "clipboard_list", "book_open", "a4", "note", "ledger", "report", "contract")
+        title.contains("biểu tượng (Động thực vật)") -> listOf("trees", "sprout", "leaf", "paw_print", "ruler", "tree", "forest", "eco", "nature", "grass")
+        title.contains("biểu tượng (Tác động TN)") -> listOf("flame", "shield_alert", "binoculars", "warning", "fire", "alert", "storm", "flood")
+        title.contains("biểu tượng") -> listOf(
+            "pin", "map_pin", "compass", "crosshair", "route", "pentagon",
+            "trees", "sprout", "ruler", "leaf", "paw_print", "flame",
+            "shield_alert", "axe", "camera", "binoculars", "cloud_off",
+            "cloud_upload", "layers", "clipboard_list", "book_open",
+            "flag", "star", "circle", "tree"
+        )
         title.contains("vẽ") || title.contains("ranh giới") -> listOf("solid", "dashed", "dotted", "dash_dot", "long_dash")
         title.contains("Lĩnh vực mặc định") -> listOf("Lâm nghiệp", "Đất đai")
         else -> emptyList()

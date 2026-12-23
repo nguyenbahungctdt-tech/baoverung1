@@ -50,6 +50,9 @@ class GpxTrackingService : Service(), LocationListener {
     private val _isTracking = MutableStateFlow(false)
     val isTracking: StateFlow<Boolean> = _isTracking
 
+    private val _isPaused = MutableStateFlow(false)
+    val isPaused: StateFlow<Boolean> = _isPaused
+
     private val _trackedPoints = MutableStateFlow<List<GpsPoint>>(emptyList())
     val trackedPoints: StateFlow<List<GpsPoint>> = _trackedPoints
 
@@ -67,6 +70,12 @@ class GpxTrackingService : Service(), LocationListener {
 
     private var trackingStartTimeUtc: Long = 0
     private var lastNotificationUpdateTime: Long = 0
+    private var lastGoodGpsFixTimeMs: Long = 0L
+    private var lastGoodGpsAccuracy: Float = Float.MAX_VALUE
+    private var kalmanLat: Double = Double.NaN
+    private var kalmanLon: Double = Double.NaN
+    private var kalmanVarianceM2: Double = 0.0
+    private var kalmanTimeMs: Long = 0L
 
     inner class LocalBinder : Binder() {
         fun getService(): GpxTrackingService = this@GpxTrackingService
@@ -133,7 +142,7 @@ class GpxTrackingService : Service(), LocationListener {
                         ntripClient.sendNmeaGgaPosition(solution.latitude, solution.longitude, solution.altitude)
                     }
 
-                    if (_isTracking.value) {
+                    if (_isTracking.value && !_isPaused.value) {
                         val lastPoint = _trackedPoints.value.lastOrNull()
                         val shouldAdd = if (lastPoint == null) true else {
                             val dist = FloatArray(1)
@@ -143,7 +152,7 @@ class GpxTrackingService : Service(), LocationListener {
 
                         if (shouldAdd) {
                             _trackedPoints.value = _trackedPoints.value + dgpsGpsPoint
-                            updateNotification("DGPS RTK: ${_trackedPoints.value.size} điểm | Sai số: ±${String.format("%.2f", solution.accuracyMeters)}m")
+                            updateNotification("DGPS RTK: ${_trackedPoints.value.size} điểm | Sai số: ±${String.format("%.2f", solution.accuracyMeters)}m • Chạm để điều khiển")
                         }
                     }
                 }
@@ -290,16 +299,29 @@ class GpxTrackingService : Service(), LocationListener {
                 }
             }
 
+            fusedLocationClient.lastLocation.addOnSuccessListener { lastLoc ->
+                if (lastLoc != null && _currentLocation.value == null) {
+                    onLocationChanged(lastLoc)
+                }
+            }
+
             fusedLocationClient.requestLocationUpdates(
                 locationRequest,
                 locationCallback!!,
                 Looper.getMainLooper()
             )
             
-            // Chỉ duy trì GPS_PROVIDER trực tiếp ở chu kỳ hợp lý để tiết kiệm pin
+            // Duy trì GPS_PROVIDER và bổ sung NETWORK_PROVIDER (WiFi/Cell) khi GPS yếu trong nhà
             if (locationManager?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true) {
                 val gpsInterval = if (isRecording) 1500L else 3000L
                 locationManager?.requestLocationUpdates(LocationManager.GPS_PROVIDER, gpsInterval, minDist, this)
+            }
+            if (locationManager?.isProviderEnabled(LocationManager.NETWORK_PROVIDER) == true) {
+                if (_currentLocation.value == null) {
+                    locationManager?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)?.let { onLocationChanged(it) }
+                }
+                val netInterval = if (isRecording) 4000L else 5000L
+                locationManager?.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, netInterval, minDist, this)
             }
         } catch (e: SecurityException) {
             e.printStackTrace()
@@ -307,9 +329,11 @@ class GpxTrackingService : Service(), LocationListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val action = intent?.action
-        when (action) {
+        when (intent?.action) {
             ACTION_START_TRACKING -> startTracking()
+            ACTION_PAUSE_TRACKING -> pauseTracking()
+            ACTION_RESUME_TRACKING -> resumeTracking()
+            ACTION_CANCEL_TRACKING -> cancelTracking()
             ACTION_STOP_TRACKING -> stopTracking()
         }
         return START_STICKY
@@ -317,7 +341,11 @@ class GpxTrackingService : Service(), LocationListener {
 
     fun startTracking() {
         if (!hasLocationPermission()) return
-        if (_isTracking.value) return
+        if (_isTracking.value) {
+            if (_isPaused.value) resumeTracking()
+            return
+        }
+        _isPaused.value = false
         _isTracking.value = true
         _trackedPoints.value = emptyList()
         trackingStartTimeUtc = System.currentTimeMillis()
@@ -326,7 +354,7 @@ class GpxTrackingService : Service(), LocationListener {
             prefs.autoGpxSessionStartTime = trackingStartTimeUtc
         }
 
-        val notification = buildNotification("Đang ghi Tracklog thực địa...")
+        val notification = buildNotification("Đang ghi Tracklog thực địa • Chạm để điều khiển")
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
@@ -337,17 +365,50 @@ class GpxTrackingService : Service(), LocationListener {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && e is ForegroundServiceStartNotAllowedException) {
                 Log.e("GpxTrackingService", "Foreground service start not allowed", e)
                 _isTracking.value = false
+                _isPaused.value = false
                 return
             } else {
                 Log.e("GpxTrackingService", "Error starting foreground service", e)
                 _isTracking.value = false
+                _isPaused.value = false
                 return
             }
         }
         startLocationListening()
     }
 
+    fun pauseTracking() {
+        if (!_isTracking.value || _isPaused.value) return
+        _isPaused.value = true
+        lastNotificationUpdateTime = 0L
+        updateNotification("⏸ Tạm dừng ghi Tracklog (${_trackedPoints.value.size} điểm) • Chạm để điều khiển")
+    }
+
+    fun resumeTracking() {
+        if (!_isTracking.value || !_isPaused.value) return
+        _isPaused.value = false
+        lastNotificationUpdateTime = 0L
+        updateNotification("▶ Tiếp tục ghi Tracklog (${_trackedPoints.value.size} điểm) • Chạm để điều khiển")
+    }
+
+    fun cancelTracking() {
+        _isPaused.value = false
+        _isTracking.value = false
+        _trackedPoints.value = emptyList()
+        try {
+            val draft = getDraftFile()
+            if (draft.exists()) draft.delete()
+        } catch (_: Exception) {}
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        if (isAppInForeground) {
+            startLocationListening()
+        } else {
+            pauseLocationListeningWhenIdle()
+        }
+    }
+
     fun stopTracking() {
+        _isPaused.value = false
         if (!_isTracking.value) return
         _isTracking.value = false
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -359,49 +420,88 @@ class GpxTrackingService : Service(), LocationListener {
     }
 
     override fun onLocationChanged(location: Location) {
-        // TỐI ƯU HÓA CHO LÂM NGHIỆP:
-        // 1. Ưu tiên tín hiệu GPS trong môi trường rừng rậm
-        if (location.provider == LocationManager.NETWORK_PROVIDER && _currentLocation.value != null) {
-            val last = _currentLocation.value!!
-            if (last.accuracy < 15f && location.accuracy > 30f) {
-                return // Bỏ qua vị trí mạng nếu GPS đang rất tốt
-            }
+        val nowMs = System.currentTimeMillis()
+        val isNetworkProvider = location.provider == LocationManager.NETWORK_PROVIDER
+        val hasRecentGps = (nowMs - lastGoodGpsFixTimeMs) <= 10_000L && lastGoodGpsAccuracy <= 35f
+
+        // 1. Phân tầng nguồn: Đi rừng ưu tiên GPS/Fused; Trong nhà (mất GPS >10s) tự động dùng Wi-Fi/Cell (Fused/Network)
+        if (isNetworkProvider && hasRecentGps && location.accuracy >= lastGoodGpsAccuracy * 0.8f) {
+            return
         }
 
-        // 2. Lọc bỏ các điểm nhảy vọt không thực tế (Jump Filter)
+        // 2. Ngưỡng sai số linh hoạt: ngoài trời/rừng giữ <= 60m; trong nhà (mất GPS >10s) cho phép tới 120m để không mất vị trí
+        val maxAllowedAccuracy = if (!hasRecentGps && (isNetworkProvider || location.provider == "fused")) 120f else 60f
+        if (!location.hasAccuracy() || location.accuracy <= 0f || location.accuracy > maxAllowedAccuracy) return
+
+        // 3. Lọc gai nhiễu đa đường truyền (Multipath Jump Filter)
         val lastPoint = _currentLocation.value
+        var jumpDistMeters = 0f
         if (lastPoint != null) {
             val dist = FloatArray(1)
             Location.distanceBetween(lastPoint.latitude, lastPoint.longitude, location.latitude, location.longitude, dist)
-            val timeDiffSec = (location.time - lastPoint.timestampUtc) / 1000.0
-            if (timeDiffSec > 0) {
-                val speedKmh = (dist[0] / timeDiffSec) * 3.6
-                // Trong rừng đi bộ không quá 15km/h, nếu nhảy vọt > 50km/h thì bỏ qua (nhiễu đa đường truyền)
-                if (speedKmh > 50.0 && location.accuracy > 20f) return 
+            jumpDistMeters = dist[0]
+            val timeDiffSec = (nowMs - lastPoint.timestampUtc) / 1000.0
+            if (timeDiffSec > 0.2) {
+                val speedKmh = (jumpDistMeters / timeDiffSec) * 3.6
+                if (speedKmh > 65.0 && location.accuracy > 15f) return
             }
         }
 
-        // 3. Chấp nhận sai số cao hơn dưới tán rừng (tới 60m) nhưng phải ổn định
-        if (location.accuracy > 60f) return
+        if (!isNetworkProvider && location.accuracy <= 35f) {
+            lastGoodGpsFixTimeMs = nowMs
+            lastGoodGpsAccuracy = location.accuracy
+        }
 
         val satCountFromExtras = location.extras?.getInt("satellites") ?: 0
         if (satCountFromExtras > 0) {
             _satellitesCount.value = satCountFromExtras
         }
 
+        // 4. Bộ lọc Kalman 2D (Inverse-Variance) ổn định vị trí đứng yên dưới tán rừng & phản hồi nhanh khi di chuyển
+        val fixTimeMs = location.time.takeIf { it > 0 } ?: nowMs
+        val measVar = (location.accuracy * location.accuracy).toDouble().coerceAtLeast(1.0)
+        val outLat: Double
+        val outLon: Double
+        val outAcc: Float
+
+        val isHighPrecisionReset = location.accuracy <= 4f && (kalmanLat.isNaN() || jumpDistMeters > 12f)
+        if (kalmanLat.isNaN() || isHighPrecisionReset) {
+            kalmanLat = location.latitude
+            kalmanLon = location.longitude
+            kalmanVarianceM2 = measVar
+            kalmanTimeMs = fixTimeMs
+            outLat = location.latitude
+            outLon = location.longitude
+            outAcc = location.accuracy
+        } else {
+            val dtSec = ((fixTimeMs - kalmanTimeMs).coerceIn(100L, 15_000L)) / 1000.0
+            val estSpeedMs = if (location.hasSpeed() && location.speed > 0.4f) location.speed.toDouble() else 0.35
+            // Process noise tăng theo tốc độ di chuyển thực để không bị trễ khi đang đi bộ/chạy
+            val q = (estSpeedMs * estSpeedMs * dtSec).coerceAtLeast(0.15 * dtSec)
+            val predVar = kalmanVarianceM2 + q
+            val gain = predVar / (predVar + measVar)
+            kalmanLat += gain * (location.latitude - kalmanLat)
+            kalmanLon += gain * (location.longitude - kalmanLon)
+            kalmanVarianceM2 = (1.0 - gain) * predVar
+            kalmanTimeMs = fixTimeMs
+            outLat = kalmanLat
+            outLon = kalmanLon
+            outAcc = kotlin.math.sqrt(kalmanVarianceM2).toFloat().coerceIn(1.0f, location.accuracy)
+        }
+
         val gpsPoint = GpsPoint(
-            latitude = location.latitude,
-            longitude = location.longitude,
+            latitude = outLat,
+            longitude = outLon,
             altitude = location.altitude - prefs.antennaHeight,
             speed = location.speed,
-            accuracy = location.accuracy,
+            accuracy = outAcc,
             satellitesCount = _satellitesCount.value,
-            timestampUtc = location.time.takeIf { it > 0 } ?: System.currentTimeMillis()
+            timestampUtc = fixTimeMs
         )
 
         _currentLocation.value = gpsPoint
 
-        if (_isTracking.value) {
+        if (_isTracking.value && !_isPaused.value) {
             // TỐI ƯU CHO TUẦN TRA LÂM NGHIỆP:
             // - Di chuyển > bộ lọc (thường 0.5-2m) hoặc đứng yên 1 phút có dịch chuyển nhẹ 5m
             val shouldSave = if (lastPoint == null) true else {
@@ -423,9 +523,9 @@ class GpxTrackingService : Service(), LocationListener {
                 _trackedPoints.value = _trackedPoints.value + gpsPoint
                 prefs.lastGpxActivityTime = System.currentTimeMillis()
                 persistTracklogDraft(_trackedPoints.value)
-                updateNotification("Ghi nhận ${_trackedPoints.value.size} điểm | Sai số: ±${String.format("%.1f", location.accuracy)}m")
+                updateNotification("Ghi nhận ${_trackedPoints.value.size} điểm | Sai số: ±${String.format("%.1f", location.accuracy)}m • Chạm để điều khiển")
             } else {
-                updateNotification("Đang đứng yên hoặc sai số quá lớn | ${_trackedPoints.value.size} điểm")
+                updateNotification("Đang ghi: ${_trackedPoints.value.size} điểm • Chạm để điều khiển")
             }
         }
     }
@@ -571,9 +671,12 @@ class GpxTrackingService : Service(), LocationListener {
     }
 
     private fun buildNotification(content: String): Notification {
-        val intent = packageManager.getLaunchIntentForPackage(packageName)
+        val intent = Intent(this, com.baoverung.app.MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_TRACKLOG_DIALOG, true)
+        }
         val pendingIntent = PendingIntent.getActivity(
-            this, 0, intent,
+            this, 9981, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -598,7 +701,11 @@ class GpxTrackingService : Service(), LocationListener {
         const val CHANNEL_ID = "gpx_tracking_channel"
         const val NOTIFICATION_ID = 9981
         const val ACTION_START_TRACKING = "ACTION_START_TRACKING"
+        const val ACTION_PAUSE_TRACKING = "ACTION_PAUSE_TRACKING"
+        const val ACTION_RESUME_TRACKING = "ACTION_RESUME_TRACKING"
+        const val ACTION_CANCEL_TRACKING = "ACTION_CANCEL_TRACKING"
         const val ACTION_STOP_TRACKING = "ACTION_STOP_TRACKING"
+        const val EXTRA_OPEN_TRACKLOG_DIALOG = "open_tracklog_dialog"
         const val ACTION_AUTO_CLOSE_APP = "com.baoverung.app.ACTION_AUTO_CLOSE_APP"
     }
 }

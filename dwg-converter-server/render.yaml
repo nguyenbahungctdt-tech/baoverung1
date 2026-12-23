@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: bvr-dwg-converter
+    runtime: docker
+    plan: free
+    healthCheckPath: /health

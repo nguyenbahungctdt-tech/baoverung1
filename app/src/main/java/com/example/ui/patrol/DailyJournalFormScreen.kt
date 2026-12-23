@@ -30,12 +30,16 @@ fun DailyJournalFormScreen(
     userEmail: String,
     userName: String,
     editJournalId: Long? = null,
-    onSaveJournal: (dateStr: String, content: String, notes: String, weather: String, team: String, compartment: String, color: String) -> Unit,
+    onSaveJournal: (com.baoverung.app.data.local.entity.DailyJournalEntity) -> Unit,
     onGetLinkedData: suspend (String) -> String,
     onGetJournalById: suspend (Long) -> com.baoverung.app.data.local.entity.DailyJournalEntity?,
     onGetAutoWeather: () -> String,
     onExportWord: (com.baoverung.app.data.local.entity.DailyJournalEntity) -> Unit,
     onSendGmail: (com.baoverung.app.data.local.entity.DailyJournalEntity) -> Unit,
+    onSaveAndReport: (com.baoverung.app.data.local.entity.DailyJournalEntity) -> Unit = {
+        onSaveJournal(it)
+        onSendGmail(it)
+    },
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -52,15 +56,23 @@ fun DailyJournalFormScreen(
     var content by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var weather by remember { mutableStateOf("") }
-    var fireRiskLevel by remember { mutableStateOf(ForestClassificationRepository.FIRE_RISK_LEVELS[0]) }
+    var fireRiskLevel by remember { mutableStateOf("") }
     var showRiskDropdown by remember { mutableStateOf(false) }
 
     var patrolTeam by remember { mutableStateOf("") }
     var patrolCompartment by remember { mutableStateOf("") }
+    var compartment by remember { mutableStateOf("") }
+    var subCompartment by remember { mutableStateOf("") }
+    var plot by remember { mutableStateOf("") }
+    var forestCategory by remember { mutableStateOf("") }
+    var showForestCategoryDropdown by remember { mutableStateOf(false) }
+    var patrolRoute by remember { mutableStateOf("") }
+    var workVolume by remember { mutableStateOf("") }
     var province by remember { mutableStateOf("") }
     var district by remember { mutableStateOf("") }
     var commune by remember { mutableStateOf("") }
     var forestOwner by remember { mutableStateOf("") }
+    var selectedExtractPdfs by remember { mutableStateOf<List<java.io.File>>(emptyList()) }
 
     var displayColorHex by remember { mutableStateOf("#FF1976D2") }
     var linkedDataSummary by remember { mutableStateOf("Đang tải dữ liệu liên quan...") }
@@ -74,18 +86,24 @@ fun DailyJournalFormScreen(
                 content = journal.content
                 notes = journal.notes
                 weather = journal.weather
-                fireRiskLevel = journal.fireRiskLevel.ifEmpty { ForestClassificationRepository.FIRE_RISK_LEVELS[0] }
+                fireRiskLevel = journal.fireRiskLevel
                 patrolTeam = journal.patrolTeam
                 patrolCompartment = journal.patrolCompartment
+                compartment = journal.compartment
+                subCompartment = journal.subCompartment
+                plot = journal.plot
+                forestCategory = journal.forestCategory
+                patrolRoute = journal.patrolRoute
+                workVolume = journal.workVolume
                 province = journal.province
                 district = journal.district
                 commune = journal.commune
                 forestOwner = journal.forestOwner
                 displayColorHex = journal.displayColorHex
+                selectedExtractPdfs = com.baoverung.app.util.MapExtractAttachmentHelper.resolveExtractPdfFiles(context, journal.mapExtractPdfPath)
             }
             isLoaded = true
         } else if (editJournalId == null) {
-            if (weather.isEmpty()) weather = onGetAutoWeather()
             isLoaded = true
         }
     }
@@ -100,15 +118,22 @@ fun DailyJournalFormScreen(
         content = content,
         notes = notes,
         userEmail = userEmail,
-        linkedDataJson = linkedDataSummary,
+        linkedDataJson = if (linkedDataSummary.startsWith("Đang tải")) "" else linkedDataSummary,
         weather = weather,
         fireRiskLevel = fireRiskLevel,
         patrolTeam = patrolTeam,
         patrolCompartment = patrolCompartment,
+        compartment = compartment,
+        subCompartment = subCompartment,
+        plot = plot,
+        forestCategory = forestCategory,
+        patrolRoute = patrolRoute,
+        workVolume = workVolume,
         province = province,
         district = district,
         commune = commune,
         forestOwner = forestOwner,
+        mapExtractPdfPath = com.baoverung.app.util.MapExtractAttachmentHelper.joinExtractPdfPaths(selectedExtractPdfs),
         displayColorHex = displayColorHex
     )
 
@@ -128,12 +153,11 @@ fun DailyJournalFormScreen(
             JournalStickyBottomBar(
                 accentColor = accentColor,
                 onSaveLocal = {
-                    onSaveJournal(dateStr, content, notes, weather, patrolTeam, patrolCompartment, displayColorHex)
+                    onSaveJournal(currentJournalEntity)
                     onBack()
                 },
                 onSaveAndReport = {
-                    onSaveJournal(dateStr, content, notes, weather, patrolTeam, patrolCompartment, displayColorHex)
-                    onSendGmail(currentJournalEntity)
+                    onSaveAndReport(currentJournalEntity)
                     onBack()
                 }
             )
@@ -150,11 +174,10 @@ fun DailyJournalFormScreen(
             Spacer(modifier = Modifier.height(6.dp))
 
             JournalSectionCard(
-                title = "THÔNG TIN CHUNG & THỜI TIẾT",
+                title = "THÔNG TIN CHUNG, ĐỊA BÀN & THỜI TIẾT",
                 icon = Icons.Default.Cloud,
                 accentColor = accentColor
             ) {
-                // Weather & Fire Risk
                 OutlinedTextField(
                     value = weather,
                     onValueChange = { weather = it },
@@ -175,8 +198,7 @@ fun DailyJournalFormScreen(
                 ) {
                     OutlinedTextField(
                         value = fireRiskLevel,
-                        onValueChange = {},
-                        readOnly = true,
+                        onValueChange = { fireRiskLevel = it },
                         label = { Text("Cấp dự báo cháy rừng (PCCR)") },
                         leadingIcon = { Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = Color(0xFFD32F2F)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showRiskDropdown) },
@@ -187,6 +209,7 @@ fun DailyJournalFormScreen(
                         expanded = showRiskDropdown,
                         onDismissRequest = { showRiskDropdown = false }
                     ) {
+                        DropdownMenuItem(text = { Text("Để trống") }, onClick = { fireRiskLevel = ""; showRiskDropdown = false })
                         ForestClassificationRepository.FIRE_RISK_LEVELS.forEach { level ->
                             DropdownMenuItem(
                                 text = { Text(level) },
@@ -210,12 +233,66 @@ fun DailyJournalFormScreen(
                 )
 
                 OutlinedTextField(
+                    value = patrolRoute,
+                    onValueChange = { patrolRoute = it },
+                    label = { Text("Tuyến tuần tra") },
+                    modifier = Modifier.fillMaxWidth(),
+                    leadingIcon = { Icon(Icons.Default.Route, contentDescription = null) },
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = compartment, onValueChange = { compartment = it }, label = { Text("Tiểu khu") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+                    OutlinedTextField(value = subCompartment, onValueChange = { subCompartment = it }, label = { Text("Khoảnh") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+                    OutlinedTextField(value = plot, onValueChange = { plot = it }, label = { Text("Lô") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+                }
+
+                OutlinedTextField(
                     value = patrolCompartment,
                     onValueChange = { patrolCompartment = it },
-                    label = { Text("Địa bàn (Tiểu khu / Khoảnh / Lô)") },
+                    label = { Text("Khu vực / Địa bàn tuần tra chung") },
                     placeholder = { Text("Ví dụ: TK 120, Khoảnh 2, Lô 1, 2, 3...") },
                     modifier = Modifier.fillMaxWidth(),
                     leadingIcon = { Icon(Icons.Default.Map, contentDescription = null) },
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                ExposedDropdownMenuBox(
+                    expanded = showForestCategoryDropdown,
+                    onExpandedChange = { showForestCategoryDropdown = !showForestCategoryDropdown }
+                ) {
+                    OutlinedTextField(
+                        value = forestCategory,
+                        onValueChange = { forestCategory = it },
+                        label = { Text("Loại rừng") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showForestCategoryDropdown) },
+                        modifier = Modifier.fillMaxWidth().menuAnchor(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    ExposedDropdownMenu(
+                        expanded = showForestCategoryDropdown,
+                        onDismissRequest = { showForestCategoryDropdown = false }
+                    ) {
+                        DropdownMenuItem(text = { Text("Để trống") }, onClick = { forestCategory = ""; showForestCategoryDropdown = false })
+                        ForestClassificationRepository.THREE_FOREST_CATEGORIES.forEach { cat ->
+                            DropdownMenuItem(text = { Text(cat) }, onClick = { forestCategory = cat; showForestCategoryDropdown = false })
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = forestOwner,
+                    onValueChange = { forestOwner = it },
+                    label = { Text("Lâm phần") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                OutlinedTextField(
+                    value = workVolume,
+                    onValueChange = { workVolume = it },
+                    label = { Text("Khối lượng / Kết quả công việc thực hiện") },
+                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 )
             }
@@ -258,6 +335,11 @@ fun DailyJournalFormScreen(
                 shape = RoundedCornerShape(12.dp)
             )
 
+            JournalMapExtractAttachmentCard(
+                selectedExtractPdfs = selectedExtractPdfs,
+                onSelectedChanged = { selectedExtractPdfs = it }
+            )
+
             // Color Picker
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -283,54 +365,6 @@ fun DailyJournalFormScreen(
                         }
                     }
                 }
-            }
-
-            // Sơ đồ trích lục bản đồ (PDF) đính kèm
-            val exportDir = remember(context) {
-                val dir = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS), "BaoVeRung")
-                if (!dir.exists()) dir.mkdirs()
-                dir
-            }
-            val mapExtractPdfs = remember(exportDir) {
-                exportDir.listFiles { f -> f.name.startsWith("So_Do_Trich_Luc_") && f.extension.equals("pdf", ignoreCase = true) }?.sortedByDescending { it.lastModified() } ?: emptyList()
-            }
-            val activeExtractPdf = mapExtractPdfs.firstOrNull()
-
-            if (activeExtractPdf != null) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color(0xFFC62828), modifier = Modifier.size(28.dp))
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("SƠ ĐỒ TRÍCH LỤC ĐÍNH KÈM", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
-                            Text(activeExtractPdf.name, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        }
-                        IconButton(
-                            onClick = {
-                                try {
-                                    val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", activeExtractPdf)
-                                    val intent = Intent(Intent.ACTION_VIEW).apply {
-                                        setDataAndType(uri, "application/pdf")
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                    context.startActivity(Intent.createChooser(intent, "Xem sơ đồ trích lục"))
-                                } catch (_: Exception) {
-                                    android.widget.Toast.makeText(context, "Không có ứng dụng đọc PDF phù hợp", android.widget.Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        ) {
-                            Icon(Icons.Default.Visibility, contentDescription = "Xem", tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
             }
 
             // Quick Actions: Export and Share

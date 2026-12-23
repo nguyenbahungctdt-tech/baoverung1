@@ -68,3 +68,6 @@ lien qun den key bvr..docx
 debug.keystore
 .git_repo_baoverung_backup/
 carto_classes/
+
+hs_err_pid*.log
+*.hprof

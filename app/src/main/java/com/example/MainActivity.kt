@@ -2,18 +2,28 @@ package com.baoverung.app
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.install.model.UpdateAvailability
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -113,7 +123,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            ),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         
         try { com.baoverung.app.gis.CoordinateSystemConverter.initialize(this) } catch (e: Throwable) { android.util.Log.w("MainActivity", "Notice init CoordinateSystemConverter: ${e.message}") }
         try { com.baoverung.app.repository.ForestClassificationRepository.initialize(this) } catch (e: Throwable) { android.util.Log.w("MainActivity", "Notice init ForestClassificationRepository: ${e.message}") }
@@ -140,8 +156,16 @@ class MainActivity : ComponentActivity() {
 
         androidx.camera.lifecycle.ProcessCameraProvider.getInstance(this)
 
+        if (intent?.getBooleanExtra(com.baoverung.app.service.GpxTrackingService.EXTRA_OPEN_TRACKLOG_DIALOG, false) == true) {
+            viewModel.setShowTracklogControlDialog(true)
+        }
+
         lifecycle.addObserver(androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_DESTROY) {
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    com.baoverung.app.data.local.AppDatabase.backupToPublicStorage(applicationContext)
+                }
+            } else if (event == androidx.lifecycle.Lifecycle.Event.ON_DESTROY) {
                 if (viewModel.isTrackingGpx.value) {
                     viewModel.stopAndSaveGpxTracking("Tracklog tuần tra", this)
                 }
@@ -153,15 +177,26 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
 
                 var showVideoSplash by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
-                var showPermissionDisclosure by remember { mutableStateOf(false) }
+                var showPlayUpdateDialog by remember { mutableStateOf(false) }
 
                 LaunchedEffect(Unit) {
                     if (hasMissingPermissions()) {
-                        showPermissionDisclosure = true
+                        requestRequiredPermissions()
+                    }
+                    try {
+                        val appUpdateManager = AppUpdateManagerFactory.create(this@MainActivity)
+                        appUpdateManager.appUpdateInfo
+                            .addOnSuccessListener { appUpdateInfo ->
+                                if (appUpdateInfo.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE) {
+                                    showPlayUpdateDialog = true
+                                }
+                            }
+                    } catch (_: Throwable) {
                     }
                 }
 
                 val userSession by viewModel.userSession.collectAsStateWithLifecycle()
+                val gisRefreshVersion by viewModel.gisRefreshVersion.collectAsStateWithLifecycle()
                 val currentLocation by viewModel.currentLocation.collectAsStateWithLifecycle()
                 val compassAzimuth by viewModel.compassAzimuth.collectAsStateWithLifecycle()
                 val satellitesCount by viewModel.satellitesCount.collectAsStateWithLifecycle()
@@ -192,6 +227,8 @@ class MainActivity : ComponentActivity() {
                 val focusRequest by viewModel.mapFocusRequest.collectAsState(initial = null)
 
                 val isTrackingGpx by viewModel.isTrackingGpx.collectAsStateWithLifecycle()
+                val isTrackPaused by viewModel.isTrackPaused.collectAsStateWithLifecycle()
+                val showTracklogControlDialog by viewModel.showTracklogControlDialog.collectAsStateWithLifecycle()
                 val trackedPoints by viewModel.trackedPoints.collectAsStateWithLifecycle()
                 val previewTrackPoints by viewModel.previewTrackPoints.collectAsStateWithLifecycle()
 
@@ -222,12 +259,24 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var showAddWaypointDialog by remember { mutableStateOf(false) }
+                var pickedWaypointLocation by remember { mutableStateOf<GpsPoint?>(null) }
 
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route ?: "login"
 
                 LaunchedEffect(currentRoute) {
                     viewModel.setSensorsActive(currentRoute == "map" || currentRoute == "camera_capture")
+                }
+
+                LaunchedEffect(showTracklogControlDialog, currentRoute, userSession.isLoggedIn) {
+                    if (showTracklogControlDialog && userSession.isLoggedIn && currentRoute != "map") {
+                        val popped = navController.popBackStack("map", inclusive = false)
+                        if (!popped) {
+                            navController.navigate("map") {
+                                launchSingleTop = true
+                            }
+                        }
+                    }
                 }
 
                 LaunchedEffect(userSession.isLoggedIn, userSession.autoGpx) {
@@ -287,6 +336,7 @@ class MainActivity : ComponentActivity() {
                 } else {
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
+                        contentWindowInsets = WindowInsets.safeDrawing,
                     bottomBar = {
                         if (currentRoute != "patrol_form" && (currentRoute != "login" || userSession.isLoggedIn) && currentRoute != "camera_capture") {
                             NavigationBar(
@@ -426,6 +476,7 @@ class MainActivity : ComponentActivity() {
                                 targetNavPoint = targetNavPoint,
                                 gisLayers = gisLayers,
                                 gisFeaturesMap = gisFeaturesMap,
+                                gisRefreshVersion = gisRefreshVersion,
                                 gisStreamingProgress = gisStreamingProgress,
                                 onUpdateGisStreamingProgress = { viewModel.updateGisStreamingProgress(it) },
                                 mbtilesReaders = mbtilesReaders,
@@ -442,6 +493,14 @@ class MainActivity : ComponentActivity() {
                                 hiddenNaturalImpactIds = hiddenNaturalImpactIds,
                                 hiddenPolygonIds = hiddenPolygonIds,
                                 isTrackingGpx = isTrackingGpx,
+                                isTrackPaused = isTrackPaused,
+                                showTracklogControlDialog = showTracklogControlDialog,
+                                onOpenTracklogDialog = { viewModel.setShowTracklogControlDialog(true) },
+                                onDismissTracklogDialog = { viewModel.setShowTracklogControlDialog(false) },
+                                onPauseTracklog = { viewModel.pauseGpxTracking() },
+                                onResumeTracklog = { viewModel.resumeGpxTracking() },
+                                onSaveTracklog = { title -> viewModel.stopAndSaveGpxTracking(title, this@MainActivity) },
+                                onCancelTracklog = { viewModel.cancelGpxTracking(this@MainActivity) },
                                 trackedPoints = trackedPoints,
                                 previewTrackPoints = previewTrackPoints,
                                 onClearPreviewTrack = { viewModel.clearPreviewTrackLog() },
@@ -459,7 +518,7 @@ class MainActivity : ComponentActivity() {
                                 onClearMeasurement = { viewModel.clearMeasurementPoints() },
                                 onToggleGpxTracking = {
                                     if (isTrackingGpx) {
-                                        viewModel.stopAndSaveGpxTracking("Tracklog tuần tra", this@MainActivity)
+                                        viewModel.setShowTracklogControlDialog(true)
                                     } else {
                                         if (userSession.permissions == "VIEW_ONLY") {
                                             android.widget.Toast.makeText(this@MainActivity, "Bạn không có quyền ghi Tracklog (Chỉ xem).", android.widget.Toast.LENGTH_LONG).show()
@@ -472,7 +531,23 @@ class MainActivity : ComponentActivity() {
                                     if (userSession.permissions == "VIEW_ONLY") {
                                         android.widget.Toast.makeText(this@MainActivity, "Bạn không có quyền thêm điểm (Chỉ xem).", android.widget.Toast.LENGTH_LONG).show()
                                     } else {
+                                        pickedWaypointLocation = null
                                         showAddWaypointDialog = true 
+                                    }
+                                },
+                                onLongPressCreateWaypoint = { lat, lon ->
+                                    if (userSession.permissions == "VIEW_ONLY") {
+                                        android.widget.Toast.makeText(this@MainActivity, "Bạn không có quyền thêm điểm (Chỉ xem).", android.widget.Toast.LENGTH_LONG).show()
+                                    } else {
+                                        pickedWaypointLocation = GpsPoint(latitude = lat, longitude = lon)
+                                        showAddWaypointDialog = true
+                                    }
+                                },
+                                onSaveWaypointDirect = { title, lat, lon, _ ->
+                                    if (userSession.permissions == "VIEW_ONLY") {
+                                        android.widget.Toast.makeText(this@MainActivity, "Bạn không có quyền thêm điểm (Chỉ xem).", android.widget.Toast.LENGTH_LONG).show()
+                                    } else {
+                                        viewModel.saveWaypoint(title, "Tạo từ bản đồ 3D", lat, lon, false, null, this@MainActivity)
                                     }
                                 },
                                 onOpenPatrolForm = { 
@@ -519,6 +594,17 @@ class MainActivity : ComponentActivity() {
                                 onUpdatePolygonTitle = { id, t -> viewModel.updatePolygonTitle(id, t) },
                                 onUpdateTrackTitle = { id, t -> viewModel.updateTrackLogTitle(id, t) },
                                 onUpdateWaypointLocation = { id, lat, lon -> viewModel.updateWaypointLocation(id, lat, lon) },
+                                onDeleteWaypoint = { id -> viewModel.deleteWaypoint(id) },
+                                onDeleteTrackLog = { id -> viewModel.deleteTrackLog(id) },
+                                onDeletePolygon = { id -> viewModel.deletePolygon(id) },
+                                onDeletePatrolLog = { id -> viewModel.deletePatrolLog(id) },
+                                onDeleteFloraFaunaLog = { id -> viewModel.deleteFloraFaunaLog(id) },
+                                onDeleteNaturalImpactLog = { id -> viewModel.deleteNaturalImpactLog(id) },
+                                onUpdateWaypointStyle = { id, iconType, color -> viewModel.updateWaypointStyle(id, iconType, color) },
+                                onUpdatePatrolLogStyle = { id, iconType, color -> viewModel.updatePatrolLogStyle(id, iconType, color) },
+                                onUpdateFloraFaunaStyle = { id, iconType, color -> viewModel.updateFloraFaunaStyle(id, iconType, color) },
+                                onUpdateNaturalImpactStyle = { id, iconType, color -> viewModel.updateNaturalImpactStyle(id, iconType, color) },
+                                onDeleteGisFeature = { layerId, featureId -> viewModel.deleteGisFeature(layerId, featureId) },
                                 onMapExtractPdfGenerated = { file, data -> viewModel.onMapExtractPdfGenerated(file, data, this@MainActivity) },
                                 exportDirectory = viewModel.getExportDirectory(),
                                 onOpenCoordConverter = { navController.navigate("coord_converter") },
@@ -555,6 +641,8 @@ class MainActivity : ComponentActivity() {
                                 zoneDegrees = vn2000Zone,
                                 activeCoordinateSystem = activeCoordSystem,
                                 focusRequest = focusRequest,
+                                externalSelectRequest = viewModel.externalSelectRequest.collectAsStateWithLifecycle().value,
+                                onConsumeExternalSelectRequest = { viewModel.clearExternalSelectRequest() },
                                 syncStatus = syncStatus,
                                 uiSettings = uiSettings,
                                 modifier = Modifier.fillMaxSize()
@@ -571,10 +659,14 @@ class MainActivity : ComponentActivity() {
                                     zoneDegrees = vn2000Zone,
                                     activeCoordSystemId = activeCoordSysId,
                                     provinceName = provinceName,
+                                    initialPickedLocation = pickedWaypointLocation,
                                     onSaveWaypoint = { title, desc, lat, lon, report ->
                                         viewModel.saveWaypoint(title, desc, lat, lon, report, null, this@MainActivity)
                                     },
-                                    onDismiss = { showAddWaypointDialog = false }
+                                    onDismiss = {
+                                        showAddWaypointDialog = false
+                                        pickedWaypointLocation = null
+                                    }
                                 )
                             }
                         }
@@ -651,7 +743,7 @@ class MainActivity : ComponentActivity() {
                                 editLogId = logId,
                                 defaultLeader = defaultLeader,
                                 defaultField = defaultField,
-                                onSubmitPatrolLog = { type, leader, vTime, vLoc, violator, idCard, address, phone, tools, related, action, recordings, notes, photos, field, report, lId, settings ->
+                                onSubmitPatrolLog = { type, leader, vTime, vLoc, violator, idCard, address, phone, tools, related, action, recordings, notes, photos, field, report, lId, settings, extractPdfs, prov, dist, comm, owner, comp, subComp, plt, forestCat, vol, legal, sigs ->
                                     viewModel.savePatrolLog(
                                         context = this@MainActivity,
                                         incidentType = type,
@@ -671,7 +763,21 @@ class MainActivity : ComponentActivity() {
                                         violationField = field,
                                         shouldReport = report,
                                         logId = lId,
-                                        watermarkSettings = settings
+                                        watermarkSettings = settings,
+                                        selectedExtractPdfPaths = extractPdfs,
+                                        province = prov,
+                                        district = dist,
+                                        commune = comm,
+                                        forestOwner = owner,
+                                        compartment = comp,
+                                        subCompartment = subComp,
+                                        plot = plt,
+                                        forestCategory = forestCat,
+                                        confiscatedVolume = vol,
+                                        legalBasis = legal,
+                                        signatureTeamPath = sigs.teamPath,
+                                        signatureViolatorPath = sigs.violatorPath,
+                                        signatureCreatorPath = sigs.creatorPath
                                     )
                                 },
                                 onBack = { navController.popBackStack() }
@@ -687,8 +793,38 @@ class MainActivity : ComponentActivity() {
                                 activeCoordSystemId = activeCoordSystem,
                                 provinceName = vn2000Prov,
                                 editLogId = logId,
-                                onSubmit = { appearance, features, count, habitat, temp, humidity, canopy, plants, specimens, photos, lId, report ->
-                                    viewModel.saveFloraFaunaLog(this@MainActivity, appearance, features, count, habitat, temp, humidity, canopy, plants, specimens, photos, lId, report)
+                                onSubmit = { vnName, sciName, protGroup, iucn, appearance, features, count, density, treeHeight, diameterDbh, habitat, temp, humidity, canopy, plants, specimens, comp, subComp, plt, forestCat, owner, notes, photos, lId, report, sigs, extractPdfs ->
+                                    viewModel.saveFloraFaunaLog(
+                                        context = this@MainActivity,
+                                        appearance = appearance,
+                                        features = features,
+                                        count = count,
+                                        habitat = habitat,
+                                        temp = temp,
+                                        humidity = humidity,
+                                        canopy = canopy,
+                                        surroundPlants = plants,
+                                        specimens = specimens,
+                                        photoPaths = photos,
+                                        logId = lId,
+                                        shouldReport = report,
+                                        vietnameseName = vnName,
+                                        scientificName = sciName,
+                                        protectionGroup = protGroup,
+                                        iucnStatus = iucn,
+                                        treeHeight = treeHeight,
+                                        diameterDbh = diameterDbh,
+                                        density = density,
+                                        compartment = comp,
+                                        subCompartment = subComp,
+                                        plot = plt,
+                                        forestCategory = forestCat,
+                                        forestOwner = owner,
+                                        notes = notes,
+                                        signatureReviewerPath = sigs.reviewerPath,
+                                        signatureCreatorPath = sigs.creatorPath,
+                                        selectedExtractPdfPaths = extractPdfs
+                                    )
                                 },
                                 onBack = { navController.popBackStack() }
                             )
@@ -703,8 +839,35 @@ class MainActivity : ComponentActivity() {
                                 activeCoordSystemId = activeCoordSystem,
                                 provinceName = vn2000Prov,
                                 editLogId = logId,
-                                onSubmit = { cause, otherCause, area, before, after, damage, time, photos, lId, report ->
-                                    viewModel.saveNaturalImpactLog(this@MainActivity, cause, otherCause, area, before, after, damage, time, photos, lId, report)
+                                onSubmit = { impType, cause, otherCause, severity, area, areaHa, before, after, damage, dmgVol, time, comp, subComp, plt, forestCat, owner, remProp, notes, photos, lId, report, sigs, extractPdfs ->
+                                    viewModel.saveNaturalImpactLog(
+                                        context = this@MainActivity,
+                                        cause = cause,
+                                        otherCause = otherCause,
+                                        area = area,
+                                        before = before,
+                                        after = after,
+                                        damage = damage,
+                                        time = time,
+                                        photoPaths = photos,
+                                        logId = lId,
+                                        shouldReport = report,
+                                        affectedAreaHa = areaHa,
+                                        impactType = impType,
+                                        fireSeverity = severity,
+                                        damagedForestType = forestCat,
+                                        compartment = comp,
+                                        subCompartment = subComp,
+                                        plot = plt,
+                                        forestCategory = forestCat,
+                                        forestOwner = owner,
+                                        damageVolume = dmgVol,
+                                        remediationProposal = remProp,
+                                        notes = notes,
+                                        signatureReviewerPath = sigs.reviewerPath,
+                                        signatureCreatorPath = sigs.creatorPath,
+                                        selectedExtractPdfPaths = extractPdfs
+                                    )
                                 },
                                 onBack = { navController.popBackStack() }
                             )
@@ -726,10 +889,18 @@ class MainActivity : ComponentActivity() {
                                 activeCoordSystemId = activeCoordSysId,
                                 provinceName = provinceName,
                                 initialWatermarkSettings = wmSettings,
+                                isActivated = userSession.isActivated(),
+                                onRequireActivation = { hint ->
+                                    keyPromptHint = hint
+                                    showKeyPromptDialog = true
+                                },
                                 onSettingsChanged = { viewModel.updateWatermarkSettings(it) },
                                 onPhotoCaptured = { uri, report, settings ->
                                     val fromRoute = navController.previousBackStackEntry?.destination?.route
-                                    if (fromRoute == "patrol_form") {
+                                    if (fromRoute?.startsWith("patrol_form") == true ||
+                                        fromRoute?.startsWith("flora_fauna_form") == true ||
+                                        fromRoute?.startsWith("natural_impact_form") == true
+                                    ) {
                                         navController.previousBackStackEntry?.savedStateHandle?.set("captured_photo_uri", uri)
                                         navController.previousBackStackEntry?.savedStateHandle?.set("watermark_settings", settings)
                                         navController.popBackStack()
@@ -753,6 +924,7 @@ class MainActivity : ComponentActivity() {
 
                         composable("gis_layers") {
                             val importState by viewModel.importState.collectAsStateWithLifecycle()
+                            val driveDownloadState by viewModel.driveDownloadState.collectAsStateWithLifecycle()
                             
                             GisLayersScreen(
                                 gisLayers = gisLayers,
@@ -760,6 +932,22 @@ class MainActivity : ComponentActivity() {
                                 onRequireActivation = { hint ->
                                     keyPromptHint = hint
                                     showKeyPromptDialog = true
+                                },
+                                driveDownloadState = driveDownloadState,
+                                onFetchDriveGisFiles = { viewModel.fetchDriveGisFiles() },
+                                onDownloadDriveGisFiles = { entries ->
+                                    requireActivation("Chức năng tải bản đồ GIS trực tuyến yêu cầu kích hoạt mã Key.") {
+                                        viewModel.downloadAndImportDriveGisFiles(this@MainActivity, entries)
+                                    }
+                                },
+                                onCancelDriveDownload = { viewModel.cancelDriveGisDownload() },
+                                onZoomToLayerById = { id ->
+                                    viewModel.zoomToLayerById(id) {
+                                        navController.navigate("map") {
+                                            popUpTo("map") { inclusive = false }
+                                            launchSingleTop = true
+                                        }
+                                    }
                                 },
                                 onToggleVisibility = { layer -> viewModel.toggleGisLayer(layer) },
                                 onUpdateOpacity = { layer, opacity -> viewModel.updateGisLayerOpacity(layer, opacity) },
@@ -787,6 +975,7 @@ class MainActivity : ComponentActivity() {
                                 getSampleAttributes = { layer -> viewModel.getSampleAttributesForLayer(layer) },
                                 onAddGisLayer = { name, type, path, cm, zd, label -> viewModel.addGisLayer(name, type, path, cm, zd, this@MainActivity, label) },
                                 onDeleteGisLayer = { id -> viewModel.deleteGisLayer(id) },
+                                onDeleteAllGisLayers = { viewModel.deleteAllGisLayers() },
                                 onImportGisLayer = { source -> viewModel.importGisLayerUnified(this@MainActivity, source) },
                                 onFinalizeImport = { cm, zd, label -> viewModel.finalizeGisImport(cm, zd, label) },
                                 onConfirmImportWithCoordSys = { cm, zd -> viewModel.confirmImportWithCoordSys(cm, zd) },
@@ -797,7 +986,11 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onSearchAttributes = { query -> viewModel.searchGisFeatures(query) },
                                 onSelectFeatureFromSearch = { feat ->
-                                    viewModel.updateMapState(feat.centroidLat, feat.centroidLon, 16.5f)
+                                    if (feat.points.isNotEmpty()) {
+                                        viewModel.focusAndSelectGisFeature(feat)
+                                    } else {
+                                        viewModel.focusAndSelectGisFeatureById(feat.layerId, feat.id, feat.centroidLat, feat.centroidLon)
+                                    }
                                     navController.navigate("map") {
                                         popUpTo("map") { inclusive = false }
                                         launchSingleTop = true
@@ -828,8 +1021,8 @@ class MainActivity : ComponentActivity() {
                                 userEmail = userSession.email,
                                 userName = userSession.displayName,
                                 editJournalId = journalId,
-                                onSaveJournal = { date, content, notes, weather, team, compartment, color ->
-                                    viewModel.saveDailyJournal(date, content, notes, weather, team, compartment, color, this@MainActivity)
+                                onSaveJournal = { journal ->
+                                    viewModel.saveDailyJournal(journal, this@MainActivity)
                                 },
                                 onGetLinkedData = { date -> viewModel.getLinkedDataSummaryForDate(date) },
                                 onGetJournalById = { id -> viewModel.getDailyJournalById(id) },
@@ -854,11 +1047,16 @@ class MainActivity : ComponentActivity() {
                                 onSendGmail = { journal ->
                                     viewModel.sendDailyJournalViaGmail(this@MainActivity, journal)
                                 },
+                                onSaveAndReport = { journal ->
+                                    viewModel.saveDailyJournal(journal, this@MainActivity, shouldReport = true)
+                                },
                                 onBack = { navController.popBackStack() }
                             )
                         }
 
                         composable("waypoints_data") {
+                            var patrolForEmailDialog by remember { mutableStateOf<com.baoverung.app.data.local.entity.PatrolLogEntity?>(null) }
+
                             WaypointsAndTracksScreen(
                                 waypoints = waypoints,
                                 trackLogs = trackLogs,
@@ -924,6 +1122,14 @@ class MainActivity : ComponentActivity() {
                                 onSendFloraFaunaReport = { log -> requireActivation("Gửi báo cáo Gmail yêu cầu kích hoạt mã Key.") { viewModel.sendFloraFaunaReport(this@MainActivity, log) } },
                                 onSendNaturalImpactReport = { log -> requireActivation("Gửi báo cáo Gmail yêu cầu kích hoạt mã Key.") { viewModel.sendNaturalImpactReport(this@MainActivity, log) } },
                                 onSendDailyReportByDate = { date -> requireActivation("Gửi báo cáo Gmail yêu cầu kích hoạt mã Key.") { viewModel.sendDailyReportByDate(this@MainActivity, date) } },
+                                onDeleteAllDataByDate = { date -> viewModel.deleteAllDataByDate(this@MainActivity, date) },
+                                onLocateItem = { item ->
+                                    viewModel.focusAndSelectSurveyItem(item)
+                                    navController.navigate("map") {
+                                        popUpTo("map") { inclusive = false }
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onNavigateToPoint = { pt ->
                                     viewModel.setTargetNavPoint(pt)
                                     navController.navigate("map") {
@@ -938,7 +1144,17 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onSendEmailPatrolLog = { pt ->
                                     requireActivation("Gửi báo cáo Gmail yêu cầu kích hoạt mã Key.") {
-                                        viewModel.sendPatrolLogEmail(this@MainActivity, pt)
+                                        val savedExtracts = com.baoverung.app.util.MapExtractAttachmentHelper.resolveExtractPdfFiles(this@MainActivity, pt.mapExtractPdfPath)
+                                        if (savedExtracts.isNotEmpty()) {
+                                            viewModel.sendPatrolLogEmail(this@MainActivity, pt, savedExtracts)
+                                        } else {
+                                            val availableExtracts = com.baoverung.app.util.MapExtractAttachmentHelper.listAvailableExtractPdfs(this@MainActivity)
+                                            if (availableExtracts.isEmpty()) {
+                                                viewModel.sendPatrolLogEmail(this@MainActivity, pt, emptyList())
+                                            } else {
+                                                patrolForEmailDialog = pt
+                                            }
+                                        }
                                     }
                                 },
                                 onExportDailyJournalWord = { journal ->
@@ -1016,7 +1232,12 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onExportSpatialData = { item, format ->
                                     try {
-                                        val file = SpatialExportHelper.exportData(this@MainActivity, item, format)
+                                        val file = SpatialExportHelper.exportData(
+                                            context = this@MainActivity,
+                                            item = item,
+                                            format = format,
+                                            officerName = userSession.effectiveName()
+                                        )
                                         if (file != null && file.exists()) {
                                             android.widget.Toast.makeText(this@MainActivity, "Đã xuất file ${format.extension.uppercase()}: ${file.name} vào thư mục Tài liệu/BaoVeRung", android.widget.Toast.LENGTH_LONG).show()
                                         } else {
@@ -1033,6 +1254,56 @@ class MainActivity : ComponentActivity() {
                                 vn2000ZoneDegrees = vn2000Zone,
                                 exportDirectory = viewModel.getExportDirectory()
                             )
+
+                            patrolForEmailDialog?.let { pendingPatrol ->
+                                val availableExtracts = remember(pendingPatrol.id) {
+                                    com.baoverung.app.util.MapExtractAttachmentHelper.listAvailableExtractPdfs(this@MainActivity)
+                                }
+                                val checkedExtracts = remember(pendingPatrol.id) { mutableStateMapOf<String, Boolean>() }
+                                AlertDialog(
+                                    onDismissRequest = { patrolForEmailDialog = null },
+                                    title = { Text("Đính kèm Sơ đồ trích lục (Tùy chọn)", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+                                    text = {
+                                        Column(
+                                            modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text("Chọn Sơ đồ trích lục (PDF) muốn gửi kèm biên bản sự vụ (mặc định không chọn):", fontSize = 12.sp)
+                                            Spacer(Modifier.height(4.dp))
+                                            availableExtracts.forEach { pdf ->
+                                                val isChecked = checkedExtracts[pdf.absolutePath] == true
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Checkbox(
+                                                        checked = isChecked,
+                                                        onCheckedChange = { checked -> checkedExtracts[pdf.absolutePath] = checked }
+                                                    )
+                                                    Text(pdf.name, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                                }
+                                            }
+                                        }
+                                    },
+                                    confirmButton = {
+                                        TextButton(onClick = {
+                                            val chosen = availableExtracts.filter { checkedExtracts[it.absolutePath] == true }
+                                            patrolForEmailDialog = null
+                                            viewModel.sendPatrolLogEmail(this@MainActivity, pendingPatrol, chosen)
+                                        }) {
+                                            Text("GỬI BÁO CÁO", fontWeight = FontWeight.Bold)
+                                        }
+                                    },
+                                    dismissButton = {
+                                        TextButton(onClick = {
+                                            patrolForEmailDialog = null
+                                            viewModel.sendPatrolLogEmail(this@MainActivity, pendingPatrol, emptyList())
+                                        }) {
+                                            Text("KHÔNG ĐÍNH KÈM")
+                                        }
+                                    }
+                                )
+                            }
                         }
 
                         composable("settings?mode={mode}") { backStackEntry ->
@@ -1179,6 +1450,7 @@ class MainActivity : ComponentActivity() {
                                 onUpdateNaturalImpactIconSize = { viewModel.updateNaturalImpactIconSize(it) },
                                 onUpdateShowNaturalImpactLabels = { viewModel.updateShowNaturalImpactLabels(it) },
                                 onUpdateNaturalImpactFontSize = { viewModel.updateNaturalImpactFontSize(it) },
+                                onRefreshUiSettings = { viewModel.refreshUiSettings() },
                                 onUpdateDistanceUnit = { viewModel.updateDistanceUnit(it) },
                                 onUpdateAreaUnit = { viewModel.updateAreaUnit(it) },
                                 onUpdateGpsFilterDistance = { viewModel.updateGpsFilterDistance(it) },
@@ -1250,14 +1522,41 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            if (showPermissionDisclosure) {
-                com.baoverung.app.ui.components.PermissionDisclosureDialog(
-                    onConfirm = {
-                        showPermissionDisclosure = false
-                        requestRequiredPermissions()
+            if (showPlayUpdateDialog) {
+                AlertDialog(
+                    onDismissRequest = { showPlayUpdateDialog = false },
+                    title = { Text("Có phiên bản mới", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Text("Ứng dụng đã có phiên bản mới trên CH Play. Vui lòng cập nhật để sử dụng các tính năng và bản sửa lỗi mới nhất. Dữ liệu khảo sát đã lưu trên máy sẽ được giữ nguyên.")
                     },
-                    onDismiss = {
-                        showPermissionDisclosure = false
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                showPlayUpdateDialog = false
+                                try {
+                                    startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
+                                    )
+                                } catch (_: Throwable) {
+                                    try {
+                                        startActivity(
+                                            Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse("https://play.google.com/store/apps/details?id=$packageName")
+                                            )
+                                        )
+                                    } catch (_: Throwable) {
+                                    }
+                                }
+                            }
+                        ) {
+                            Text("Cập nhật ngay")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showPlayUpdateDialog = false }) {
+                            Text("Để sau")
+                        }
                     }
                 )
             }
@@ -1265,10 +1564,19 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(com.baoverung.app.service.GpxTrackingService.EXTRA_OPEN_TRACKLOG_DIALOG, false)) {
+            viewModel.setShowTracklogControlDialog(true)
+        }
+    }
+
     override fun onDestroy() {
         if (viewModel.isTrackingGpx.value) {
             viewModel.stopAndSaveGpxTracking("Tracklog tự động", this)
         }
+        com.baoverung.app.data.local.AppDatabase.backupToPublicStorage(applicationContext)
         super.onDestroy()
     }
 

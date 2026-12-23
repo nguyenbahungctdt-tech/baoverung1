@@ -6,6 +6,8 @@
     { "source": "/quan-tri-doanh-nghiep", "destination": "/quan-tri-doanh-nghiep.html" },
     { "source": "/tinh-nang", "destination": "/tinh-nang.html" },
     { "source": "/ban-do-gis", "destination": "/ban-do-gis.html" },
+    { "source": "/ung-dung-lam-nghiep", "destination": "/ung-dung-lam-nghiep.html" },
+    { "source": "/bang-gia", "destination": "/bang-gia.html" },
     { "source": "/bao-cao-gmail", "destination": "/bao-cao-gmail.html" },
     { "source": "/thu-vien-anh", "destination": "/thu-vien-anh.html" },
     { "source": "/quy-trinh", "destination": "/quy-trinh.html" },
@@ -19,6 +21,12 @@
       "headers": [
         { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
         { "key": "Content-Disposition", "value": "attachment; filename=\"BaoVeRung-v1.16.apk\"" }
+      ]
+    },
+    {
+      "source": "/downloads/(.*)",
+      "headers": [
+        { "key": "Content-Disposition", "value": "attachment" }
       ]
     },
     {

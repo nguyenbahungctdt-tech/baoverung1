@@ -98,12 +98,32 @@ object PhotoAttachmentScanner {
                     }
                 }
 
-                // 3.3: Stream copy content:// URI to a persistent cache file
+                // 3.3: Stream copy content:// URI to a persistent cache file preserving DISPLAY_NAME
                 try {
                     val cacheDir = File(context.cacheDir, "resolved_photos").apply { if (!exists()) mkdirs() }
-                    val ext = if (trimmed.lowercase(Locale.ROOT).contains(".png")) ".png" else ".jpg"
-                    val safeName = "AnhThucDia_${System.currentTimeMillis()}_${(100..999).random()}$ext"
-                    val cachedFile = File(cacheDir, safeName)
+                    var displayName: String? = null
+                    try {
+                        context.contentResolver.query(
+                            uri,
+                            arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                            null,
+                            null,
+                            null
+                        )?.use { c ->
+                            if (c.moveToFirst()) {
+                                val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                                if (idx >= 0) displayName = c.getString(idx)
+                            }
+                        }
+                    } catch (_: Throwable) {}
+
+                    val ext = if (trimmed.lowercase(Locale.ROOT).contains(".png") ||
+                        displayName?.lowercase(Locale.ROOT)?.endsWith(".png") == true
+                    ) ".png" else ".jpg"
+                    val cleanName = displayName?.replace(Regex("[^a-zA-Z0-9._-]"), "_")?.takeIf { it.isNotBlank() }
+                        ?: "AnhThucDia_${uri.lastPathSegment?.replace(Regex("[^a-zA-Z0-9_-]"), "_") ?: System.currentTimeMillis()}$ext"
+                    val finalName = if (cleanName.contains(".")) cleanName else "$cleanName$ext"
+                    val cachedFile = File(cacheDir, finalName)
 
                     context.contentResolver.openInputStream(uri)?.use { input ->
                         FileOutputStream(cachedFile).use { output ->
@@ -137,7 +157,7 @@ object PhotoAttachmentScanner {
         for (raw in rawPaths) {
             val file = resolvePhotoFile(context, raw)
             if (file != null && isImageFile(file)) {
-                val key = file.canonicalPath.lowercase(Locale.ROOT)
+                val key = file.name.lowercase(Locale.ROOT)
                 if (!seen.contains(key)) {
                     seen.add(key)
                     results.add(file)
@@ -165,7 +185,7 @@ object PhotoAttachmentScanner {
 
         fun addIfValid(f: File?) {
             if (f != null && isImageFile(f)) {
-                val key = f.canonicalPath.lowercase(Locale.ROOT)
+                val key = f.name.lowercase(Locale.ROOT)
                 if (!seen.contains(key)) {
                     seen.add(key)
                     results.add(f)
@@ -190,14 +210,12 @@ object PhotoAttachmentScanner {
         // 2. Phân tích Calendar của ngày khảo sát
         val targetCal = parseDateToCalendar(dateStr)
 
-        // 3. Quét trực tiếp trong các thư mục lưu ảnh của ứng dụng
+        // 3. Quét trực tiếp trong thư mục ảnh chính (Pictures/BaoVeRung) trước, chỉ lấy từ thư mục nội bộ nếu chưa có (tránh gửi trùng 2 bản)
         val searchDirs = listOfNotNull(
-            File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES), "BaoVeRung"),
             File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "BaoVeRung"),
+            File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES), "BaoVeRung"),
             context.getExternalFilesDir(Environment.DIRECTORY_PICTURES),
-            File(context.filesDir, "Pictures"),
-            context.cacheDir,
-            File(context.cacheDir, "resolved_photos")
+            File(context.filesDir, "Pictures")
         )
 
         val cleanDateNumeric = dateStr.replace("/", "").replace("-", "")
@@ -236,6 +254,33 @@ object PhotoAttachmentScanner {
             } catch (e: Throwable) {
                 Log.w(TAG, "Error scanning directory ${dir.absolutePath}: ${e.message}")
             }
+        }
+
+        // 4. Quét MediaStore Bộ sưu tập (Pictures/BaoVeRung) để không bỏ sót ảnh lưu dạng content://
+        try {
+            StorageUtils.queryBaoVeRungGalleryPhotos(context).forEach { entry ->
+                var matched = false
+                if (targetCal != null && entry.dateModifiedMs > 0L) {
+                    val cal = Calendar.getInstance().apply { timeInMillis = entry.dateModifiedMs }
+                    if (cal.get(Calendar.YEAR) == targetCal.get(Calendar.YEAR) &&
+                        cal.get(Calendar.DAY_OF_YEAR) == targetCal.get(Calendar.DAY_OF_YEAR)
+                    ) {
+                        matched = true
+                    }
+                }
+                val fname = entry.displayName.lowercase(Locale.ROOT)
+                if (!matched && cleanDateNumeric.length >= 6) {
+                    if (fname.contains(cleanDateNumeric) || fname.contains(normDash) || fname.contains(dateStr)) {
+                        matched = true
+                    }
+                }
+                if (matched) {
+                    val resolved = resolvePhotoFile(context, entry.uri.toString())
+                    addIfValid(resolved)
+                }
+            }
+        } catch (e: Throwable) {
+            Log.w(TAG, "Error scanning MediaStore gallery: ${e.message}")
         }
 
         return results

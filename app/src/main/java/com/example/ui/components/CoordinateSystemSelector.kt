@@ -97,125 +97,121 @@ fun SystemSelector(selected: CoordinateSystem, onSelect: (CoordinateSystem) -> U
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Box(
-                modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(14.dp),
+                modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 24.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Card(
                     modifier = Modifier
-                        .fillMaxWidth(0.95f)
-                        .fillMaxHeight(0.86f),
-                    shape = RoundedCornerShape(22.dp),
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.78f),
+                    shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
+                    elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(18.dp)
+                            .padding(14.dp)
                     ) {
-                        // Header
+                        // Header gọn
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                shape = CircleShape,
-                                modifier = Modifier.size(38.dp)
+                            Icon(
+                                Icons.Default.Public,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                "Chọn hệ chiếu tọa độ",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            IconButton(
+                                onClick = { showDialog = false },
+                                modifier = Modifier.size(32.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Default.Public,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                                Icon(Icons.Default.Close, contentDescription = "Đóng", modifier = Modifier.size(18.dp))
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("CHỌN HỆ CHIẾU TỌA ĐỘ", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        // Banner tóm tắt 1 dòng gọn
+                        val detailText = when (currentSelected.projection) {
+                            "WGS84" -> "EPSG:4326 • Địa lý Quốc tế"
+                            "UTM" -> "${currentSelected.id} • KTT ${currentSelected.centralMeridian}° • Múi 6°"
+                            else -> "KTT ${currentSelected.centralMeridian}° • Múi ${currentSelected.zoneDegrees}°"
+                        }
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    "Phân nhóm chuẩn VN-2000 & Quốc tế (${allSystems.size} hệ chiếu)",
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    text = "${currentSelected.name} ($detailText)",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            IconButton(onClick = { showDialog = false }) {
-                                Icon(Icons.Default.Close, contentDescription = "Đóng")
-                            }
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                        // Live Summary Banner
+                        // 3 Mode Tabs dạng segmented gọn
                         Surface(
-                            color = Color(0xFF1B3A24),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, Color(0xFF4CAF50).copy(alpha = 0.6f)),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text(
-                                    "THÔNG SỐ HỆ CHIẾU ĐANG CHỌN",
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFA5D6A7)
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    currentSelected.name,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White
-                                )
-                                val detailText = when (currentSelected.projection) {
-                                    "WGS84" -> "EPSG:4326 • Tọa độ Địa lý Quốc tế (Kinh độ / Vĩ độ)"
-                                    "UTM" -> "${currentSelected.id} • Kinh tuyến trục (L₀): ${currentSelected.centralMeridian}° • Múi 6° (k₀ = 0.9996)"
-                                    else -> {
-                                        val k0 = if (currentSelected.zoneDegrees == 3) "0.9999" else "0.9996"
-                                        "Kinh tuyến trục (L₀): ${currentSelected.centralMeridian}° • Múi chiếu: ${currentSelected.zoneDegrees}° (k₀ = $k0)"
+                            Row(
+                                modifier = Modifier.padding(3.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                listOf(
+                                    0 to "VN-2000 3°",
+                                    1 to "VN-2000 6°",
+                                    2 to "WGS-84 / UTM"
+                                ).forEach { (tabIdx, label) ->
+                                    val isTabSelected = modeTab == tabIdx
+                                    Surface(
+                                        color = if (isTabSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable { modeTab = tabIdx }
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = if (isTabSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isTabSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(vertical = 7.dp, horizontal = 4.dp)
+                                        )
                                     }
-                                }
-                                Text(
-                                    detailText,
-                                    fontSize = 11.sp,
-                                    color = Color(0xFFFFF59D),
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // 3 Mode Tabs
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            listOf(
-                                0 to "VN-2000 Múi 3°",
-                                1 to "VN-2000 Múi 6°",
-                                2 to "WGS-84 & Quốc tế"
-                            ).forEach { (tabIdx, label) ->
-                                val isTabSelected = modeTab == tabIdx
-                                Surface(
-                                    color = if (isTabSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable { modeTab = tabIdx }
-                                ) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isTabSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.padding(vertical = 9.dp, horizontal = 4.dp)
-                                    )
                                 }
                             }
                         }
@@ -225,7 +221,7 @@ fun SystemSelector(selected: CoordinateSystem, onSelect: (CoordinateSystem) -> U
                         // Search + Custom KTT Row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             OutlinedTextField(
@@ -233,20 +229,22 @@ fun SystemSelector(selected: CoordinateSystem, onSelect: (CoordinateSystem) -> U
                                 onValueChange = { searchQuery = it },
                                 placeholder = {
                                     Text(
-                                        if (modeTab == 2) "Tìm hệ tọa độ Quốc tế..." else "Tìm tỉnh/TP hoặc KTT (VD: Lâm Đồng, 107.75)...",
-                                        fontSize = 11.sp
+                                        if (modeTab == 2) "Tìm hệ chiếu..." else "Tìm tỉnh hoặc KTT...",
+                                        fontSize = 12.sp
                                     )
                                 },
-                                leadingIcon = { Icon(Icons.Default.Search, null, modifier = Modifier.size(18.dp)) },
+                                leadingIcon = { Icon(Icons.Default.Search, null, modifier = Modifier.size(16.dp)) },
                                 trailingIcon = {
                                     if (searchQuery.isNotEmpty()) {
-                                        IconButton(onClick = { searchQuery = "" }) {
-                                            Icon(Icons.Default.Clear, null, modifier = Modifier.size(16.dp))
+                                        IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(28.dp)) {
+                                            Icon(Icons.Default.Clear, null, modifier = Modifier.size(15.dp))
                                         }
                                     }
                                 },
                                 singleLine = true,
-                                modifier = Modifier.weight(if (modeTab != 2) 1.4f else 1f)
+                                textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(if (modeTab != 2) 1.5f else 1f)
                             )
                             if (modeTab != 2) {
                                 OutlinedTextField(
@@ -271,6 +269,8 @@ fun SystemSelector(selected: CoordinateSystem, onSelect: (CoordinateSystem) -> U
                                     },
                                     label = { Text("KTT (°)", fontSize = 10.sp) },
                                     singleLine = true,
+                                    textStyle = LocalTextStyle.current.copy(fontSize = 13.sp),
+                                    shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.weight(0.65f)
                                 )
                             }
@@ -278,12 +278,12 @@ fun SystemSelector(selected: CoordinateSystem, onSelect: (CoordinateSystem) -> U
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // List of Coordinate Systems
+                        // List of Coordinate Systems (compact rows)
                         LazyColumn(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             items(filteredSystems, key = { it.id }) { sys ->
                                 val isSelected = sys.id == currentSelected.id ||
@@ -292,11 +292,11 @@ fun SystemSelector(selected: CoordinateSystem, onSelect: (CoordinateSystem) -> U
                                         sys.zoneDegrees == currentSelected.zoneDegrees &&
                                         sys.name == currentSelected.name)
                                 Surface(
-                                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                    shape = RoundedCornerShape(10.dp),
                                     border = BorderStroke(
-                                        if (isSelected) 1.5.dp else 0.5.dp,
-                                        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                        if (isSelected) 1.2.dp else 0.5.dp,
+                                        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -308,78 +308,68 @@ fun SystemSelector(selected: CoordinateSystem, onSelect: (CoordinateSystem) -> U
                                         }
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        RadioButton(
-                                            selected = isSelected,
-                                            onClick = {
-                                                currentSelected = sys
-                                                if (sys.centralMeridian > 0.0) {
-                                                    customCmText = sys.centralMeridian.toString()
-                                                }
-                                            }
+                                        Icon(
+                                            imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                            contentDescription = null,
+                                            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = sys.name,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = 13.sp,
+                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = sys.name,
-                                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                                fontSize = 13.sp,
-                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                            )
-                                            val subText = when (sys.projection) {
-                                                "WGS84" -> "Tọa độ Địa lý Quốc tế (WGS-84)"
-                                                "UTM" -> "Lưới chiếu Quốc tế UTM WGS-84 • KTT: ${sys.centralMeridian}° • Múi 6°"
-                                                else -> "Kinh tuyến trục: ${sys.centralMeridian}° • Múi chiếu ${sys.zoneDegrees}°"
-                                            }
-                                            Text(
-                                                text = subText,
-                                                fontSize = 11.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
+                                        val badgeText = when (sys.projection) {
+                                            "WGS84" -> "EPSG:4326"
+                                            "UTM" -> "${sys.centralMeridian}° • 6°"
+                                            else -> "${sys.centralMeridian}° • ${sys.zoneDegrees}°"
                                         }
-                                        if (sys.centralMeridian > 0.0) {
-                                            Surface(
-                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                                shape = RoundedCornerShape(6.dp)
-                                            ) {
-                                                Text(
-                                                    text = "${sys.centralMeridian}°",
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                                                )
-                                            }
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                                            shape = RoundedCornerShape(6.dp)
+                                        ) {
+                                            Text(
+                                                text = badgeText,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
                                         }
                                     }
                                 }
                             }
                         }
 
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            OutlinedButton(
-                                onClick = { showDialog = false },
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text("HỦY")
+                            TextButton(onClick = { showDialog = false }) {
+                                Text("Hủy", fontWeight = FontWeight.SemiBold)
                             }
                             Button(
                                 onClick = {
                                     onSelect(currentSelected)
                                     showDialog = false
                                 },
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                             ) {
                                 Icon(Icons.Default.Check, null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("ÁP DỤNG HỆ CHIẾU", fontWeight = FontWeight.Bold)
+                                Text("Áp dụng", fontWeight = FontWeight.Bold)
                             }
                         }
                     }

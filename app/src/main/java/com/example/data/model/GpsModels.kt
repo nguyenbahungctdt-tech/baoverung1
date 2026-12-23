@@ -37,7 +37,8 @@ data class GisFeature(
     val minLon: Double = 0.0,
     val maxLon: Double = 0.0,
     val centroidLat: Double = 0.0,
-    val centroidLon: Double = 0.0
+    val centroidLon: Double = 0.0,
+    val holes: List<List<GpsPoint>> = emptyList()
 )
 
 data class GisStreamingProgress(

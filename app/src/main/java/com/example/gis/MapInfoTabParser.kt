@@ -374,6 +374,8 @@ object MapInfoTabParser {
     }
 
     private fun findVariedFile(p: File, b: String, e: String): File? {
+        val target = "$b.$e"
+        p.listFiles()?.firstOrNull { it.name.equals(target, ignoreCase = true) }?.let { return it }
         val vs = listOf("$b.$e", "$b.${e.uppercase()}", "${b.lowercase()}.$e", "${b.uppercase()}.$e")
         return vs.map { File(p, it) }.firstOrNull { it.exists() }
     }

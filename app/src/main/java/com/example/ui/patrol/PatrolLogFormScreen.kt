@@ -66,7 +66,19 @@ fun PatrolLogFormScreen(
         violationField: String,
         shouldReport: Boolean,
         logId: Long?,
-        watermarkSettings: com.baoverung.app.util.WatermarkHelper.WatermarkSettings
+        watermarkSettings: com.baoverung.app.util.WatermarkHelper.WatermarkSettings,
+        selectedExtractPdfPaths: List<String>,
+        province: String,
+        district: String,
+        commune: String,
+        forestOwner: String,
+        compartment: String,
+        subCompartment: String,
+        plot: String,
+        forestCategory: String,
+        confiscatedVolume: String,
+        legalBasis: String,
+        signatures: com.baoverung.app.ui.components.PatrolSignaturePaths
     ) -> Unit,
     onBack: () -> Unit
 ) {
@@ -81,17 +93,32 @@ fun PatrolLogFormScreen(
     var leaderName by remember { mutableStateOf(defaultLeader.ifEmpty { userName }) }
     var violationTime by remember { mutableStateOf("") }
     var violationLocation by remember { mutableStateOf("") }
+    var province by remember { mutableStateOf("") }
+    var district by remember { mutableStateOf("") }
+    var commune by remember { mutableStateOf("") }
+    var forestOwner by remember { mutableStateOf("") }
+    var compartment by remember { mutableStateOf("") }
+    var subCompartment by remember { mutableStateOf("") }
+    var plot by remember { mutableStateOf("") }
+    var forestCategory by remember { mutableStateOf("") }
+    var showForestCategoryDropdown by remember { mutableStateOf(false) }
     var violatorName by remember { mutableStateOf("") }
     var violatorIdCard by remember { mutableStateOf("") }
     var violatorAddress by remember { mutableStateOf("") }
     var violatorPhone by remember { mutableStateOf("") }
     var confiscatedTools by remember { mutableStateOf("") }
+    var confiscatedVolume by remember { mutableStateOf("") }
+    var legalBasis by remember { mutableStateOf("") }
     var relatedPersons by remember { mutableStateOf("") }
-    var onSiteAction by remember { mutableStateOf("Lập biên bản tại chỗ và thu giữ tang vật") }
+    var onSiteAction by remember { mutableStateOf("") }
     var onSiteRecordings by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var selectedPhotoUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var selectedExtractPdfs by remember { mutableStateOf<List<File>>(emptyList()) }
     var watermarkSettingsState by remember { mutableStateOf(com.baoverung.app.util.WatermarkHelper.WatermarkSettings()) }
+    var signatureTeamPath by remember { mutableStateOf("") }
+    var signatureViolatorPath by remember { mutableStateOf("") }
+    var signatureCreatorPath by remember { mutableStateOf("") }
 
     // Load existing data if editing
     LaunchedEffect(editLogId) {
@@ -105,19 +132,31 @@ fun PatrolLogFormScreen(
                 leaderName = log.leaderName
                 violationTime = log.violationTime
                 violationLocation = log.violationLocation
+                province = log.province
+                district = log.district
+                commune = log.commune
+                forestOwner = log.forestOwner
+                compartment = log.compartment
+                subCompartment = log.subCompartment
+                plot = log.plot
+                forestCategory = log.forestCategory
                 violatorName = log.violatorName
                 violatorIdCard = log.violatorIdCard
                 violatorAddress = log.violatorAddress
                 violatorPhone = log.violatorPhone
                 confiscatedTools = log.confiscatedTools
+                confiscatedVolume = log.confiscatedVolume
+                legalBasis = log.legalBasis
                 relatedPersons = log.relatedPersons
                 onSiteAction = log.onSiteAction
                 onSiteRecordings = log.onSiteRecordings
                 notes = log.notes
                 selectedPhotoUris = log.photoPath?.split("|")?.filter { it.isNotEmpty() }?.map { Uri.parse(it) } ?: emptyList()
+                selectedExtractPdfs = com.baoverung.app.util.MapExtractAttachmentHelper.resolveExtractPdfFiles(context, log.mapExtractPdfPath)
+                signatureTeamPath = log.signatureTeamPath
+                signatureViolatorPath = log.signatureViolatorPath
+                signatureCreatorPath = log.signatureCreatorPath
             }
-        } else {
-            incidentType = if (violationField == "Lâm nghiệp") "Phá rừng trái pháp luật (Điều 23)" else "Lấn đất hoặc chiếm đất (Điều 13)"
         }
     }
 
@@ -150,7 +189,8 @@ fun PatrolLogFormScreen(
     val satellites = currentLocation?.satellitesCount ?: 0
 
     val currentSystem = CoordinateSystemConverter.SYSTEMS.find { it.id == activeCoordSystemId }
-        ?: CoordinateSystemConverter.SYSTEMS[2]
+        ?: CoordinateSystemConverter.SYSTEMS.firstOrNull()
+        ?: CoordinateSystemConverter.getActiveSystem(activeCoordSystemId)
 
     val (dX, dY) = if (currentLocation != null) {
         CoordinateSystemConverter.fromWgs84(currentLocation.latitude, currentLocation.longitude, currentSystem)
@@ -163,11 +203,11 @@ fun PatrolLogFormScreen(
     } else "Chưa có tọa độ"
 
     fun handleSave(shouldReport: Boolean) {
-        if (currentLocation == null) {
+        if (currentLocation == null && editLogId == null) {
             android.widget.Toast.makeText(context, "Chưa xác định được tọa độ hiện tại. Vui lòng đợi GPS!", android.widget.Toast.LENGTH_LONG).show()
             return
         }
-        if (accuracy > 20.0f) {
+        if (accuracy > 20.0f && editLogId == null) {
             showAccuracyWarningDialog = true
             return
         }
@@ -190,7 +230,23 @@ fun PatrolLogFormScreen(
             violationField,
             shouldReport,
             editLogId,
-            watermarkSettingsState
+            watermarkSettingsState,
+            selectedExtractPdfs.map { it.absolutePath },
+            province,
+            district,
+            commune,
+            forestOwner,
+            compartment,
+            subCompartment,
+            plot,
+            forestCategory,
+            confiscatedVolume,
+            legalBasis,
+            com.baoverung.app.ui.components.PatrolSignaturePaths(
+                teamPath = signatureTeamPath,
+                violatorPath = signatureViolatorPath,
+                creatorPath = signatureCreatorPath
+            )
         )
         onBack()
     }
@@ -457,9 +513,46 @@ fun PatrolLogFormScreen(
             OutlinedTextField(
                 value = violationLocation,
                 onValueChange = { violationLocation = it },
-                label = { Text("Địa điểm vi phạm (Chi tiết lô/khoảnh)") },
+                label = { Text("Địa điểm vi phạm (Mô tả vị trí)") },
                 leadingIcon = { Icon(Icons.Default.Place, contentDescription = null) },
                 modifier = Modifier.fillMaxWidth().testTag("violation_location_input")
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = compartment, onValueChange = { compartment = it }, label = { Text("Tiểu khu") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+                OutlinedTextField(value = subCompartment, onValueChange = { subCompartment = it }, label = { Text("Khoảnh") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+                OutlinedTextField(value = plot, onValueChange = { plot = it }, label = { Text("Lô") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+            }
+
+            ExposedDropdownMenuBox(
+                expanded = showForestCategoryDropdown,
+                onExpandedChange = { showForestCategoryDropdown = !showForestCategoryDropdown }
+            ) {
+                OutlinedTextField(
+                    value = forestCategory,
+                    onValueChange = { forestCategory = it },
+                    label = { Text("Loại rừng (Đặc dụng / Phòng hộ / Sản xuất)") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showForestCategoryDropdown) },
+                    modifier = Modifier.fillMaxWidth().menuAnchor(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                ExposedDropdownMenu(
+                    expanded = showForestCategoryDropdown,
+                    onDismissRequest = { showForestCategoryDropdown = false }
+                ) {
+                    DropdownMenuItem(text = { Text("Để trống") }, onClick = { forestCategory = ""; showForestCategoryDropdown = false })
+                    com.baoverung.app.repository.ForestClassificationRepository.THREE_FOREST_CATEGORIES.forEach { cat ->
+                        DropdownMenuItem(text = { Text(cat) }, onClick = { forestCategory = cat; showForestCategoryDropdown = false })
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = forestOwner,
+                onValueChange = { forestOwner = it },
+                label = { Text("Lâm phần") },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
             )
 
             HorizontalDivider()
@@ -496,7 +589,7 @@ fun PatrolLogFormScreen(
             )
 
             HorizontalDivider()
-            Text("TANG VẬT & BIỆN PHÁP XỬ LÝ", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+            Text("TANG VẬT, KHỐI LƯỢNG & BIỆN PHÁP XỬ LÝ", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
 
             OutlinedTextField(
                 value = confiscatedTools,
@@ -504,6 +597,22 @@ fun PatrolLogFormScreen(
                 label = { Text("Tang vật, phương tiện tạm giữ (Cưa xăng, xe máy, gỗ...)") },
                 leadingIcon = { Icon(Icons.Default.Construction, contentDescription = null) },
                 modifier = Modifier.fillMaxWidth().testTag("tools_input")
+            )
+
+            OutlinedTextField(
+                value = confiscatedVolume,
+                onValueChange = { confiscatedVolume = it },
+                label = { Text("Khối lượng / Số lượng lâm sản, diện tích vi phạm") },
+                placeholder = { Text("Ví dụ: 1,5 m³ gỗ; 0,2 ha rừng...") },
+                modifier = Modifier.fillMaxWidth().testTag("volume_input")
+            )
+
+            OutlinedTextField(
+                value = legalBasis,
+                onValueChange = { legalBasis = it },
+                label = { Text("Căn cứ pháp lý áp dụng") },
+                placeholder = { Text("Ví dụ: Luật Lâm nghiệp 2017...") },
+                modifier = Modifier.fillMaxWidth().testTag("legal_basis_input")
             )
 
             OutlinedTextField(
@@ -517,6 +626,7 @@ fun PatrolLogFormScreen(
                 value = onSiteAction,
                 onValueChange = { onSiteAction = it },
                 label = { Text("Biện pháp xử lý tại chỗ") },
+                placeholder = { Text("Ví dụ: Lập biên bản ghi nhận tại hiện trường...") },
                 modifier = Modifier.fillMaxWidth().testTag("onsite_action_input")
             )
 
@@ -599,6 +709,49 @@ fun PatrolLogFormScreen(
                     }
                 }
             }
+
+            // Chữ ký xác nhận 3 bên (vẽ nét trên màn hình)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "CHỮ KÝ XÁC NHẬN (VẼ NÉT TRÊN MÀN HÌNH)",
+                        fontWeight = FontWeight.Black,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    com.baoverung.app.ui.components.SignaturePadField(
+                        title = "ĐOÀN KIỂM TRA",
+                        signaturePath = signatureTeamPath,
+                        filePrefix = "patrol_team",
+                        onSignatureChanged = { signatureTeamPath = it }
+                    )
+                    com.baoverung.app.ui.components.SignaturePadField(
+                        title = "CÁ NHÂN VI PHẠM",
+                        signerName = violatorName,
+                        signaturePath = signatureViolatorPath,
+                        filePrefix = "patrol_violator",
+                        onSignatureChanged = { signatureViolatorPath = it }
+                    )
+                    com.baoverung.app.ui.components.SignaturePadField(
+                        title = "NGƯỜI LẬP BIÊN BẢN",
+                        signerName = leaderName.ifBlank { userName },
+                        signaturePath = signatureCreatorPath,
+                        filePrefix = "patrol_creator",
+                        onSignatureChanged = { signatureCreatorPath = it }
+                    )
+                }
+            }
+
+            // Sơ đồ trích lục đính kèm (Tùy chọn - Chỉ kèm khi người dùng chọn)
+            JournalMapExtractAttachmentCard(
+                selectedExtractPdfs = selectedExtractPdfs,
+                onSelectedChanged = { selectedExtractPdfs = it }
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
         }

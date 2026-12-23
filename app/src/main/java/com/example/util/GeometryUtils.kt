@@ -35,7 +35,8 @@ object GeometryUtils {
     }
 
     /**
-     * Ray-casting point-in-polygon using Double precision coordinates.
+     * Point-in-polygon using Double precision coordinates (even-odd + non-zero winding fallback
+     * for self-overlapping / duplicate-ring DGN/SHP polygons).
      */
     fun isPointInPolygonDouble(
         pLat: Double, pLon: Double,
@@ -43,21 +44,32 @@ object GeometryUtils {
     ): Boolean {
         if (poly.size < 3) return false
         var inside = false
+        var winding = 0
         var j = poly.size - 1
         for (i in poly.indices) {
             val pi = poly[i]
             val pj = poly[j]
-            if ((pi.latitude > pLat) != (pj.latitude > pLat)) {
-                val denom = pj.latitude - pi.latitude
-                if (denom != 0.0) {
-                    if (pLon < (pj.longitude - pi.longitude) * (pLat - pi.latitude) / denom + pi.longitude) {
-                        inside = !inside
+            if (pi.latitude != pj.latitude || pi.longitude != pj.longitude) {
+                if ((pi.latitude > pLat) != (pj.latitude > pLat)) {
+                    val denom = pj.latitude - pi.latitude
+                    if (denom != 0.0) {
+                        if (pLon < (pj.longitude - pi.longitude) * (pLat - pi.latitude) / denom + pi.longitude) {
+                            inside = !inside
+                        }
                     }
+                }
+                // Non-zero winding rule
+                val isLeft = (pj.longitude - pi.longitude) * (pLat - pi.latitude) -
+                    (pLon - pi.longitude) * (pj.latitude - pi.latitude)
+                if (pi.latitude <= pLat) {
+                    if (pj.latitude > pLat && isLeft > 0.0) winding++
+                } else {
+                    if (pj.latitude <= pLat && isLeft < 0.0) winding--
                 }
             }
             j = i
         }
-        return inside
+        return inside || winding != 0
     }
 
     /**

@@ -40,18 +40,33 @@ fun FloraFaunaFormScreen(
     provinceName: String = "",
     editLogId: Long? = null,
     onSubmit: (
+        vietnameseName: String,
+        scientificName: String,
+        protectionGroup: String,
+        iucnStatus: String,
         appearance: String,
         features: String,
         count: String,
+        density: String,
+        treeHeight: String,
+        diameterDbh: String,
         habitat: String,
         temp: String,
         humidity: String,
         canopy: String,
         surroundPlants: String,
         specimens: String,
+        compartment: String,
+        subCompartment: String,
+        plot: String,
+        forestCategory: String,
+        forestOwner: String,
+        notes: String,
         photoPaths: List<String>,
         logId: Long?,
-        shouldReport: Boolean
+        shouldReport: Boolean,
+        signatures: com.baoverung.app.ui.components.JournalSignaturePaths,
+        selectedExtractPdfPaths: List<String>
     ) -> Unit,
     onBack: () -> Unit
 ) {
@@ -62,12 +77,16 @@ fun FloraFaunaFormScreen(
     // Form states
     var vietnameseName by remember { mutableStateOf("") }
     var scientificName by remember { mutableStateOf("") }
-    var protectionGroup by remember { mutableStateOf(ForestClassificationRepository.SPECIES_PROTECTION_GROUPS[3]) }
+    var protectionGroup by remember { mutableStateOf("") }
     var showGroupDropdown by remember { mutableStateOf(false) }
+    var iucnStatus by remember { mutableStateOf("") }
 
     var appearanceDescription by remember { mutableStateOf("") }
     var features by remember { mutableStateOf("") }
     var count by remember { mutableStateOf("") }
+    var density by remember { mutableStateOf("") }
+    var treeHeight by remember { mutableStateOf("") }
+    var diameterDbh by remember { mutableStateOf("") }
     var habitatType by remember { mutableStateOf("") }
     var temperature by remember { mutableStateOf("") }
     var humidity by remember { mutableStateOf("") }
@@ -78,8 +97,15 @@ fun FloraFaunaFormScreen(
     var compartment by remember { mutableStateOf("") }
     var subCompartment by remember { mutableStateOf("") }
     var plot by remember { mutableStateOf("") }
+    var forestCategory by remember { mutableStateOf("") }
+    var showForestCategoryDropdown by remember { mutableStateOf(false) }
+    var forestOwner by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
 
     var selectedPhotoUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var selectedExtractPdfs by remember { mutableStateOf<List<java.io.File>>(emptyList()) }
+    var signatureReviewerPath by remember { mutableStateOf("") }
+    var signatureCreatorPath by remember { mutableStateOf("") }
 
     LaunchedEffect(editLogId) {
         if (editLogId != null) {
@@ -87,10 +113,14 @@ fun FloraFaunaFormScreen(
             if (log != null) {
                 vietnameseName = log.vietnameseName
                 scientificName = log.scientificName
-                protectionGroup = log.protectionGroup.ifEmpty { ForestClassificationRepository.SPECIES_PROTECTION_GROUPS[3] }
+                protectionGroup = log.protectionGroup
+                iucnStatus = log.iucnStatus
                 appearanceDescription = log.appearanceDescription
                 features = log.features
                 count = log.count
+                density = log.density
+                treeHeight = log.treeHeight
+                diameterDbh = log.diameterDbh
                 habitatType = log.habitatType
                 temperature = log.temperature
                 humidity = log.humidity
@@ -100,7 +130,13 @@ fun FloraFaunaFormScreen(
                 compartment = log.compartment
                 subCompartment = log.subCompartment
                 plot = log.plot
+                forestCategory = log.forestCategory
+                forestOwner = log.forestOwner
+                notes = log.notes
                 selectedPhotoUris = log.photoPath?.split("|")?.filter { it.isNotEmpty() }?.map { Uri.parse(it) } ?: emptyList()
+                selectedExtractPdfs = com.baoverung.app.util.MapExtractAttachmentHelper.resolveExtractPdfFiles(context, log.mapExtractPdfPath)
+                signatureReviewerPath = log.signatureReviewerPath
+                signatureCreatorPath = log.signatureCreatorPath
             }
         }
     }
@@ -123,7 +159,9 @@ fun FloraFaunaFormScreen(
 
     val currLoc = currentLocation
     val timeStr = if (currLoc != null) SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date(currLoc.timestampUtc)) else "Chưa có tọa độ"
-    val currentSystem = CoordinateSystemConverter.SYSTEMS.find { it.id == activeCoordSystemId } ?: CoordinateSystemConverter.SYSTEMS[2]
+    val currentSystem = CoordinateSystemConverter.SYSTEMS.find { it.id == activeCoordSystemId }
+        ?: CoordinateSystemConverter.SYSTEMS.firstOrNull()
+        ?: CoordinateSystemConverter.getActiveSystem(activeCoordSystemId)
     val (dX, dY) = if (currLoc != null) CoordinateSystemConverter.fromWgs84(currLoc.latitude, currLoc.longitude, currentSystem) else Pair(0.0, 0.0)
     val coordDisplay = if (currLoc != null) CoordinateSystemConverter.formatCoordinateDisplay(dX, dY, currentSystem, provinceName) else "Đang tìm GPS..."
 
@@ -142,19 +180,35 @@ fun FloraFaunaFormScreen(
             JournalStickyBottomBar(
                 accentColor = accentColor,
                 onSaveLocal = {
-                    if (currLoc == null) {
+                    if (currLoc == null && editLogId == null) {
                         android.widget.Toast.makeText(context, "Chưa có tọa độ thực địa!", android.widget.Toast.LENGTH_SHORT).show()
                         return@JournalStickyBottomBar
                     }
-                    onSubmit(appearanceDescription, features, count, habitatType, temperature, humidity, canopyCover, surroundingPlants, specimens, selectedPhotoUris.map { it.toString() }, editLogId, false)
+                    onSubmit(
+                        vietnameseName, scientificName, protectionGroup, iucnStatus,
+                        appearanceDescription, features, count, density, treeHeight, diameterDbh,
+                        habitatType, temperature, humidity, canopyCover, surroundingPlants, specimens,
+                        compartment, subCompartment, plot, forestCategory, forestOwner, notes,
+                        selectedPhotoUris.map { it.toString() }, editLogId, false,
+                        com.baoverung.app.ui.components.JournalSignaturePaths(signatureReviewerPath, signatureCreatorPath),
+                        selectedExtractPdfs.map { it.absolutePath }
+                    )
                     onBack()
                 },
                 onSaveAndReport = {
-                    if (currLoc == null) {
+                    if (currLoc == null && editLogId == null) {
                         android.widget.Toast.makeText(context, "Chưa có tọa độ thực địa!", android.widget.Toast.LENGTH_SHORT).show()
                         return@JournalStickyBottomBar
                     }
-                    onSubmit(appearanceDescription, features, count, habitatType, temperature, humidity, canopyCover, surroundingPlants, specimens, selectedPhotoUris.map { it.toString() }, editLogId, true)
+                    onSubmit(
+                        vietnameseName, scientificName, protectionGroup, iucnStatus,
+                        appearanceDescription, features, count, density, treeHeight, diameterDbh,
+                        habitatType, temperature, humidity, canopyCover, surroundingPlants, specimens,
+                        compartment, subCompartment, plot, forestCategory, forestOwner, notes,
+                        selectedPhotoUris.map { it.toString() }, editLogId, true,
+                        com.baoverung.app.ui.components.JournalSignaturePaths(signatureReviewerPath, signatureCreatorPath),
+                        selectedExtractPdfs.map { it.absolutePath }
+                    )
                     onBack()
                 }
             )
@@ -177,16 +231,39 @@ fun FloraFaunaFormScreen(
                 }
             }
 
-            // Section 2: Địa danh rừng TK / K / Lô
-            Text("2. ĐỊA DANH RỪNG (TIỂU KHU / KHOẢNH / LÔ)", fontWeight = FontWeight.Black, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+            // Section 2: Địa danh rừng & Loại rừng
+            Text("2. ĐỊA DANH & HIỆN TRẠNG RỪNG", fontWeight = FontWeight.Black, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = compartment, onValueChange = { compartment = it }, label = { Text("Tiểu khu (TK)") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
                 OutlinedTextField(value = subCompartment, onValueChange = { subCompartment = it }, label = { Text("Khoảnh (K)") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
                 OutlinedTextField(value = plot, onValueChange = { plot = it }, label = { Text("Lô (L)") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
             }
+            ExposedDropdownMenuBox(
+                expanded = showForestCategoryDropdown,
+                onExpandedChange = { showForestCategoryDropdown = !showForestCategoryDropdown }
+            ) {
+                OutlinedTextField(
+                    value = forestCategory,
+                    onValueChange = { forestCategory = it },
+                    label = { Text("Loại rừng (Đặc dụng / Phòng hộ / Sản xuất)") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showForestCategoryDropdown) },
+                    modifier = Modifier.fillMaxWidth().menuAnchor(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                ExposedDropdownMenu(
+                    expanded = showForestCategoryDropdown,
+                    onDismissRequest = { showForestCategoryDropdown = false }
+                ) {
+                    DropdownMenuItem(text = { Text("Để trống") }, onClick = { forestCategory = ""; showForestCategoryDropdown = false })
+                    ForestClassificationRepository.THREE_FOREST_CATEGORIES.forEach { cat ->
+                        DropdownMenuItem(text = { Text(cat) }, onClick = { forestCategory = cat; showForestCategoryDropdown = false })
+                    }
+                }
+            }
+            OutlinedTextField(value = forestOwner, onValueChange = { forestOwner = it }, label = { Text("Lâm phần") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
 
             // Section 3: Tên loài & Danh mục bảo vệ NĐ 85/2025/NĐ-CP
-            Text("3. TÊN LOÀI VÀ PHÂN NHÓM BẢO VỆ (NĐ 85/2025/NĐ-CP)", fontWeight = FontWeight.Black, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+            Text("3. TÊN LOÀI VÀ PHÂN NHÓM BẢO VỆ", fontWeight = FontWeight.Black, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
             OutlinedTextField(value = vietnameseName, onValueChange = { vietnameseName = it }, label = { Text("Tên loài tiếng Việt") }, placeholder = { Text("Ví dụ: Voọc chà vá chân nâu, Bách xanh...") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
             OutlinedTextField(value = scientificName, onValueChange = { scientificName = it }, label = { Text("Tên khoa học (Scientific Name)") }, placeholder = { Text("Ví dụ: Pygathrix nemaeus...") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
 
@@ -196,9 +273,8 @@ fun FloraFaunaFormScreen(
             ) {
                 OutlinedTextField(
                     value = protectionGroup,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Danh mục phân nhóm bảo vệ (NĐ 85/2025/NĐ-CP)") },
+                    onValueChange = { protectionGroup = it },
+                    label = { Text("Danh mục phân nhóm bảo vệ") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = showGroupDropdown) },
                     modifier = Modifier.fillMaxWidth().menuAnchor(),
                     shape = RoundedCornerShape(12.dp)
@@ -207,6 +283,7 @@ fun FloraFaunaFormScreen(
                     expanded = showGroupDropdown,
                     onDismissRequest = { showGroupDropdown = false }
                 ) {
+                    DropdownMenuItem(text = { Text("Để trống") }, onClick = { protectionGroup = ""; showGroupDropdown = false })
                     ForestClassificationRepository.SPECIES_PROTECTION_GROUPS.forEach { grp ->
                         DropdownMenuItem(
                             text = { Text(grp) },
@@ -218,12 +295,20 @@ fun FloraFaunaFormScreen(
                     }
                 }
             }
+            OutlinedTextField(value = iucnStatus, onValueChange = { iucnStatus = it }, label = { Text("Tình trạng bảo tồn / Sách đỏ (IUCN)") }, placeholder = { Text("Ví dụ: CR, EN, VU, LC...") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
 
-            // Section 4: Đặc điểm sinh thái và hình thái
+            // Section 4: Đặc điểm sinh thái, hình thái & kích thước
             Text("4. ĐẶC ĐIỂM SINH THÁI VÀ HÌNH THÁI", fontWeight = FontWeight.Black, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
             OutlinedTextField(value = appearanceDescription, onValueChange = { appearanceDescription = it }, label = { Text("Mô tả ngoại hình / hình thái") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
             OutlinedTextField(value = features, onValueChange = { features = it }, label = { Text("Bộ phận đặc trưng / Dấu vết") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
-            OutlinedTextField(value = count, onValueChange = { count = it }, label = { Text("Số lượng cá thể / Mật độ") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = count, onValueChange = { count = it }, label = { Text("Số lượng cá thể") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+                OutlinedTextField(value = density, onValueChange = { density = it }, label = { Text("Mật độ / Khối lượng") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = treeHeight, onValueChange = { treeHeight = it }, label = { Text("Chiều cao vút ngọn (m)") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+                OutlinedTextField(value = diameterDbh, onValueChange = { diameterDbh = it }, label = { Text("Đường kính D13 (cm)") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp))
+            }
 
             // Section 5: Sinh cảnh và môi trường sống
             Text("5. SINH CẢNH VÀ MÔI TRƯỜNG SỐNG", fontWeight = FontWeight.Black, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
@@ -235,15 +320,37 @@ fun FloraFaunaFormScreen(
             OutlinedTextField(value = canopyCover, onValueChange = { canopyCover = it }, label = { Text("Độ tán che vòm lá (%)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
             OutlinedTextField(value = surroundingPlants, onValueChange = { surroundingPlants = it }, label = { Text("Thực vật đồng sinh / Các loài xung quanh") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
 
-            // Section 6: Mẫu vật
-            Text("6. MẪU VẬT THU THẬP", fontWeight = FontWeight.Black, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+            // Section 6: Mẫu vật & Ghi chú
+            Text("6. MẪU VẬT & GHI CHÚ", fontWeight = FontWeight.Black, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
             OutlinedTextField(value = specimens, onValueChange = { specimens = it }, label = { Text("Mẫu vật thu thập (lá, vỏ, dấu vết...)") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
+            OutlinedTextField(value = notes, onValueChange = { notes = it }, label = { Text("Ghi chú bổ sung") }, minLines = 2, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
 
             JournalPhotoAttachmentCard(
                 selectedPhotoUris = selectedPhotoUris,
                 accentColor = accentColor,
                 onCaptureClick = { navController.navigate("camera_capture") },
                 onPickClick = { photoPickerLauncher.launch("image/*") }
+            )
+
+            JournalMapExtractAttachmentCard(
+                selectedExtractPdfs = selectedExtractPdfs,
+                onSelectedChanged = { selectedExtractPdfs = it }
+            )
+
+            // 2 ô ký vẽ nét
+            Text("CHỮ KÝ XÁC NHẬN (VẼ NÉT TRÊN MÀN HÌNH)", fontWeight = FontWeight.Black, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+            com.baoverung.app.ui.components.SignaturePadField(
+                title = "ĐẠI DIỆN ĐƠN VỊ",
+                signaturePath = signatureReviewerPath,
+                filePrefix = "ff_reviewer",
+                onSignatureChanged = { signatureReviewerPath = it }
+            )
+            com.baoverung.app.ui.components.SignaturePadField(
+                title = "NGƯỜI LẬP BIÊN BẢN",
+                signerName = userName,
+                signaturePath = signatureCreatorPath,
+                filePrefix = "ff_creator",
+                onSignatureChanged = { signatureCreatorPath = it }
             )
             Spacer(modifier = Modifier.height(24.dp))
         }

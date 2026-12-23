@@ -82,10 +82,20 @@ class CloudSyncRepository {
         for ((index, path) in paths.withIndex()) {
             val remotePath = if (paths.size > 1) "${remotePrefix}_$index.jpg" else "$remotePrefix.jpg"
             try {
-                val file = File(path)
-                if (file.exists()) {
+                val uploadUri: android.net.Uri? = when {
+                    path.startsWith("content://") -> android.net.Uri.parse(path)
+                    path.startsWith("file://") -> {
+                        val f = File(android.net.Uri.parse(path).path ?: "")
+                        if (f.exists() && f.length() > 0L) android.net.Uri.fromFile(f) else null
+                    }
+                    else -> {
+                        val f = File(path)
+                        if (f.exists() && f.length() > 0L) android.net.Uri.fromFile(f) else null
+                    }
+                }
+                if (uploadUri != null) {
                     val ref = storage.reference.child(remotePath)
-                    ref.putFile(android.net.Uri.fromFile(file)).await()
+                    ref.putFile(uploadUri).await()
                     val url = ref.downloadUrl.await().toString()
                     if (url.isNotBlank()) {
                         uploadedUrls.add(url)
@@ -329,6 +339,7 @@ class CloudSyncRepository {
                 "plot" to p.plot,
                 "forestCategory" to p.forestCategory,
                 "photoUrl" to (cloudPhotoUrl ?: p.photoPath),
+                "mapExtractPdfPath" to p.mapExtractPdfPath,
                 "displayColorHex" to p.displayColorHex,
                 "department" to user.department
             )
@@ -389,6 +400,7 @@ class CloudSyncRepository {
                 "surroundingPlants" to l.surroundingPlants,
                 "specimens" to l.specimens,
                 "photoUrl" to (cloudPhotoUrl ?: l.photoPath),
+                "mapExtractPdfPath" to l.mapExtractPdfPath,
                 "displayColorHex" to l.displayColorHex,
                 "department" to user.department
             )
@@ -444,6 +456,7 @@ class CloudSyncRepository {
                 "resourceDamage" to l.resourceDamage,
                 "occurrenceTime" to l.occurrenceTime,
                 "photoUrl" to (cloudPhotoUrl ?: l.photoPath),
+                "mapExtractPdfPath" to l.mapExtractPdfPath,
                 "displayColorHex" to l.displayColorHex,
                 "department" to user.department
             )
@@ -483,6 +496,7 @@ class CloudSyncRepository {
                 "forestOwner" to journal.forestOwner,
                 "patrolRoute" to journal.patrolRoute,
                 "fireRiskLevel" to journal.fireRiskLevel,
+                "mapExtractPdfPath" to journal.mapExtractPdfPath,
                 "displayColorHex" to journal.displayColorHex,
                 "department" to user.department
             )

@@ -21,15 +21,31 @@ enum class SpatialExportFormat(val displayName: String, val extension: String) {
 
 object SpatialExportHelper {
 
-    fun exportData(context: Context, item: Any, format: SpatialExportFormat, targetFile: File? = null): File? {
+    fun exportData(
+        context: Context,
+        item: Any,
+        format: SpatialExportFormat,
+        targetFile: File? = null,
+        officerName: String = ""
+    ): File? {
         val dir = targetFile?.parentFile ?: getExportDirectory(context)
-        val sanitizeName = when (item) {
-            is TrackLogEntity -> "Track_${sanitizeFileName(item.title.ifEmpty { "Track_${item.id}" })}"
-            is PolygonEntity -> "Vung_${sanitizeFileName(item.title.ifEmpty { "Vung_${item.id}" })}"
-            is WaypointEntity -> "Diem_${sanitizeFileName(item.title.ifEmpty { "Diem_${item.id}" })}"
-            else -> "Data_${System.currentTimeMillis()}"
+        val outputFile = targetFile ?: run {
+            val officerSlug = com.baoverung.app.util.ReportNamingHelper.cleanOfficerName(officerName)
+            val ts = when (item) {
+                is TrackLogEntity -> item.startTimeUtc
+                is PolygonEntity -> item.timestampUtc
+                is WaypointEntity -> item.timestampUtc
+                else -> System.currentTimeMillis()
+            }
+            val dateSlug = com.baoverung.app.util.ReportNamingHelper.formatDate(ts)
+            var stt = 1
+            var candidate = File(dir, "${officerSlug}_${dateSlug}_${stt}.${format.extension}")
+            while (candidate.exists() && stt < 10000) {
+                stt++
+                candidate = File(dir, "${officerSlug}_${dateSlug}_${stt}.${format.extension}")
+            }
+            candidate
         }
-        val outputFile = targetFile ?: File(dir, "$sanitizeName.${format.extension}")
 
         return when (item) {
             is TrackLogEntity -> exportTrackLog(item, format, outputFile)
@@ -73,6 +89,204 @@ object SpatialExportHelper {
             e.printStackTrace()
         }
         return list
+    }
+
+    fun exportComprehensiveDailyGpx(
+        outputFile: File,
+        officerName: String,
+        dateLabel: String,
+        waypoints: List<WaypointEntity>,
+        trackLogs: List<TrackLogEntity>,
+        polygons: List<PolygonEntity>,
+        patrols: List<com.baoverung.app.data.local.entity.PatrolLogEntity> = emptyList(),
+        floraFauna: List<com.baoverung.app.data.local.entity.FloraFaunaLogEntity> = emptyList(),
+        impacts: List<com.baoverung.app.data.local.entity.NaturalImpactLogEntity> = emptyList()
+    ): File {
+        val isoFmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+        }
+        val sb = StringBuilder()
+        sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+        sb.append("<gpx version=\"1.1\" creator=\"BaoVeRungApp\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+        sb.append("  <metadata>\n")
+        sb.append("    <name>${escapeXml("KhaoSat_${com.baoverung.app.util.ReportNamingHelper.cleanOfficerName(officerName)}_$dateLabel")}</name>\n")
+        sb.append("    <time>${isoFmt.format(java.util.Date())}</time>\n")
+        sb.append("  </metadata>\n")
+        for (wp in waypoints) {
+            sb.append("  <wpt lat=\"${wp.latitude}\" lon=\"${wp.longitude}\">\n")
+            if (wp.altitude != 0.0) sb.append("    <ele>${wp.altitude}</ele>\n")
+            sb.append("    <time>${isoFmt.format(java.util.Date(wp.timestampUtc))}</time>\n")
+            sb.append("    <name>${escapeXml(wp.title.ifEmpty { "Diem_${wp.id}" })}</name>\n")
+            if (wp.description.isNotEmpty()) sb.append("    <desc>${escapeXml(wp.description)}</desc>\n")
+            sb.append("  </wpt>\n")
+        }
+        for (pt in patrols) {
+            if (pt.latitude != 0.0 || pt.longitude != 0.0) {
+                sb.append("  <wpt lat=\"${pt.latitude}\" lon=\"${pt.longitude}\">\n")
+                sb.append("    <time>${isoFmt.format(java.util.Date(pt.discoveryTimeUtc))}</time>\n")
+                sb.append("    <name>${escapeXml("SuVu: ${pt.incidentType}".trim())}</name>\n")
+                if (pt.violationLocation.isNotEmpty()) sb.append("    <desc>${escapeXml(pt.violationLocation)}</desc>\n")
+                sb.append("  </wpt>\n")
+            }
+        }
+        for (ff in floraFauna) {
+            if (ff.latitude != 0.0 || ff.longitude != 0.0) {
+                val ffName = ff.vietnameseName.ifEmpty { ff.appearanceDescription }
+                sb.append("  <wpt lat=\"${ff.latitude}\" lon=\"${ff.longitude}\">\n")
+                sb.append("    <time>${isoFmt.format(java.util.Date(ff.timestampUtc))}</time>\n")
+                sb.append("    <name>${escapeXml("DTV: $ffName".trim())}</name>\n")
+                if (ff.appearanceDescription.isNotEmpty()) sb.append("    <desc>${escapeXml(ff.appearanceDescription)}</desc>\n")
+                sb.append("  </wpt>\n")
+            }
+        }
+        for (ni in impacts) {
+            if (ni.latitude != 0.0 || ni.longitude != 0.0) {
+                val cause = if (ni.cause == "Khác") ni.otherCause else ni.cause
+                sb.append("  <wpt lat=\"${ni.latitude}\" lon=\"${ni.longitude}\">\n")
+                sb.append("    <time>${isoFmt.format(java.util.Date(ni.timestampUtc))}</time>\n")
+                sb.append("    <name>${escapeXml("TacDongTN: ${ni.impactType} ($cause)".trim())}</name>\n")
+                if (ni.resourceDamage.isNotEmpty()) sb.append("    <desc>${escapeXml(ni.resourceDamage)}</desc>\n")
+                sb.append("  </wpt>\n")
+            }
+        }
+        for (trk in trackLogs) {
+            val pts = parsePointsJson(trk.pointsJson).ifEmpty { parsePointsJson(trk.sampledPointsJson) }
+            if (pts.isEmpty()) continue
+            sb.append("  <trk>\n")
+            sb.append("    <name>${escapeXml(trk.title.ifEmpty { "Track_${trk.id}" })}</name>\n")
+            sb.append("    <type>${escapeXml(trk.category)}</type>\n")
+            sb.append("    <trkseg>\n")
+            for (pt in pts) {
+                sb.append("      <trkpt lat=\"${pt.latitude}\" lon=\"${pt.longitude}\">")
+                if (pt.altitude != 0.0) sb.append("<ele>${pt.altitude}</ele>")
+                sb.append("<time>${isoFmt.format(java.util.Date(pt.timestampUtc))}</time></trkpt>\n")
+            }
+            sb.append("    </trkseg>\n")
+            sb.append("  </trk>\n")
+        }
+        for (poly in polygons) {
+            val pts = parsePointsJson(poly.pointsJson)
+            if (pts.isEmpty()) continue
+            sb.append("  <trk>\n")
+            sb.append("    <name>${escapeXml(poly.title.ifEmpty { "Vung_${poly.id}" })}</name>\n")
+            sb.append("    <type>POLYGON</type>\n")
+            sb.append("    <trkseg>\n")
+            for (pt in pts) {
+                sb.append("      <trkpt lat=\"${pt.latitude}\" lon=\"${pt.longitude}\">")
+                if (pt.altitude != 0.0) sb.append("<ele>${pt.altitude}</ele>")
+                sb.append("<time>${isoFmt.format(java.util.Date(pt.timestampUtc))}</time></trkpt>\n")
+            }
+            if (pts.first().latitude != pts.last().latitude || pts.first().longitude != pts.last().longitude) {
+                val f = pts.first()
+                sb.append("      <trkpt lat=\"${f.latitude}\" lon=\"${f.longitude}\">")
+                if (f.altitude != 0.0) sb.append("<ele>${f.altitude}</ele>")
+                sb.append("<time>${isoFmt.format(java.util.Date(f.timestampUtc))}</time></trkpt>\n")
+            }
+            sb.append("    </trkseg>\n")
+            sb.append("  </trk>\n")
+        }
+        sb.append("</gpx>")
+        outputFile.writeText(sb.toString())
+        return outputFile
+    }
+
+    private fun buildTrackLogGeoJsonFeature(trackLog: TrackLogEntity, points: List<GpsPoint>): JSONObject {
+        val feat = JSONObject()
+        feat.put("type", "Feature")
+        val geom = JSONObject()
+        geom.put("type", "LineString")
+        val coords = JSONArray()
+        for (pt in points) {
+            val c = JSONArray()
+            c.put(pt.longitude)
+            c.put(pt.latitude)
+            if (pt.altitude != 0.0) c.put(pt.altitude)
+            coords.put(c)
+        }
+        geom.put("coordinates", coords)
+        feat.put("geometry", geom)
+        val props = JSONObject()
+        props.put("id", trackLog.id)
+        props.put("title", trackLog.title)
+        props.put("category", trackLog.category)
+        props.put("totalDistanceMeters", trackLog.totalDistanceMeters)
+        props.put("startTimeUtc", trackLog.startTimeUtc)
+        feat.put("properties", props)
+        return feat
+    }
+
+    private fun buildPolygonGeoJsonFeature(polygon: PolygonEntity, points: List<GpsPoint>): JSONObject {
+        val feat = JSONObject()
+        feat.put("type", "Feature")
+        val geom = JSONObject()
+        geom.put("type", "Polygon")
+        val ring = JSONArray()
+        for (pt in points) {
+            val c = JSONArray()
+            c.put(pt.longitude)
+            c.put(pt.latitude)
+            if (pt.altitude != 0.0) c.put(pt.altitude)
+            ring.put(c)
+        }
+        if (points.isNotEmpty() && (points.first().latitude != points.last().latitude || points.first().longitude != points.last().longitude)) {
+            val c = JSONArray()
+            c.put(points.first().longitude)
+            c.put(points.first().latitude)
+            if (points.first().altitude != 0.0) c.put(points.first().altitude)
+            ring.put(c)
+        }
+        val coords = JSONArray()
+        coords.put(ring)
+        geom.put("coordinates", coords)
+        feat.put("geometry", geom)
+        val props = JSONObject()
+        props.put("id", polygon.id)
+        props.put("title", polygon.title)
+        props.put("description", polygon.description)
+        props.put("areaSquareMeters", polygon.areaSquareMeters)
+        props.put("areaHa", polygon.areaHa)
+        props.put("perimeterMeters", polygon.perimeterMeters)
+        props.put("compartment", polygon.compartment)
+        props.put("subCompartment", polygon.subCompartment)
+        props.put("plot", polygon.plot)
+        props.put("forestCategory", polygon.forestCategory)
+        props.put("landTypeCode", polygon.landTypeCode)
+        props.put("forestOwner", polygon.forestOwner)
+        props.put("province", polygon.province)
+        props.put("district", polygon.district)
+        props.put("commune", polygon.commune)
+        props.put("centroidVn2000X", polygon.centroidVn2000X)
+        props.put("centroidVn2000Y", polygon.centroidVn2000Y)
+        props.put("timestampUtc", polygon.timestampUtc)
+        feat.put("properties", props)
+        return feat
+    }
+
+    private fun buildWaypointGeoJsonFeature(waypoint: WaypointEntity): JSONObject {
+        val feat = JSONObject()
+        feat.put("type", "Feature")
+        val geom = JSONObject()
+        geom.put("type", "Point")
+        val c = JSONArray()
+        c.put(waypoint.longitude)
+        c.put(waypoint.latitude)
+        if (waypoint.altitude != 0.0) c.put(waypoint.altitude)
+        geom.put("coordinates", c)
+        feat.put("geometry", geom)
+        val props = JSONObject()
+        props.put("id", waypoint.id)
+        props.put("title", waypoint.title)
+        props.put("description", waypoint.description)
+        props.put("category", waypoint.category)
+        props.put("compartment", waypoint.compartment)
+        props.put("subCompartment", waypoint.subCompartment)
+        props.put("plot", waypoint.plot)
+        props.put("forestOwner", waypoint.forestOwner)
+        props.put("vn2000X", waypoint.vn2000X)
+        props.put("vn2000Y", waypoint.vn2000Y)
+        props.put("timestampUtc", waypoint.timestampUtc)
+        feat.put("properties", props)
+        return feat
     }
 
     // --- TRACKLOG EXPORT ---

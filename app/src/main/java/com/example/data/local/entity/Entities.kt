@@ -25,7 +25,8 @@ data class WaypointEntity(
     val compartment: String = "", // Tiểu khu
     val subCompartment: String = "", // Khoảnh
     val plot: String = "", // Lô
-    val forestOwner: String = "" // Đơn vị quản lý / Chủ rừng
+    val forestOwner: String = "", // Đơn vị quản lý / Chủ rừng
+    val iconType: String = ""
 )
 
 @Entity(tableName = "track_logs")
@@ -83,9 +84,14 @@ data class PatrolLogEntity(
     val compartment: String = "", // Tiểu khu
     val subCompartment: String = "", // Khoảnh
     val plot: String = "", // Lô
-    val forestCategory: String = "Rừng phòng hộ", // Rừng đặc dụng / Phòng hộ / Sản xuất
+    val forestCategory: String = "", // Rừng đặc dụng / Phòng hộ / Sản xuất
     val confiscatedVolume: String = "", // Khối lượng / số lượng lâm sản thu giữ
-    val legalBasis: String = "Nghị định 146/2026/NĐ-CP & Luật Lâm nghiệp 2017" // Căn cứ pháp lý
+    val legalBasis: String = "", // Căn cứ pháp lý
+    val iconType: String = "",
+    val signatureTeamPath: String = "",
+    val signatureViolatorPath: String = "",
+    val signatureCreatorPath: String = "",
+    val mapExtractPdfPath: String = "" // Đường dẫn các tệp PDF Sơ đồ trích lục đính kèm (ngăn cách bởi |)
 )
 
 @Entity(tableName = "daily_journals")
@@ -107,8 +113,13 @@ data class DailyJournalEntity(
     val commune: String = "",
     val forestOwner: String = "",
     val patrolRoute: String = "",
-    val fireRiskLevel: String = "Cấp I", // Cấp dự báo cháy rừng (Cấp I đến Cấp V)
-    val mapExtractPdfPath: String = "" // Đường dẫn tệp PDF Sơ đồ trích lục bản đồ đính kèm
+    val fireRiskLevel: String = "", // Cấp dự báo cháy rừng (Cấp I đến Cấp V)
+    val mapExtractPdfPath: String = "", // Đường dẫn tệp PDF Sơ đồ trích lục bản đồ đính kèm
+    val compartment: String = "",
+    val subCompartment: String = "",
+    val plot: String = "",
+    val forestCategory: String = "",
+    val workVolume: String = ""
 )
 
 @Entity(tableName = "email_queue")
@@ -203,14 +214,21 @@ data class FloraFaunaLogEntity(
     val isSynced: Boolean = false,
     val vietnameseName: String = "", // Tên tiếng Việt
     val scientificName: String = "", // Tên khoa học
-    val protectionGroup: String = "Nhóm IIB", // Nhóm IA, IIA, IB, IIB theo NĐ 85/2025/NĐ-CP
+    val protectionGroup: String = "", // Nhóm IA, IIA, IB, IIB theo NĐ 85/2025/NĐ-CP
     val iucnStatus: String = "", // Sách đỏ IUCN (LC, VU, EN, CR, EW, EX)
     val treeHeight: String = "", // Chiều cao vút ngọn m
     val diameterDbh: String = "", // Đường kính D13cm
     val density: String = "", // Mật độ / số lượng
     val compartment: String = "", // Tiểu khu
     val subCompartment: String = "", // Khoảnh
-    val plot: String = "" // Lô
+    val plot: String = "", // Lô
+    val iconType: String = "",
+    val forestCategory: String = "",
+    val forestOwner: String = "",
+    val notes: String = "",
+    val signatureReviewerPath: String = "",
+    val signatureCreatorPath: String = "",
+    val mapExtractPdfPath: String = "" // Đường dẫn các tệp PDF Sơ đồ trích lục đính kèm (ngăn cách bởi |)
 )
 
 @Entity(tableName = "natural_impact_logs")
@@ -237,10 +255,19 @@ data class NaturalImpactLogEntity(
     val userEmail: String,
     val displayColorHex: String = "#FFFBC02D",
     val isSynced: Boolean = false,
-    val impactType: String = "Cháy rừng", // Cháy rừng, Sạt lở đất, Sâu bệnh hại, Bão lũ
-    val fireSeverity: String = "Trung bình",
+    val impactType: String = "", // Cháy rừng, Sạt lở đất, Sâu bệnh hại, Bão lũ
+    val fireSeverity: String = "",
     val damagedForestType: String = "",
     val compartment: String = "",
     val subCompartment: String = "",
-    val plot: String = ""
+    val plot: String = "",
+    val iconType: String = "",
+    val forestCategory: String = "",
+    val forestOwner: String = "",
+    val damageVolume: String = "",
+    val remediationProposal: String = "",
+    val notes: String = "",
+    val signatureReviewerPath: String = "",
+    val signatureCreatorPath: String = "",
+    val mapExtractPdfPath: String = "" // Đường dẫn các tệp PDF Sơ đồ trích lục đính kèm (ngăn cách bởi |)
 )

@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.baoverung.app.ui.components.DetailPhotoGallery
 import android.net.Uri
 import com.baoverung.app.data.local.entity.DailyJournalEntity
 import com.baoverung.app.data.local.entity.PatrolLogEntity
@@ -157,6 +159,7 @@ fun CardActionButtons(
     onReport: () -> Unit,
     onExportSpatial: (() -> Unit)? = null,
     onWord: (() -> Unit)? = null,
+    onLocate: (() -> Unit)? = null,
     onNavigate: (() -> Unit)? = null,
     onOpenMap: (() -> Unit)? = null
 ) {
@@ -165,6 +168,11 @@ fun CardActionButtons(
         modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        onLocate?.let {
+            IconButton(onClick = it, modifier = Modifier.size(30.dp)) {
+                Icon(Icons.Default.MyLocation, contentDescription = "Định vị trên bản đồ", tint = Color(0xFF00796B), modifier = Modifier.size(16.dp))
+            }
+        }
         IconButton(onClick = onEdit, modifier = Modifier.size(30.dp)) {
             Icon(Icons.Default.Edit, contentDescription = "Sửa", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
         }
@@ -215,7 +223,8 @@ fun DailyJournalCard(
     onExportWord: (DailyJournalEntity) -> Unit,
     onDetail: (DailyJournalEntity) -> Unit,
     onSendReport: (DailyJournalEntity) -> Unit,
-    onUpdateColor: (Long, String) -> Unit = { _, _ -> }
+    onUpdateColor: (Long, String) -> Unit = { _, _ -> },
+    onLocate: (() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -238,7 +247,8 @@ fun DailyJournalCard(
                 onEdit = { onEdit(journal.id) },
                 onDetail = { onDetail(journal) },
                 onReport = { onSendReport(journal) },
-                onWord = { onExportWord(journal) }
+                onWord = { onExportWord(journal) },
+                onLocate = onLocate
             )
         }
     }
@@ -258,7 +268,8 @@ fun WaypointCard(
     onExportSpatial: ((WaypointEntity) -> Unit)? = null,
     onUpdateColor: (Long, String) -> Unit,
     onRename: (Long, String) -> Unit = { _, _ -> },
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onLocate: (() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().testTag("waypoint_card_${wp.id}"),
@@ -295,6 +306,7 @@ fun WaypointCard(
                     onDetail = { onDetail(wp) },
                     onReport = { onSendWaypointReport(wp) },
                     onExportSpatial = onExportSpatial?.let { { it(wp) } },
+                    onLocate = onLocate,
                     onNavigate = { onNavigate(GpsPoint(wp.latitude, wp.longitude)); onBack() }
                 )
             }
@@ -315,7 +327,8 @@ fun TrackLogCard(
     onExportSpatial: ((TrackLogEntity) -> Unit)? = null,
     onUpdateColor: (Long, String) -> Unit,
     onRename: (Long, String) -> Unit = { _, _ -> },
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onLocate: (() -> Unit)? = null
 ) {
     val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
     Card(
@@ -344,6 +357,7 @@ fun TrackLogCard(
                 onDetail = { onDetail(trk) },
                 onReport = { onSendTrackLogReport(trk) },
                 onExportSpatial = onExportSpatial?.let { { it(trk) } },
+                onLocate = onLocate,
                 onOpenMap = { onPreview(trk); onBack() }
             )
         }
@@ -362,7 +376,10 @@ fun PatrolLogCard(
     onExportWord: (PatrolLogEntity) -> Unit,
     onDetail: (PatrolLogEntity) -> Unit,
     onUpdateColor: (Long, String) -> Unit = { _, _ -> },
-    onRename: (Long, String) -> Unit = { _, _ -> }
+    onRename: (Long, String) -> Unit = { _, _ -> },
+    onNavigate: (GpsPoint) -> Unit = {},
+    onBack: () -> Unit = {},
+    onLocate: (() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().testTag("patrol_card_${pt.id}"),
@@ -371,35 +388,42 @@ fun PatrolLogCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f))
     ) {
-        Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            val firstPhoto = pt.photoPath?.split("|")?.firstOrNull { it.isNotEmpty() && it != "null" }
-            Box(modifier = Modifier.size(85.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f))) {
-                if (firstPhoto != null) {
-                    AsyncImage(model = firstPhoto, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                } else {
-                    Icon(Icons.Default.Book, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.align(Alignment.Center).size(36.dp))
-                }
-            }
-
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(pt.incidentType, fontWeight = FontWeight.Black, fontSize = 15.sp, color = MaterialTheme.colorScheme.error)
-                        if (!isGloballyVisible) Text("ĐANG ẨN TOÀN CỤC", color = Color.Red, fontSize = 9.sp, fontWeight = FontWeight.Black)
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                val firstPhoto = pt.photoPath?.split("|")?.firstOrNull { it.isNotEmpty() && it != "null" }
+                Box(modifier = Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f))) {
+                    if (firstPhoto != null) {
+                        AsyncImage(model = firstPhoto, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    } else {
+                        Icon(Icons.Default.Book, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.align(Alignment.Center).size(32.dp))
                     }
-                    CardStatusIcons(pt.isSynced, isVisible, { onToggleVisibility(pt.id) }, { onDelete(pt.id) })
                 }
-                
-                Text("Cán bộ: ${pt.leaderName}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("Vị trí: ${pt.violationLocation}", fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 
-                CardActionButtons(
-                    onEdit = { onEdit(pt.id) },
-                    onDetail = { onDetail(pt) },
-                    onReport = { onSendEmail(pt) },
-                    onWord = { onExportWord(pt) }
-                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(pt.incidentType.ifBlank { "Sự vụ #${pt.id}" }, fontWeight = FontWeight.Black, fontSize = 15.sp, color = MaterialTheme.colorScheme.error)
+                            if (!isGloballyVisible) Text("ĐANG ẨN TOÀN CỤC", color = Color.Red, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        }
+                        CardStatusIcons(pt.isSynced, isVisible, { onToggleVisibility(pt.id) }, { onDelete(pt.id) })
+                    }
+
+                    if (pt.leaderName.isNotBlank()) {
+                        Text("Cán bộ: ${pt.leaderName}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    if (pt.violationLocation.isNotBlank()) {
+                        Text("Vị trí: ${pt.violationLocation}", fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                }
             }
+            CardActionButtons(
+                onEdit = { onEdit(pt.id) },
+                onDetail = { onDetail(pt) },
+                onReport = { onSendEmail(pt) },
+                onWord = { onExportWord(pt) },
+                onLocate = onLocate,
+                onNavigate = { onNavigate(GpsPoint(pt.latitude, pt.longitude)); onBack() }
+            )
         }
     }
 }
@@ -417,7 +441,8 @@ fun PolygonCard(
     onExportSpatial: ((PolygonEntity) -> Unit)? = null,
     onUpdateColor: (Long, String) -> Unit,
     onRename: (Long, String) -> Unit = { _, _ -> },
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onLocate: (() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().testTag("polygon_card_${poly.id}"),
@@ -443,6 +468,7 @@ fun PolygonCard(
                 onDetail = { onDetail(poly) },
                 onReport = { onSendReport(poly) },
                 onExportSpatial = onExportSpatial?.let { { it(poly) } },
+                onLocate = onLocate,
                 onNavigate = { onNavigate(GpsPoint(poly.centroidLat, poly.centroidLon)); onBack() }
             )
         }
@@ -460,7 +486,10 @@ fun NaturalImpactLogCard(
     onReport: (com.baoverung.app.data.local.entity.NaturalImpactLogEntity) -> Unit,
     onExportWord: (com.baoverung.app.data.local.entity.NaturalImpactLogEntity) -> Unit,
     onDetail: (com.baoverung.app.data.local.entity.NaturalImpactLogEntity) -> Unit,
-    onUpdateColor: (Long, String) -> Unit = { _, _ -> }
+    onUpdateColor: (Long, String) -> Unit = { _, _ -> },
+    onNavigate: (GpsPoint) -> Unit = {},
+    onBack: () -> Unit = {},
+    onLocate: (() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -469,33 +498,41 @@ fun NaturalImpactLogCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         border = if (!isGloballyVisible) BorderStroke(1.dp, Color.Red.copy(alpha = 0.5f)) else BorderStroke(1.dp, Color(0xFFFBC02D).copy(alpha = 0.3f))
     ) {
-        Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            val firstPhoto = log.photoPath?.split("|")?.firstOrNull { it.isNotEmpty() && it != "null" }
-            Box(modifier = Modifier.size(85.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF9C4))) {
-                if (firstPhoto != null) {
-                    AsyncImage(model = firstPhoto, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                } else {
-                    Icon(Icons.Default.Warning, null, tint = Color(0xFFFBC02D), modifier = Modifier.align(Alignment.Center).size(36.dp))
-                }
-            }
-
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        val cause = if(log.cause=="Khác") log.otherCause else log.cause
-                        Text("TN ${log.id}: $cause", fontWeight = FontWeight.Black, fontSize = 15.sp, color = Color(0xFFF57F17), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        if (!isGloballyVisible) Text("ĐANG ẨN TOÀN CỤC", color = Color.Red, fontSize = 9.sp, fontWeight = FontWeight.Black)
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                val firstPhoto = log.photoPath?.split("|")?.firstOrNull { it.isNotEmpty() && it != "null" }
+                Box(modifier = Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF9C4))) {
+                    if (firstPhoto != null) {
+                        AsyncImage(model = firstPhoto, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    } else {
+                        Icon(Icons.Default.Warning, null, tint = Color(0xFFFBC02D), modifier = Modifier.align(Alignment.Center).size(32.dp))
                     }
-                    CardStatusIcons(log.isSynced, isVisible, { onToggleVisibility(log.id) }, { onDelete(log.id) })
                 }
-                Text("Diện tích: ${log.affectedArea}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                CardActionButtons(
-                    onEdit = { onEdit(log.id) },
-                    onDetail = { onDetail(log) },
-                    onReport = { onReport(log) },
-                    onWord = { onExportWord(log) }
-                )
+
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            val cause = if(log.cause=="Khác") log.otherCause else log.cause
+                            val displayCause = listOf(log.impactType, cause).filter { it.isNotBlank() }.joinToString(" - ").ifBlank { "Tác động TN #${log.id}" }
+                            Text(displayCause, fontWeight = FontWeight.Black, fontSize = 15.sp, color = Color(0xFFF57F17), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            if (!isGloballyVisible) Text("ĐANG ẨN TOÀN CỤC", color = Color.Red, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        }
+                        CardStatusIcons(log.isSynced, isVisible, { onToggleVisibility(log.id) }, { onDelete(log.id) })
+                    }
+                    val areaLabel = if (log.affectedArea.isNotBlank()) log.affectedArea else if (log.affectedAreaHa > 0) "${log.affectedAreaHa} ha" else ""
+                    if (areaLabel.isNotBlank()) {
+                        Text("Diện tích: $areaLabel", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
+            CardActionButtons(
+                onEdit = { onEdit(log.id) },
+                onDetail = { onDetail(log) },
+                onReport = { onReport(log) },
+                onWord = { onExportWord(log) },
+                onLocate = onLocate,
+                onNavigate = { onNavigate(GpsPoint(log.latitude, log.longitude)); onBack() }
+            )
         }
     }
 }
@@ -511,7 +548,10 @@ fun FloraFaunaLogCard(
     onReport: (com.baoverung.app.data.local.entity.FloraFaunaLogEntity) -> Unit,
     onExportWord: (com.baoverung.app.data.local.entity.FloraFaunaLogEntity) -> Unit,
     onDetail: (com.baoverung.app.data.local.entity.FloraFaunaLogEntity) -> Unit,
-    onUpdateColor: (Long, String) -> Unit = { _, _ -> }
+    onUpdateColor: (Long, String) -> Unit = { _, _ -> },
+    onNavigate: (GpsPoint) -> Unit = {},
+    onBack: () -> Unit = {},
+    onLocate: (() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -520,32 +560,39 @@ fun FloraFaunaLogCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         border = if (!isGloballyVisible) BorderStroke(1.dp, Color.Red.copy(alpha = 0.5f)) else BorderStroke(1.dp, Color(0xFF2E7D32).copy(alpha = 0.3f))
     ) {
-        Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            val firstPhoto = log.photoPath?.split("|")?.firstOrNull { it.isNotEmpty() && it != "null" }
-            Box(modifier = Modifier.size(85.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE8F5E9))) {
-                if (firstPhoto != null) {
-                    AsyncImage(model = firstPhoto, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                } else {
-                    Icon(Icons.Default.Eco, null, tint = Color(0xFF2E7D32), modifier = Modifier.align(Alignment.Center).size(36.dp))
-                }
-            }
-
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("ĐTV ${log.id}: ${log.appearanceDescription}", fontWeight = FontWeight.Black, fontSize = 15.sp, color = Color(0xFF2E7D32), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        if (!isGloballyVisible) Text("ĐANG ẨN TOÀN CỤC", color = Color.Red, fontSize = 9.sp, fontWeight = FontWeight.Black)
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                val firstPhoto = log.photoPath?.split("|")?.firstOrNull { it.isNotEmpty() && it != "null" }
+                Box(modifier = Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE8F5E9))) {
+                    if (firstPhoto != null) {
+                        AsyncImage(model = firstPhoto, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    } else {
+                        Icon(Icons.Default.Eco, null, tint = Color(0xFF2E7D32), modifier = Modifier.align(Alignment.Center).size(32.dp))
                     }
-                    CardStatusIcons(log.isSynced, isVisible, { onToggleVisibility(log.id) }, { onDelete(log.id) })
                 }
-                Text("Số lượng: ${log.count}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                CardActionButtons(
-                    onEdit = { onEdit(log.id) },
-                    onDetail = { onDetail(log) },
-                    onReport = { onReport(log) },
-                    onWord = { onExportWord(log) }
-                )
+
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            val ffTitle = log.vietnameseName.ifBlank { log.scientificName.ifBlank { log.appearanceDescription } }.ifBlank { "ĐTV #${log.id}" }
+                            Text(ffTitle, fontWeight = FontWeight.Black, fontSize = 15.sp, color = Color(0xFF2E7D32), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            if (!isGloballyVisible) Text("ĐANG ẨN TOÀN CỤC", color = Color.Red, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        }
+                        CardStatusIcons(log.isSynced, isVisible, { onToggleVisibility(log.id) }, { onDelete(log.id) })
+                    }
+                    if (log.count.isNotBlank()) {
+                        Text("Số lượng: ${log.count}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
+            CardActionButtons(
+                onEdit = { onEdit(log.id) },
+                onDetail = { onDetail(log) },
+                onReport = { onReport(log) },
+                onWord = { onExportWord(log) },
+                onLocate = onLocate,
+                onNavigate = { onNavigate(GpsPoint(log.latitude, log.longitude)); onBack() }
+            )
         }
     }
 }
@@ -721,7 +768,9 @@ fun WaypointsAndTracksScreen(
     onSendFloraFaunaReport: (com.baoverung.app.data.local.entity.FloraFaunaLogEntity) -> Unit = {},
     onSendNaturalImpactReport: (com.baoverung.app.data.local.entity.NaturalImpactLogEntity) -> Unit = {},
     onSendDailyReportByDate: (String) -> Unit = {},
+    onDeleteAllDataByDate: (String) -> Unit = {},
     onExportSpatialData: (Any, SpatialExportFormat) -> Unit = { _, _ -> },
+    onLocateItem: (Any) -> Unit = {},
     onNavigateToPoint: (GpsPoint) -> Unit,
     onPreviewTrackLog: (TrackLogEntity) -> Unit = {},
     onSendEmailPatrolLog: (PatrolLogEntity) -> Unit = {},
@@ -775,6 +824,14 @@ fun WaypointsAndTracksScreen(
     var renameItem by remember { mutableStateOf<Pair<Long, String>?>(null) } 
     var renameType by remember { mutableStateOf("") } 
     var exportSpatialTarget by remember { mutableStateOf<Any?>(null) }
+    val expandedDates = remember { mutableStateMapOf<String, Boolean>() }
+    var pendingDeleteDate by remember { mutableStateOf<Pair<String, Int>?>(null) }
+
+    LaunchedEffect(selectedTab) {
+        if (selectedTab != 0) {
+            expandedDates.clear()
+        }
+    }
 
     val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()) }
 
@@ -855,16 +912,42 @@ fun WaypointsAndTracksScreen(
             
             when (selectedTab) {
                 0 -> { // THEO NGÀY
-                    val allItemsByDate = remember(waypoints, trackLogs, patrolLogs, polygons, floraFaunaLogs, naturalImpactLogs) {
+                    val allItemsByDate = remember(waypoints, trackLogs, patrolLogs, polygons, floraFaunaLogs, naturalImpactLogs, dailyJournals) {
                         val map = mutableMapOf<String, MutableList<Any>>()
                         val dateFmt = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                        val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                        fun itemTimestamp(obj: Any): Long = when (obj) {
+                            is WaypointEntity -> obj.timestampUtc
+                            is TrackLogEntity -> obj.startTimeUtc
+                            is PatrolLogEntity -> obj.discoveryTimeUtc
+                            is com.baoverung.app.data.local.entity.FloraFaunaLogEntity -> obj.timestampUtc
+                            is com.baoverung.app.data.local.entity.NaturalImpactLogEntity -> obj.timestampUtc
+                            is PolygonEntity -> obj.timestampUtc
+                            is DailyJournalEntity -> obj.timestampUtc
+                            else -> 0L
+                        }
                         waypoints.forEach { map.getOrPut(dateFmt.format(Date(it.timestampUtc))) { mutableListOf() }.add(it) }
                         trackLogs.forEach { map.getOrPut(dateFmt.format(Date(it.startTimeUtc))) { mutableListOf() }.add(it) }
                         patrolLogs.forEach { map.getOrPut(dateFmt.format(Date(it.discoveryTimeUtc))) { mutableListOf() }.add(it) }
                         floraFaunaLogs.forEach { map.getOrPut(dateFmt.format(Date(it.timestampUtc))) { mutableListOf() }.add(it) }
                         naturalImpactLogs.forEach { map.getOrPut(dateFmt.format(Date(it.timestampUtc))) { mutableListOf() }.add(it) }
                         polygons.forEach { map.getOrPut(dateFmt.format(Date(it.timestampUtc))) { mutableListOf() }.add(it) }
-                        map.entries.sortedByDescending { it.key }.toList()
+                        dailyJournals.forEach { journal ->
+                            val dateKey = try {
+                                when {
+                                    journal.dateStr.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) ->
+                                        isoFmt.parse(journal.dateStr)?.let { dateFmt.format(it) }
+                                    journal.dateStr.matches(Regex("\\d{2}/\\d{2}/\\d{4}")) -> journal.dateStr
+                                    else -> null
+                                }
+                            } catch (_: Exception) { null } ?: dateFmt.format(Date(journal.timestampUtc))
+                            map.getOrPut(dateKey) { mutableListOf() }.add(journal)
+                        }
+                        map.entries
+                            .map { entry -> entry.key to entry.value.sortedByDescending { itemTimestamp(it) } }
+                            .sortedByDescending { (key, _) ->
+                                try { dateFmt.parse(key)?.time ?: 0L } catch (_: Exception) { 0L }
+                            }
                     }
                     if (allItemsByDate.isEmpty()) {
                         EmptyDataTabGuide(
@@ -874,32 +957,134 @@ fun WaypointsAndTracksScreen(
                             onAction = onBack
                         )
                     } else {
-                        LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                            contentPadding = PaddingValues(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             allItemsByDate.forEach { (date, items) ->
-                                item {
-                                    Surface(color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f), shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                            Text(text = "NGÀY $date (${items.size} mục)", modifier = Modifier.padding(8.dp), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-                                            TextButton(onClick = { onSendDailyReportByDate(date) }) {
-                                                Icon(Icons.Default.Send, null, modifier = Modifier.size(14.dp))
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text("BÁO CÁO NGÀY", fontSize = 10.sp)
+                                val isExpanded = expandedDates[date] == true
+                                item(key = "header_$date") {
+                                    Surface(
+                                        color = if (isExpanded) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+                                                else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (isExpanded) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { expandedDates[date] = !isExpanded }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.weight(1f),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,
+                                                    contentDescription = if (isExpanded) "Thu gọn" else "Mở rộng",
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(22.dp)
+                                                )
+                                                Text(
+                                                    text = "NGÀY $date (${items.size} mục)",
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    fontSize = 13.sp,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                IconButton(
+                                                    onClick = { onSendDailyReportByDate(date) },
+                                                    modifier = Modifier.size(36.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Filled.Send,
+                                                        contentDescription = "Báo cáo toàn bộ dữ liệu ngày $date",
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(19.dp)
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = { pendingDeleteDate = date to items.size },
+                                                    modifier = Modifier.size(36.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.DeleteSweep,
+                                                        contentDescription = "Xóa toàn bộ dữ liệu ngày $date",
+                                                        tint = MaterialTheme.colorScheme.error,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
-                                items(items) { item ->
-                                    when (item) {
-                                        is WaypointEntity -> WaypointCard(item, !hiddenWaypointIds.contains(item.id), if (!item.photoPath.isNullOrEmpty()) showImagesGlobal else showPointsGlobal, activeSystemName, onToggleWaypointVisibility, onDeleteWaypoint, onNavigateToPoint, { selectedWaypointForDetail = it }, onSendWaypointReport, { exportSpatialTarget = it }, onUpdateWaypointColor, { id, title -> renameItem = id to title; renameType = "WAYPOINT" }, onBack)
-                                        is TrackLogEntity -> TrackLogCard(item, !hiddenTrackLogIds.contains(item.id), if (item.category == "GPX") showTracklogsGlobal else showLinesGlobal, onToggleTrackLogVisibility, onDeleteTrackLog, onPreviewTrackLog, { selectedTrackForDetail = it }, onSendTrackLogReport, { exportSpatialTarget = it }, onUpdateTrackLogColor, { id, title -> renameItem = id to title; renameType = "TRACK" }, onBack)
-                                        is PatrolLogEntity -> PatrolLogCard(item, !hiddenPatrolLogIds.contains(item.id), showIncidentsGlobal, onTogglePatrolLogVisibility, onDeletePatrolLog, onEditPatrolLog, onSendEmailPatrolLog, onExportPatrolLogWord, { selectedPatrolForDetail = it }, onUpdatePatrolLogColor, { id, title -> renameItem = id to title; renameType = "PATROL" })
-                                        is com.baoverung.app.data.local.entity.FloraFaunaLogEntity -> FloraFaunaLogCard(item, !hiddenFloraFaunaIds.contains(item.id), showFloraFaunaGlobal, onToggleFloraFaunaVisibility, onDeleteFloraFaunaLog, onEditFloraFaunaLog, onSendFloraFaunaReport, onExportFloraFaunaWord, { selectedFloraFaunaForDetail = it }, onUpdateFloraFaunaColor)
-                                        is com.baoverung.app.data.local.entity.NaturalImpactLogEntity -> NaturalImpactLogCard(item, !hiddenNaturalImpactIds.contains(item.id), showNaturalImpactGlobal, onToggleNaturalImpactVisibility, onDeleteNaturalImpactLog, onEditNaturalImpactLog, onSendNaturalImpactReport, onExportNaturalImpactWord, { selectedNaturalImpactForDetail = it }, onUpdateNaturalImpactColor)
-                                        is PolygonEntity -> PolygonCard(item, !hiddenPolygonIds.contains(item.id), showPolygonsGlobal, onTogglePolygonVisibility, onDeletePolygon, onNavigateToPoint, { selectedPolygonForDetail = it }, onSendPolygonReport, { exportSpatialTarget = it }, onUpdatePolygonColor, { id, title -> renameItem = id to title; renameType = "POLYGON" }, onBack)
+                                if (isExpanded) {
+                                    val dayGeoItem = items.firstOrNull { obj ->
+                                        (obj is WaypointEntity && (obj.latitude != 0.0 || obj.longitude != 0.0)) ||
+                                            (obj is PatrolLogEntity && (obj.latitude != 0.0 || obj.longitude != 0.0)) ||
+                                            (obj is com.baoverung.app.data.local.entity.FloraFaunaLogEntity && (obj.latitude != 0.0 || obj.longitude != 0.0)) ||
+                                            (obj is com.baoverung.app.data.local.entity.NaturalImpactLogEntity && (obj.latitude != 0.0 || obj.longitude != 0.0)) ||
+                                            (obj is PolygonEntity && (obj.centroidLat != 0.0 || obj.centroidLon != 0.0)) ||
+                                            obj is TrackLogEntity
+                                    }
+                                    items(items) { item ->
+                                        when (item) {
+                                            is WaypointEntity -> WaypointCard(item, !hiddenWaypointIds.contains(item.id), if (!item.photoPath.isNullOrEmpty()) showImagesGlobal else showPointsGlobal, activeSystemName, onToggleWaypointVisibility, onDeleteWaypoint, onNavigateToPoint, { selectedWaypointForDetail = it }, onSendWaypointReport, { exportSpatialTarget = it }, onUpdateWaypointColor, { id, title -> renameItem = id to title; renameType = "WAYPOINT" }, onBack) { onLocateItem(item) }
+                                            is TrackLogEntity -> TrackLogCard(item, !hiddenTrackLogIds.contains(item.id), if (item.category == "GPX") showTracklogsGlobal else showLinesGlobal, onToggleTrackLogVisibility, onDeleteTrackLog, onPreviewTrackLog, { selectedTrackForDetail = it }, onSendTrackLogReport, { exportSpatialTarget = it }, onUpdateTrackLogColor, { id, title -> renameItem = id to title; renameType = "TRACK" }, onBack) { onLocateItem(item) }
+                                            is PatrolLogEntity -> PatrolLogCard(item, !hiddenPatrolLogIds.contains(item.id), showIncidentsGlobal, onTogglePatrolLogVisibility, onDeletePatrolLog, onEditPatrolLog, onSendEmailPatrolLog, onExportPatrolLogWord, { selectedPatrolForDetail = it }, onUpdatePatrolLogColor, { id, title -> renameItem = id to title; renameType = "PATROL" }, onNavigateToPoint, onBack) { onLocateItem(item) }
+                                            is com.baoverung.app.data.local.entity.FloraFaunaLogEntity -> FloraFaunaLogCard(item, !hiddenFloraFaunaIds.contains(item.id), showFloraFaunaGlobal, onToggleFloraFaunaVisibility, onDeleteFloraFaunaLog, onEditFloraFaunaLog, onSendFloraFaunaReport, onExportFloraFaunaWord, { selectedFloraFaunaForDetail = it }, onUpdateFloraFaunaColor, onNavigateToPoint, onBack) { onLocateItem(item) }
+                                            is com.baoverung.app.data.local.entity.NaturalImpactLogEntity -> NaturalImpactLogCard(item, !hiddenNaturalImpactIds.contains(item.id), showNaturalImpactGlobal, onToggleNaturalImpactVisibility, onDeleteNaturalImpactLog, onEditNaturalImpactLog, onSendNaturalImpactReport, onExportNaturalImpactWord, { selectedNaturalImpactForDetail = it }, onUpdateNaturalImpactColor, onNavigateToPoint, onBack) { onLocateItem(item) }
+                                            is PolygonEntity -> PolygonCard(item, !hiddenPolygonIds.contains(item.id), showPolygonsGlobal, onTogglePolygonVisibility, onDeletePolygon, onNavigateToPoint, { selectedPolygonForDetail = it }, onSendPolygonReport, { exportSpatialTarget = it }, onUpdatePolygonColor, { id, title -> renameItem = id to title; renameType = "POLYGON" }, onBack) { onLocateItem(item) }
+                                            is DailyJournalEntity -> DailyJournalCard(item, true, showDailyJournalsGlobal, onDeleteDailyJournal, onEditDailyJournal, onExportDailyJournalWord, { selectedJournalForDetail = it }, onSendDailyJournalReport, onUpdateDailyJournalColor, onLocate = dayGeoItem?.let { geo -> { onLocateItem(geo) } })
+                                        }
                                     }
                                 }
                             }
                         }
+                    }
+
+                    pendingDeleteDate?.let { (dateToDelete, itemCount) ->
+                        AlertDialog(
+                            onDismissRequest = { pendingDeleteDate = null },
+                            icon = { Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                            title = { Text("Xóa toàn bộ dữ liệu ngày $dateToDelete?", fontWeight = FontWeight.Bold) },
+                            text = {
+                                Text("Bạn có chắc chắn muốn xóa toàn bộ $itemCount mục dữ liệu (bao gồm điểm, hình ảnh, tracklog, đường/vùng và nhật ký) của ngày $dateToDelete không? Hành động này không thể hoàn tác.")
+                            },
+                            confirmButton = {
+                                TextButton(
+                                    onClick = {
+                                        expandedDates.remove(dateToDelete)
+                                        pendingDeleteDate = null
+                                        onDeleteAllDataByDate(dateToDelete)
+                                    },
+                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                                ) {
+                                    Text("XÓA TẤT CẢ", fontWeight = FontWeight.Bold)
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { pendingDeleteDate = null }) {
+                                    Text("HỦY")
+                                }
+                            }
+                        )
                     }
                 }
                 1 -> { // HÌNH ẢNH
@@ -913,7 +1098,7 @@ fun WaypointsAndTracksScreen(
                         )
                     } else {
                         LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(photoWaypoints) { wp -> WaypointCard(wp, !hiddenWaypointIds.contains(wp.id), showImagesGlobal, activeSystemName, onToggleWaypointVisibility, onDeleteWaypoint, onNavigateToPoint, { selectedWaypointForDetail = it }, onSendWaypointReport, { exportSpatialTarget = it }, onUpdateWaypointColor, { id, title -> renameItem = id to title; renameType = "WAYPOINT" }, onBack) }
+                            items(photoWaypoints) { wp -> WaypointCard(wp, !hiddenWaypointIds.contains(wp.id), showImagesGlobal, activeSystemName, onToggleWaypointVisibility, onDeleteWaypoint, onNavigateToPoint, { selectedWaypointForDetail = it }, onSendWaypointReport, { exportSpatialTarget = it }, onUpdateWaypointColor, { id, title -> renameItem = id to title; renameType = "WAYPOINT" }, onBack) { onLocateItem(wp) } }
                         }
                     }
                 }
@@ -928,7 +1113,7 @@ fun WaypointsAndTracksScreen(
                         )
                     } else {
                         LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(simplePoints) { wp -> WaypointCard(wp, !hiddenWaypointIds.contains(wp.id), showPointsGlobal, activeSystemName, onToggleWaypointVisibility, onDeleteWaypoint, onNavigateToPoint, { selectedWaypointForDetail = it }, onSendWaypointReport, { exportSpatialTarget = it }, onUpdateWaypointColor, { id, title -> renameItem = id to title; renameType = "WAYPOINT" }, onBack) }
+                            items(simplePoints) { wp -> WaypointCard(wp, !hiddenWaypointIds.contains(wp.id), showPointsGlobal, activeSystemName, onToggleWaypointVisibility, onDeleteWaypoint, onNavigateToPoint, { selectedWaypointForDetail = it }, onSendWaypointReport, { exportSpatialTarget = it }, onUpdateWaypointColor, { id, title -> renameItem = id to title; renameType = "WAYPOINT" }, onBack) { onLocateItem(wp) } }
                         }
                     }
                 }
@@ -943,7 +1128,7 @@ fun WaypointsAndTracksScreen(
                         )
                     } else {
                         LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(gpxTracks) { trk -> TrackLogCard(trk, !hiddenTrackLogIds.contains(trk.id), showTracklogsGlobal, onToggleTrackLogVisibility, onDeleteTrackLog, onPreviewTrackLog, { selectedTrackForDetail = it }, onSendTrackLogReport, { exportSpatialTarget = it }, onUpdateTrackLogColor, { id, title -> renameItem = id to title; renameType = "TRACK" }, onBack) }
+                            items(gpxTracks) { trk -> TrackLogCard(trk, !hiddenTrackLogIds.contains(trk.id), showTracklogsGlobal, onToggleTrackLogVisibility, onDeleteTrackLog, onPreviewTrackLog, { selectedTrackForDetail = it }, onSendTrackLogReport, { exportSpatialTarget = it }, onUpdateTrackLogColor, { id, title -> renameItem = id to title; renameType = "TRACK" }, onBack) { onLocateItem(trk) } }
                         }
                     }
                 }
@@ -962,14 +1147,17 @@ fun WaypointsAndTracksScreen(
                         )
                     } else {
                         LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(lineTracks) { trk -> TrackLogCard(trk, !hiddenTrackLogIds.contains(trk.id), showLinesGlobal, onToggleTrackLogVisibility, onDeleteTrackLog, onPreviewTrackLog, { selectedTrackForDetail = it }, onSendTrackLogReport, { exportSpatialTarget = it }, onUpdateTrackLogColor, { id, title -> renameItem = id to title; renameType = "TRACK" }, onBack) }
+                            items(lineTracks) { trk -> TrackLogCard(trk, !hiddenTrackLogIds.contains(trk.id), showLinesGlobal, onToggleTrackLogVisibility, onDeleteTrackLog, onPreviewTrackLog, { selectedTrackForDetail = it }, onSendTrackLogReport, { exportSpatialTarget = it }, onUpdateTrackLogColor, { id, title -> renameItem = id to title; renameType = "TRACK" }, onBack) { onLocateItem(trk) } }
                         }
                     }
                 }
-                5 -> { // VÙNG - Không hiển thị file GIS đã sửa (chỉ lưu ở tab ĐÃ SỬA)
+                5 -> { // VÙNG - Không hiển thị vùng đã sửa hoặc file GIS đã sửa (chỉ lưu ở tab ĐÃ SỬA)
                     val sortedPolygons = polygons.filter {
                         !it.title.startsWith("Gis ", ignoreCase = true) &&
                             !it.title.startsWith("GIS_") &&
+                            !it.title.contains("Đã sửa", ignoreCase = true) &&
+                            !it.description.contains("Đã sửa", ignoreCase = true) &&
+                            !it.description.contains("[ĐÃ SỬA]", ignoreCase = true) &&
                             !it.description.contains("Dữ liệu GIS đã sửa", ignoreCase = true) &&
                             !it.description.contains("Dữ liệu sửa từ GIS", ignoreCase = true)
                     }.sortedByDescending { it.timestampUtc }
@@ -982,7 +1170,7 @@ fun WaypointsAndTracksScreen(
                         )
                     } else {
                         LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(sortedPolygons) { poly -> PolygonCard(poly, !hiddenPolygonIds.contains(poly.id), showPolygonsGlobal, onTogglePolygonVisibility, onDeletePolygon, onNavigateToPoint, { selectedPolygonForDetail = it }, onSendPolygonReport, { exportSpatialTarget = it }, onUpdatePolygonColor, { id, title -> renameItem = id to title; renameType = "POLYGON" }, onBack) }
+                            items(sortedPolygons) { poly -> PolygonCard(poly, !hiddenPolygonIds.contains(poly.id), showPolygonsGlobal, onTogglePolygonVisibility, onDeletePolygon, onNavigateToPoint, { selectedPolygonForDetail = it }, onSendPolygonReport, { exportSpatialTarget = it }, onUpdatePolygonColor, { id, title -> renameItem = id to title; renameType = "POLYGON" }, onBack) { onLocateItem(poly) } }
                         }
                     }
                 }
@@ -997,7 +1185,7 @@ fun WaypointsAndTracksScreen(
                         )
                     } else {
                         LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(sortedPatrols) { pt -> PatrolLogCard(pt, !hiddenPatrolLogIds.contains(pt.id), showIncidentsGlobal, onTogglePatrolLogVisibility, onDeletePatrolLog, onEditPatrolLog, onSendEmailPatrolLog, onExportPatrolLogWord, { selectedPatrolForDetail = it }, onUpdatePatrolLogColor, { id, title -> renameItem = id to title; renameType = "PATROL" }) }
+                            items(sortedPatrols) { pt -> PatrolLogCard(pt, !hiddenPatrolLogIds.contains(pt.id), showIncidentsGlobal, onTogglePatrolLogVisibility, onDeletePatrolLog, onEditPatrolLog, onSendEmailPatrolLog, onExportPatrolLogWord, { selectedPatrolForDetail = it }, onUpdatePatrolLogColor, { id, title -> renameItem = id to title; renameType = "PATROL" }, onNavigateToPoint, onBack) { onLocateItem(pt) } }
                         }
                     }
                 }
@@ -1012,7 +1200,7 @@ fun WaypointsAndTracksScreen(
                         )
                     } else {
                         LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(sortedFloraFauna) { log -> FloraFaunaLogCard(log, !hiddenFloraFaunaIds.contains(log.id), showFloraFaunaGlobal, onToggleFloraFaunaVisibility, onDeleteFloraFaunaLog, onEditFloraFaunaLog, onSendFloraFaunaReport, onExportFloraFaunaWord, { selectedFloraFaunaForDetail = it }, onUpdateFloraFaunaColor) }
+                            items(sortedFloraFauna) { log -> FloraFaunaLogCard(log, !hiddenFloraFaunaIds.contains(log.id), showFloraFaunaGlobal, onToggleFloraFaunaVisibility, onDeleteFloraFaunaLog, onEditFloraFaunaLog, onSendFloraFaunaReport, onExportFloraFaunaWord, { selectedFloraFaunaForDetail = it }, onUpdateFloraFaunaColor, onNavigateToPoint, onBack) { onLocateItem(log) } }
                         }
                     }
                 }
@@ -1027,7 +1215,7 @@ fun WaypointsAndTracksScreen(
                         )
                     } else {
                         LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(sortedNaturalImpacts) { log -> NaturalImpactLogCard(log, !hiddenNaturalImpactIds.contains(log.id), showNaturalImpactGlobal, onToggleNaturalImpactVisibility, onDeleteNaturalImpactLog, onEditNaturalImpactLog, onSendNaturalImpactReport, onExportNaturalImpactWord, { selectedNaturalImpactForDetail = it }, onUpdateNaturalImpactColor) }
+                            items(sortedNaturalImpacts) { log -> NaturalImpactLogCard(log, !hiddenNaturalImpactIds.contains(log.id), showNaturalImpactGlobal, onToggleNaturalImpactVisibility, onDeleteNaturalImpactLog, onEditNaturalImpactLog, onSendNaturalImpactReport, onExportNaturalImpactWord, { selectedNaturalImpactForDetail = it }, onUpdateNaturalImpactColor, onNavigateToPoint, onBack) { onLocateItem(log) } }
                         }
                     }
                 }
@@ -1041,8 +1229,39 @@ fun WaypointsAndTracksScreen(
                             onAction = onBack
                         )
                     } else {
+                        val dateFmtLocal = remember { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()) }
+                        val isoFmtLocal = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
                         LazyColumn(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(sortedJournals) { journal -> DailyJournalCard(journal, true, showDailyJournalsGlobal, onDeleteDailyJournal, onEditDailyJournal, onExportDailyJournalWord, { selectedJournalForDetail = it }, onSendDailyJournalReport, onUpdateDailyJournalColor) }
+                            items(sortedJournals) { journal ->
+                                val targetDayKey = remember(journal.id, journal.dateStr, journal.timestampUtc) {
+                                    when {
+                                        journal.dateStr.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) ->
+                                            runCatching { isoFmtLocal.parse(journal.dateStr)?.let { dateFmtLocal.format(it) } }.getOrNull()
+                                        journal.dateStr.matches(Regex("\\d{2}/\\d{2}/\\d{4}")) -> journal.dateStr
+                                        else -> null
+                                    } ?: dateFmtLocal.format(Date(journal.timestampUtc))
+                                }
+                                val dayGeo = remember(targetDayKey, waypoints, patrolLogs, floraFaunaLogs, naturalImpactLogs, polygons, trackLogs) {
+                                    waypoints.firstOrNull { dateFmtLocal.format(Date(it.timestampUtc)) == targetDayKey && (it.latitude != 0.0 || it.longitude != 0.0) }
+                                        ?: patrolLogs.firstOrNull { dateFmtLocal.format(Date(it.discoveryTimeUtc)) == targetDayKey && (it.latitude != 0.0 || it.longitude != 0.0) }
+                                        ?: floraFaunaLogs.firstOrNull { dateFmtLocal.format(Date(it.timestampUtc)) == targetDayKey && (it.latitude != 0.0 || it.longitude != 0.0) }
+                                        ?: naturalImpactLogs.firstOrNull { dateFmtLocal.format(Date(it.timestampUtc)) == targetDayKey && (it.latitude != 0.0 || it.longitude != 0.0) }
+                                        ?: polygons.firstOrNull { dateFmtLocal.format(Date(it.timestampUtc)) == targetDayKey && (it.centroidLat != 0.0 || it.centroidLon != 0.0) }
+                                        ?: trackLogs.firstOrNull { dateFmtLocal.format(Date(it.startTimeUtc)) == targetDayKey }
+                                }
+                                DailyJournalCard(
+                                    journal = journal,
+                                    isVisible = true,
+                                    isGloballyVisible = showDailyJournalsGlobal,
+                                    onDelete = onDeleteDailyJournal,
+                                    onEdit = onEditDailyJournal,
+                                    onExportWord = onExportDailyJournalWord,
+                                    onDetail = { selectedJournalForDetail = it },
+                                    onSendReport = onSendDailyJournalReport,
+                                    onUpdateColor = onUpdateDailyJournalColor,
+                                    onLocate = dayGeo?.let { geo -> { onLocateItem(geo) } }
+                                )
+                            }
                         }
                     }
                 }
@@ -1120,7 +1339,8 @@ fun WaypointsAndTracksScreen(
                                         onExportSpatial = { exportSpatialTarget = it },
                                         onUpdateColor = onUpdatePolygonColor,
                                         onRename = { id, title -> renameItem = id to title; renameType = "POLYGON" },
-                                        onBack = onBack
+                                        onBack = onBack,
+                                        onLocate = { onLocateItem(item) }
                                     )
                                     is TrackLogEntity -> TrackLogCard(
                                         trk = item,
@@ -1134,7 +1354,8 @@ fun WaypointsAndTracksScreen(
                                         onExportSpatial = { exportSpatialTarget = it },
                                         onUpdateColor = onUpdateTrackLogColor,
                                         onRename = { id, title -> renameItem = id to title; renameType = "TRACK" },
-                                        onBack = onBack
+                                        onBack = onBack,
+                                        onLocate = { onLocateItem(item) }
                                     )
                                 }
                             }
@@ -1176,16 +1397,27 @@ fun WaypointsAndTracksScreen(
 
         if (selectedWaypointForDetail != null) {
             val wp = selectedWaypointForDetail!!
+            val isPhoto = !wp.photoPath.isNullOrEmpty() && wp.photoPath != "null"
             val (vx, vy) = CoordinateSystemConverter.fromWgs84(wp.latitude, wp.longitude, activeSystemObj)
-            AlertDialog(onDismissRequest = { selectedWaypointForDetail = null }, title = { Text("CHI TIẾT ĐIỂM KHẢO SÁT", fontWeight = FontWeight.Bold) },
+            AlertDialog(
+                onDismissRequest = { selectedWaypointForDetail = null },
+                title = { Text(if (isPhoto) "CHI TIẾT HÌNH ẢNH THỰC ĐỊA" else "CHI TIẾT ĐIỂM KHẢO SÁT", fontWeight = FontWeight.Bold) },
                 text = { Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!wp.photoPath.isNullOrEmpty() && wp.photoPath != "null") { AsyncImage(model = wp.photoPath, contentDescription = null, modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(8.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
-                        Text(wp.title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary); Text(wp.description); HorizontalDivider()
+                        if (isPhoto) { DetailPhotoGallery(photoPath = wp.photoPath) }
+                        Text(wp.title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        if (wp.description.isNotBlank()) Text(wp.description)
+                        HorizontalDivider()
                         Text("Tọa độ phẳng: x=${String.format("%.2f", vx)}, y=${String.format("%.2f", vy)} ($activeSystemName)", fontWeight = FontWeight.Bold)
                         Text("Thời gian: ${dateFormat.format(Date(wp.timestampUtc))}")
                     }
                 },
-                confirmButton = { Button(onClick = { onNavigateToPoint(GpsPoint(wp.latitude, wp.longitude)); selectedWaypointForDetail = null; onBack() }) { Text("DẪN ĐƯỜNG") } },
+                confirmButton = {
+                    Button(onClick = { onNavigateToPoint(GpsPoint(wp.latitude, wp.longitude)); selectedWaypointForDetail = null; onBack() }) {
+                        Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("DẪN ĐƯỜNG")
+                    }
+                },
                 dismissButton = { TextButton(onClick = { selectedWaypointForDetail = null }) { Text("ĐÓNG") } }
             )
         }
@@ -1193,17 +1425,39 @@ fun WaypointsAndTracksScreen(
         if (selectedPatrolForDetail != null) {
             val pt = selectedPatrolForDetail!!
             val (vx, vy) = CoordinateSystemConverter.fromWgs84(pt.latitude, pt.longitude, activeSystemObj)
+            val tkKhLo = listOfNotNull(
+                pt.compartment.trim().takeIf { it.isNotEmpty() }?.let { "TK $it" },
+                pt.subCompartment.trim().takeIf { it.isNotEmpty() }?.let { "Khoảnh $it" },
+                pt.plot.trim().takeIf { it.isNotEmpty() }?.let { "Lô $it" }
+            ).joinToString(", ")
             AlertDialog(onDismissRequest = { selectedPatrolForDetail = null }, title = { Text("CHI TIẾT NHẬT KÝ TUẦN TRA", fontWeight = FontWeight.Bold) },
                 text = { Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val firstPhoto = pt.photoPath?.split("|")?.firstOrNull { it.isNotEmpty() && it != "null" }
-                        if (firstPhoto != null) { AsyncImage(model = firstPhoto, contentDescription = null, modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(8.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+                        if (!pt.photoPath.isNullOrBlank()) { DetailPhotoGallery(photoPath = pt.photoPath) }
                         Text(pt.incidentType, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
-                        Text("Cán bộ: ${pt.leaderName}"); Text("Địa điểm: ${pt.violationLocation}")
+                        if (pt.leaderName.isNotBlank()) Text("Cán bộ: ${pt.leaderName}")
+                        if (pt.violationLocation.isNotBlank()) Text("Địa điểm: ${pt.violationLocation}")
+                        if (tkKhLo.isNotBlank()) Text("Tiểu khu / Khoảnh / Lô: $tkKhLo")
+                        if (pt.forestCategory.isNotBlank()) Text("Loại rừng: ${pt.forestCategory}")
+                        if (pt.forestOwner.isNotBlank()) Text("Lâm phần: ${pt.forestOwner}")
+                        if (pt.confiscatedTools.isNotBlank()) Text("Tang vật: ${pt.confiscatedTools}")
+                        if (pt.confiscatedVolume.isNotBlank()) Text("Khối lượng: ${pt.confiscatedVolume}")
+                        if (pt.onSiteAction.isNotBlank()) Text("Xử lý: ${pt.onSiteAction}")
+                        if (pt.notes.isNotBlank()) Text("Ghi chú: ${pt.notes}")
+                        if (pt.mapExtractPdfPath.isNotBlank()) {
+                            val names = pt.mapExtractPdfPath.split("|").filter { it.isNotBlank() }.joinToString(", ") { java.io.File(it).name }
+                            Text("Sơ đồ trích lục: $names", color = MaterialTheme.colorScheme.primary)
+                        }
                         Text("Thời gian: ${dateFormat.format(Date(pt.discoveryTimeUtc))}"); HorizontalDivider()
                         Text("Tọa độ phẳng: x=${String.format("%.2f", vx)}, y=${String.format("%.2f", vy)} ($activeSystemName)")
                     }
                 },
-                confirmButton = { Button(onClick = { onNavigateToPoint(GpsPoint(pt.latitude, pt.longitude)); selectedPatrolForDetail = null; onBack() }) { Text("DẪN ĐƯỜNG") } },
+                confirmButton = {
+                    Button(onClick = { onNavigateToPoint(GpsPoint(pt.latitude, pt.longitude)); selectedPatrolForDetail = null; onBack() }) {
+                        Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("DẪN ĐƯỜNG")
+                    }
+                },
                 dismissButton = { TextButton(onClick = { selectedPatrolForDetail = null }) { Text("ĐÓNG") } }
             )
         }
@@ -1211,17 +1465,42 @@ fun WaypointsAndTracksScreen(
         if (selectedFloraFaunaForDetail != null) {
             val log = selectedFloraFaunaForDetail!!
             val (vx, vy) = CoordinateSystemConverter.fromWgs84(log.latitude, log.longitude, activeSystemObj)
+            val tkKhLo = listOfNotNull(
+                log.compartment.trim().takeIf { it.isNotEmpty() }?.let { "TK $it" },
+                log.subCompartment.trim().takeIf { it.isNotEmpty() }?.let { "Khoảnh $it" },
+                log.plot.trim().takeIf { it.isNotEmpty() }?.let { "Lô $it" }
+            ).joinToString(", ")
             AlertDialog(onDismissRequest = { selectedFloraFaunaForDetail = null }, title = { Text("CHI TIẾT ĐỘNG THỰC VẬT", fontWeight = FontWeight.Bold) },
                 text = { Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val firstPhoto = log.photoPath?.split("|")?.firstOrNull { it.isNotEmpty() && it != "null" }
-                        if (firstPhoto != null) { AsyncImage(model = firstPhoto, contentDescription = null, modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(8.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
-                        Text("Mô tả: ${log.appearanceDescription}", fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
-                        Text("Số lượng: ${log.count}"); Text("Sinh cảnh: ${log.habitatType}"); HorizontalDivider()
-                        Text("Cán bộ: ${log.officerName}"); Text("Thời gian: ${dateFormat.format(Date(log.timestampUtc))}")
+                        if (!log.photoPath.isNullOrBlank()) { DetailPhotoGallery(photoPath = log.photoPath) }
+                        val spTitle = log.vietnameseName.ifBlank { log.appearanceDescription }
+                        if (spTitle.isNotBlank()) Text(spTitle, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
+                        if (log.scientificName.isNotBlank()) Text("Tên khoa học: ${log.scientificName}")
+                        if (log.protectionGroup.isNotBlank()) Text("Phân nhóm: ${log.protectionGroup}")
+                        if (log.forestCategory.isNotBlank()) Text("Loại rừng: ${log.forestCategory}")
+                        if (log.forestOwner.isNotBlank()) Text("Lâm phần: ${log.forestOwner}")
+                        if (tkKhLo.isNotBlank()) Text("Tiểu khu / Khoảnh / Lô: $tkKhLo")
+                        if (log.count.isNotBlank()) Text("Số lượng: ${log.count}")
+                        if (log.density.isNotBlank()) Text("Mật độ: ${log.density}")
+                        if (log.habitatType.isNotBlank()) Text("Sinh cảnh: ${log.habitatType}")
+                        if (log.notes.isNotBlank()) Text("Ghi chú: ${log.notes}")
+                        if (log.mapExtractPdfPath.isNotBlank()) {
+                            val names = log.mapExtractPdfPath.split("|").filter { it.isNotBlank() }.joinToString(", ") { java.io.File(it).name }
+                            Text("Sơ đồ trích lục: $names", color = MaterialTheme.colorScheme.primary)
+                        }
+                        HorizontalDivider()
+                        if (log.officerName.isNotBlank()) Text("Cán bộ: ${log.officerName}")
+                        Text("Thời gian: ${dateFormat.format(Date(log.timestampUtc))}")
                         Text("Tọa độ phẳng: x=${String.format("%.1f", vx)}, y=${String.format("%.1f", vy)} ($activeSystemName)")
                     }
                 },
-                confirmButton = { Button(onClick = { onNavigateToPoint(GpsPoint(log.latitude, log.longitude)); selectedFloraFaunaForDetail = null; onBack() }) { Text("DẪN ĐƯỜNG") } },
+                confirmButton = {
+                    Button(onClick = { onNavigateToPoint(GpsPoint(log.latitude, log.longitude)); selectedFloraFaunaForDetail = null; onBack() }) {
+                        Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("DẪN ĐƯỜNG")
+                    }
+                },
                 dismissButton = { TextButton(onClick = { selectedFloraFaunaForDetail = null }) { Text("ĐÓNG") } }
             )
         }
@@ -1229,17 +1508,43 @@ fun WaypointsAndTracksScreen(
         if (selectedNaturalImpactForDetail != null) {
             val log = selectedNaturalImpactForDetail!!
             val (vx, vy) = CoordinateSystemConverter.fromWgs84(log.latitude, log.longitude, activeSystemObj)
+            val tkKhLo = listOfNotNull(
+                log.compartment.trim().takeIf { it.isNotEmpty() }?.let { "TK $it" },
+                log.subCompartment.trim().takeIf { it.isNotEmpty() }?.let { "Khoảnh $it" },
+                log.plot.trim().takeIf { it.isNotEmpty() }?.let { "Lô $it" }
+            ).joinToString(", ")
             AlertDialog(onDismissRequest = { selectedNaturalImpactForDetail = null }, title = { Text("CHI TIẾT TÁC ĐỘNG TỰ NHIÊN", fontWeight = FontWeight.Bold) },
                 text = { Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val firstPhoto = log.photoPath?.split("|")?.firstOrNull { it.isNotEmpty() && it != "null" }
-                        if (firstPhoto != null) { AsyncImage(model = firstPhoto, contentDescription = null, modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(8.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
-                        Text("Nguyên nhân: ${log.cause}", fontWeight = FontWeight.Bold, color = Color(0xFFF57F17))
-                        Text("Diện tích: ${log.affectedArea}"); Text("Thiệt hại: ${log.resourceDamage}"); HorizontalDivider()
-                        Text("Cán bộ: ${log.officerName}"); Text("Thời gian: ${dateFormat.format(Date(log.timestampUtc))}")
+                        if (!log.photoPath.isNullOrBlank()) { DetailPhotoGallery(photoPath = log.photoPath) }
+                        val causeText = if (log.cause == "Khác") log.otherCause else log.cause
+                        if (log.impactType.isNotBlank()) Text("Loại hình: ${log.impactType}", fontWeight = FontWeight.Bold, color = Color(0xFFF57F17))
+                        if (causeText.isNotBlank()) Text("Nguyên nhân: $causeText", fontWeight = FontWeight.Bold, color = Color(0xFFF57F17))
+                        if (log.fireSeverity.isNotBlank()) Text("Mức độ: ${log.fireSeverity}")
+                        if (log.forestCategory.isNotBlank()) Text("Loại rừng: ${log.forestCategory}")
+                        if (log.forestOwner.isNotBlank()) Text("Lâm phần: ${log.forestOwner}")
+                        if (tkKhLo.isNotBlank()) Text("Tiểu khu / Khoảnh / Lô: $tkKhLo")
+                        if (log.affectedAreaHa > 0) Text("Diện tích: ${log.affectedAreaHa} ha")
+                        if (log.affectedArea.isNotBlank()) Text("Mô tả diện tích: ${log.affectedArea}")
+                        if (log.resourceDamage.isNotBlank()) Text("Thiệt hại: ${log.resourceDamage}")
+                        if (log.damageVolume.isNotBlank()) Text("Khối lượng thiệt hại: ${log.damageVolume}")
+                        if (log.remediationProposal.isNotBlank()) Text("Khắc phục: ${log.remediationProposal}")
+                        if (log.mapExtractPdfPath.isNotBlank()) {
+                            val names = log.mapExtractPdfPath.split("|").filter { it.isNotBlank() }.joinToString(", ") { java.io.File(it).name }
+                            Text("Sơ đồ trích lục: $names", color = MaterialTheme.colorScheme.primary)
+                        }
+                        HorizontalDivider()
+                        if (log.officerName.isNotBlank()) Text("Cán bộ: ${log.officerName}")
+                        Text("Thời gian: ${dateFormat.format(Date(log.timestampUtc))}")
                         Text("Tọa độ phẳng: x=${String.format("%.1f", vx)}, y=${String.format("%.1f", vy)} ($activeSystemName)")
                     }
                 },
-                confirmButton = { Button(onClick = { onNavigateToPoint(GpsPoint(log.latitude, log.longitude)); selectedNaturalImpactForDetail = null; onBack() }) { Text("DẪN ĐƯỜNG") } },
+                confirmButton = {
+                    Button(onClick = { onNavigateToPoint(GpsPoint(log.latitude, log.longitude)); selectedNaturalImpactForDetail = null; onBack() }) {
+                        Icon(Icons.Default.Navigation, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("DẪN ĐƯỜNG")
+                    }
+                },
                 dismissButton = { TextButton(onClick = { selectedNaturalImpactForDetail = null }) { Text("ĐÓNG") } }
             )
         }
@@ -1249,8 +1554,13 @@ fun WaypointsAndTracksScreen(
             AlertDialog(onDismissRequest = { selectedJournalForDetail = null }, title = { Text("CHI TIẾT NHẬT KÝ HẰNG NGÀY", fontWeight = FontWeight.Bold) },
                 text = { Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Ngày: ${journal.dateStr}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        if (journal.forestOwner.isNotBlank()) Text("Lâm phần: ${journal.forestOwner}")
                         Text(journal.content); HorizontalDivider()
                         if (journal.notes.isNotEmpty()) Text("Ghi chú: ${journal.notes}")
+                        if (journal.mapExtractPdfPath.isNotBlank()) {
+                            val names = journal.mapExtractPdfPath.split("|").filter { it.isNotBlank() }.joinToString(", ") { java.io.File(it).name }
+                            Text("Sơ đồ trích lục: $names", color = MaterialTheme.colorScheme.primary)
+                        }
                     }
                 },
                 confirmButton = { Button(onClick = { onExportDailyJournalWord(journal); selectedJournalForDetail = null }) { Text("XUẤT WORD") } },

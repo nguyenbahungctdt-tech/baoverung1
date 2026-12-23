@@ -74,6 +74,8 @@ fun CameraCaptureScreen(
     activeCoordSystemId: String = "VN2000_3",
     provinceName: String = "",
     initialWatermarkSettings: WatermarkSettings = WatermarkSettings(),
+    isActivated: Boolean = true,
+    onRequireActivation: (String) -> Unit = {},
     onSettingsChanged: (WatermarkSettings) -> Unit = {},
     onPhotoCaptured: (String, Boolean, WatermarkSettings) -> Unit,
     onBack: () -> Unit
@@ -395,7 +397,13 @@ fun CameraCaptureScreen(
                         }
 
                         IconButton(
-                            onClick = { showSettingsDialog = true },
+                            onClick = {
+                                if (!isActivated) {
+                                    onRequireActivation("Chức năng Cài đặt máy ảnh & đóng dấu yêu cầu kích hoạt mã Key.")
+                                } else {
+                                    showSettingsDialog = true
+                                }
+                            },
                             modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
@@ -460,7 +468,14 @@ fun CameraCaptureScreen(
             val tileX = ((currLoc.longitude + 180.0) / 360.0 * n).toInt()
             val latRad = Math.toRadians(currLoc.latitude)
             val tileY = ((1.0 - Math.log(Math.tan(latRad) + 1.0 / Math.cos(latRad)) / Math.PI) / 2.0 * n).toInt()
-            val googleMapTileUrl = "https://mt1.google.com/vt/lyrs=m&x=$tileX&y=$tileY&z=$zoom"
+            val googleMapTileUrl = remember(tileX, tileY, zoom) {
+                com.baoverung.app.gis.SatelliteTileHttpClient.buildCandidateUrls("Street", zoom, tileX, tileY).first()
+            }
+            val tileImageLoader = remember(context) {
+                coil.ImageLoader.Builder(context)
+                    .okHttpClient { com.baoverung.app.gis.SatelliteTileHttpClient.okHttpClient }
+                    .build()
+            }
 
             Surface(
                 modifier = Modifier
@@ -475,6 +490,7 @@ fun CameraCaptureScreen(
                 Box(modifier = Modifier.fillMaxSize()) {
                     AsyncImage(
                         model = googleMapTileUrl,
+                        imageLoader = tileImageLoader,
                         contentDescription = "Bản đồ Google Maps",
                         modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(11.dp)),
                         contentScale = ContentScale.Crop
@@ -775,9 +791,13 @@ fun CameraCaptureScreen(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.clickable {
-                            val updated = watermarkSettings.copy(showInfo = !watermarkSettings.showInfo)
-                            watermarkSettings = updated
-                            onSettingsChanged(updated)
+                            if (!isActivated) {
+                                onRequireActivation("Chức năng Đóng dấu ảnh yêu cầu kích hoạt mã Key.")
+                            } else {
+                                val updated = watermarkSettings.copy(showInfo = !watermarkSettings.showInfo)
+                                watermarkSettings = updated
+                                onSettingsChanged(updated)
+                            }
                         }
                     ) {
                         Surface(
@@ -878,7 +898,13 @@ fun CameraCaptureScreen(
                     // Right: Open Clean Settings Dialog
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable { showSettingsDialog = true }
+                        modifier = Modifier.clickable {
+                            if (!isActivated) {
+                                onRequireActivation("Chức năng Cài đặt máy ảnh & đóng dấu yêu cầu kích hoạt mã Key.")
+                            } else {
+                                showSettingsDialog = true
+                            }
+                        }
                     ) {
                         Surface(
                             shape = CircleShape,

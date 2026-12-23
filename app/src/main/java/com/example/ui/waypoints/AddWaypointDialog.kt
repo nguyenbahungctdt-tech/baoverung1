@@ -32,10 +32,11 @@ fun AddWaypointDialog(
     zoneDegrees: Int,
     activeCoordSystemId: String = "VN2000_3",
     provinceName: String = "",
+    initialPickedLocation: GpsPoint? = null,
     onSaveWaypoint: (title: String, description: String, lat: Double, lon: Double, shouldReport: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var mode by remember { mutableIntStateOf(0) } // 0: GPS, 1: Map Center, 2: Manual
+    var mode by remember(initialPickedLocation) { mutableIntStateOf(if (initialPickedLocation != null) 3 else 0) } // 0: GPS, 1: Map Center, 2: Manual, 3: Picked on map
     
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
@@ -65,6 +66,11 @@ fun AddWaypointDialog(
         1 -> {
             activeLat = mapCenterLocation.latitude
             activeLon = mapCenterLocation.longitude
+        }
+        3 -> {
+            val picked = initialPickedLocation ?: mapCenterLocation
+            activeLat = picked.latitude
+            activeLon = picked.longitude
         }
         else -> {
             if (isVn2000Input) {
@@ -129,7 +135,11 @@ fun AddWaypointDialog(
                         }
                         Column {
                             Text("ĐÁNH DẤU ĐIỂM THỰC ĐỊA", fontWeight = FontWeight.Black, fontSize = 15.sp, color = Color.White)
-                            Text("Ghi nhận tọa độ chuẩn VN-2000 & WGS-84", fontSize = 11.sp, color = Color(0xFF94A3B8))
+                            Text(
+                                text = if (mode == 3) "Tọa độ tại vị trí vừa ấn giữ trên bản đồ" else "Ghi nhận tọa độ chuẩn VN-2000 & WGS-84",
+                                fontSize = 11.sp,
+                                color = Color(0xFF94A3B8)
+                            )
                         }
                     }
                     IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
@@ -144,15 +154,19 @@ fun AddWaypointDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(modifier = Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        val modes = listOf("Vị trí GPS", "Tâm bản đồ", "Nhập tay")
-                        modes.forEachIndexed { index, label ->
-                            val selected = mode == index
+                        val modes = if (initialPickedLocation != null) {
+                            listOf(3 to "Điểm chọn", 0 to "GPS", 1 to "Tâm", 2 to "Nhập tay")
+                        } else {
+                            listOf(0 to "Vị trí GPS", 1 to "Tâm bản đồ", 2 to "Nhập tay")
+                        }
+                        modes.forEach { (modeId, label) ->
+                            val selected = mode == modeId
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = if (selected) Color(0xFF10B981) else Color.Transparent,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clickable { mode = index }
+                                    .clickable { mode = modeId }
                             ) {
                                 Box(
                                     modifier = Modifier.padding(vertical = 8.dp),
@@ -160,7 +174,7 @@ fun AddWaypointDialog(
                                 ) {
                                     Text(
                                         text = label,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                         color = if (selected) Color.White else Color(0xFFCBD5E1)
                                     )

@@ -347,7 +347,7 @@ class UserPreferencesManager(context: Context) {
         set(value) = prefs.edit().putString(KEY_IMAGE_COLOR, value).apply()
 
     var showImageLabels: Boolean
-        get() = prefs.getBoolean(KEY_SHOW_IMAGE_LABELS, true)
+        get() = prefs.getBoolean(KEY_SHOW_IMAGE_LABELS, false)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_IMAGE_LABELS, value).apply()
 
     var imageLabelSize: Int
@@ -380,7 +380,7 @@ class UserPreferencesManager(context: Context) {
         set(value) = prefs.edit().putString(KEY_POINT_COLOR, value).apply()
 
     var showPointLabels: Boolean
-        get() = prefs.getBoolean(KEY_SHOW_POINT_LABELS, true)
+        get() = prefs.getBoolean(KEY_SHOW_POINT_LABELS, false)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_POINT_LABELS, value).apply()
 
     var pointLabelSize: Int
@@ -401,11 +401,11 @@ class UserPreferencesManager(context: Context) {
         set(value) = prefs.edit().putString(KEY_TRACKLOG_STYLE, value).apply()
 
     var showTracklogLabels: Boolean
-        get() = prefs.getBoolean(KEY_SHOW_TRACKLOG_LABELS, true)
+        get() = prefs.getBoolean(KEY_SHOW_TRACKLOG_LABELS, false)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_TRACKLOG_LABELS, value).apply()
 
     var showTracklogValue: Boolean // Length
-        get() = prefs.getBoolean(KEY_SHOW_TRACKLOG_VALUE, true)
+        get() = prefs.getBoolean(KEY_SHOW_TRACKLOG_VALUE, false)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_TRACKLOG_VALUE, value).apply()
 
     var tracklogFontSize: Int
@@ -426,11 +426,11 @@ class UserPreferencesManager(context: Context) {
         set(value) = prefs.edit().putString(KEY_LINE_STYLE, value).apply()
 
     var showLineLabels: Boolean
-        get() = prefs.getBoolean(KEY_SHOW_LINE_LABELS, true)
+        get() = prefs.getBoolean(KEY_SHOW_LINE_LABELS, false)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_LINE_LABELS, value).apply()
 
     var showLineValue: Boolean // Length
-        get() = prefs.getBoolean(KEY_SHOW_LINE_VALUE, true)
+        get() = prefs.getBoolean(KEY_SHOW_LINE_VALUE, false)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_LINE_VALUE, value).apply()
 
     var lineFontSize: Int
@@ -455,11 +455,11 @@ class UserPreferencesManager(context: Context) {
         set(value) = prefs.edit().putString(KEY_POLYGON_STYLE, value).apply()
 
     var showPolygonLabels: Boolean
-        get() = prefs.getBoolean(KEY_SHOW_POLYGON_LABELS, true)
+        get() = prefs.getBoolean(KEY_SHOW_POLYGON_LABELS, false)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_POLYGON_LABELS, value).apply()
 
     var showPolygonValue: Boolean // Area
-        get() = prefs.getBoolean(KEY_SHOW_POLYGON_VALUE, true)
+        get() = prefs.getBoolean(KEY_SHOW_POLYGON_VALUE, false)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_POLYGON_VALUE, value).apply()
 
     var polygonFontSize: Int
@@ -480,7 +480,7 @@ class UserPreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt(KEY_INCIDENT_ICON_SIZE, value).apply()
 
     var showIncidentLabels: Boolean
-        get() = prefs.getBoolean(KEY_SHOW_INCIDENT_LABELS, true)
+        get() = prefs.getBoolean(KEY_SHOW_INCIDENT_LABELS, false)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_INCIDENT_LABELS, value).apply()
 
     var incidentFontSize: Int
@@ -501,7 +501,7 @@ class UserPreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt(KEY_FF_ICON_SIZE, value).apply()
 
     var showFloraFaunaLabels: Boolean
-        get() = prefs.getBoolean(KEY_FF_SHOW_LABELS, true)
+        get() = prefs.getBoolean(KEY_FF_SHOW_LABELS, false)
         set(value) = prefs.edit().putBoolean(KEY_FF_SHOW_LABELS, value).apply()
 
     var floraFaunaFontSize: Int
@@ -522,12 +522,85 @@ class UserPreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt(KEY_NI_ICON_SIZE, value).apply()
 
     var showNaturalImpactLabels: Boolean
-        get() = prefs.getBoolean(KEY_NI_SHOW_LABELS, true)
+        get() = prefs.getBoolean(KEY_NI_SHOW_LABELS, false)
         set(value) = prefs.edit().putBoolean(KEY_NI_SHOW_LABELS, value).apply()
 
     var naturalImpactFontSize: Int
         get() = prefs.getInt(KEY_NI_FONT_SIZE, 14)
         set(value) = prefs.edit().putInt(KEY_NI_FONT_SIZE, value).apply()
+
+    // 9. Dữ liệu đã sửa (Đường, Vùng, File GIS)
+    var editedLineVisible: Boolean
+        get() = prefs.getBoolean(KEY_EDITED_LINE_VISIBLE, true)
+        set(value) = prefs.edit().putBoolean(KEY_EDITED_LINE_VISIBLE, value).apply()
+    var editedLineColor: String
+        get() = prefs.getString(KEY_EDITED_LINE_COLOR, "#FFE65100") ?: "#FFE65100"
+        set(value) = prefs.edit().putString(KEY_EDITED_LINE_COLOR, value).apply()
+    var editedLineWidth: Float
+        get() = prefs.getFloat(KEY_EDITED_LINE_WIDTH, 4f)
+        set(value) = prefs.edit().putFloat(KEY_EDITED_LINE_WIDTH, value).apply()
+    var editedLineStyle: String
+        get() = prefs.getString(KEY_EDITED_LINE_STYLE, "SOLID") ?: "SOLID"
+        set(value) = prefs.edit().putString(KEY_EDITED_LINE_STYLE, value).apply()
+    var editedLineShowLabels: Boolean
+        get() = prefs.getBoolean(KEY_EDITED_LINE_SHOW_LABELS, false)
+        set(value) = prefs.edit().putBoolean(KEY_EDITED_LINE_SHOW_LABELS, value).apply()
+    var editedLineShowValue: Boolean
+        get() = prefs.getBoolean(KEY_EDITED_LINE_SHOW_VALUE, false)
+        set(value) = prefs.edit().putBoolean(KEY_EDITED_LINE_SHOW_VALUE, value).apply()
+    var editedLineFontSize: Int
+        get() = prefs.getInt(KEY_EDITED_LINE_FONT_SIZE, 14)
+        set(value) = prefs.edit().putInt(KEY_EDITED_LINE_FONT_SIZE, value).apply()
+
+    var editedPolygonVisible: Boolean
+        get() = prefs.getBoolean(KEY_EDITED_POLY_VISIBLE, true)
+        set(value) = prefs.edit().putBoolean(KEY_EDITED_POLY_VISIBLE, value).apply()
+    var editedPolygonBoundaryColor: String
+        get() = prefs.getString(KEY_EDITED_POLY_BOUNDARY_COLOR, "#FFD84315") ?: "#FFD84315"
+        set(value) = prefs.edit().putString(KEY_EDITED_POLY_BOUNDARY_COLOR, value).apply()
+    var editedPolygonFillColor: String
+        get() = prefs.getString(KEY_EDITED_POLY_FILL_COLOR, "#33D84315") ?: "#33D84315"
+        set(value) = prefs.edit().putString(KEY_EDITED_POLY_FILL_COLOR, value).apply()
+    var editedPolygonWidth: Float
+        get() = prefs.getFloat(KEY_EDITED_POLY_WIDTH, 3.5f)
+        set(value) = prefs.edit().putFloat(KEY_EDITED_POLY_WIDTH, value).apply()
+    var editedPolygonStyle: String
+        get() = prefs.getString(KEY_EDITED_POLY_STYLE, "SOLID") ?: "SOLID"
+        set(value) = prefs.edit().putString(KEY_EDITED_POLY_STYLE, value).apply()
+    var editedPolygonShowLabels: Boolean
+        get() = prefs.getBoolean(KEY_EDITED_POLY_SHOW_LABELS, false)
+        set(value) = prefs.edit().putBoolean(KEY_EDITED_POLY_SHOW_LABELS, value).apply()
+    var editedPolygonShowArea: Boolean
+        get() = prefs.getBoolean(KEY_EDITED_POLY_SHOW_AREA, false)
+        set(value) = prefs.edit().putBoolean(KEY_EDITED_POLY_SHOW_AREA, value).apply()
+    var editedPolygonFontSize: Int
+        get() = prefs.getInt(KEY_EDITED_POLY_FONT_SIZE, 14)
+        set(value) = prefs.edit().putInt(KEY_EDITED_POLY_FONT_SIZE, value).apply()
+
+    var editedGisVisible: Boolean
+        get() = prefs.getBoolean(KEY_EDITED_GIS_VISIBLE, true)
+        set(value) = prefs.edit().putBoolean(KEY_EDITED_GIS_VISIBLE, value).apply()
+    var editedGisBoundaryColor: String
+        get() = prefs.getString(KEY_EDITED_GIS_BOUNDARY_COLOR, "#FF6A1B9A") ?: "#FF6A1B9A"
+        set(value) = prefs.edit().putString(KEY_EDITED_GIS_BOUNDARY_COLOR, value).apply()
+    var editedGisFillColor: String
+        get() = prefs.getString(KEY_EDITED_GIS_FILL_COLOR, "#336A1B9A") ?: "#336A1B9A"
+        set(value) = prefs.edit().putString(KEY_EDITED_GIS_FILL_COLOR, value).apply()
+    var editedGisWidth: Float
+        get() = prefs.getFloat(KEY_EDITED_GIS_WIDTH, 3.5f)
+        set(value) = prefs.edit().putFloat(KEY_EDITED_GIS_WIDTH, value).apply()
+    var editedGisStyle: String
+        get() = prefs.getString(KEY_EDITED_GIS_STYLE, "SOLID") ?: "SOLID"
+        set(value) = prefs.edit().putString(KEY_EDITED_GIS_STYLE, value).apply()
+    var editedGisShowLabels: Boolean
+        get() = prefs.getBoolean(KEY_EDITED_GIS_SHOW_LABELS, false)
+        set(value) = prefs.edit().putBoolean(KEY_EDITED_GIS_SHOW_LABELS, value).apply()
+    var editedGisShowArea: Boolean
+        get() = prefs.getBoolean(KEY_EDITED_GIS_SHOW_AREA, false)
+        set(value) = prefs.edit().putBoolean(KEY_EDITED_GIS_SHOW_AREA, value).apply()
+    var editedGisFontSize: Int
+        get() = prefs.getInt(KEY_EDITED_GIS_FONT_SIZE, 14)
+        set(value) = prefs.edit().putInt(KEY_EDITED_GIS_FONT_SIZE, value).apply()
 
     var landmarkIconType: String
         get() = prefs.getString(KEY_LANDMARK_ICON_TYPE, "flag") ?: "flag"
@@ -542,7 +615,7 @@ class UserPreferencesManager(context: Context) {
         set(value) = prefs.edit().putInt(KEY_LANDMARK_ICON_SIZE, value).apply()
 
     var showLandmarkLabels: Boolean
-        get() = prefs.getBoolean(KEY_SHOW_LANDMARK_LABELS, true)
+        get() = prefs.getBoolean(KEY_SHOW_LANDMARK_LABELS, false)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_LANDMARK_LABELS, value).apply()
 
     var landmarkLabelSize: Int
@@ -924,5 +997,45 @@ class UserPreferencesManager(context: Context) {
         private const val KEY_DEFAULT_LINE_STYLE = "default_line_style"
         private const val KEY_DEFAULT_INCIDENT_LEADER = "default_incident_leader"
         private const val KEY_DEFAULT_INCIDENT_FIELD = "default_incident_field"
+
+        private const val KEY_EDITED_LINE_VISIBLE = "edited_line_visible"
+        private const val KEY_EDITED_LINE_COLOR = "edited_line_color"
+        private const val KEY_EDITED_LINE_WIDTH = "edited_line_width"
+        private const val KEY_EDITED_LINE_STYLE = "edited_line_style"
+        private const val KEY_EDITED_LINE_SHOW_LABELS = "edited_line_show_labels"
+        private const val KEY_EDITED_LINE_SHOW_VALUE = "edited_line_show_value"
+        private const val KEY_EDITED_LINE_FONT_SIZE = "edited_line_font_size"
+
+        private const val KEY_EDITED_POLY_VISIBLE = "edited_poly_visible"
+        private const val KEY_EDITED_POLY_BOUNDARY_COLOR = "edited_poly_boundary_color"
+        private const val KEY_EDITED_POLY_FILL_COLOR = "edited_poly_fill_color"
+        private const val KEY_EDITED_POLY_WIDTH = "edited_poly_width"
+        private const val KEY_EDITED_POLY_STYLE = "edited_poly_style"
+        private const val KEY_EDITED_POLY_SHOW_LABELS = "edited_poly_show_labels"
+        private const val KEY_EDITED_POLY_SHOW_AREA = "edited_poly_show_area"
+        private const val KEY_EDITED_POLY_FONT_SIZE = "edited_poly_font_size"
+
+        private const val KEY_EDITED_GIS_VISIBLE = "edited_gis_visible"
+        private const val KEY_EDITED_GIS_BOUNDARY_COLOR = "edited_gis_boundary_color"
+        private const val KEY_EDITED_GIS_FILL_COLOR = "edited_gis_fill_color"
+        private const val KEY_EDITED_GIS_WIDTH = "edited_gis_width"
+        private const val KEY_EDITED_GIS_STYLE = "edited_gis_style"
+        private const val KEY_EDITED_GIS_SHOW_LABELS = "edited_gis_show_labels"
+        private const val KEY_EDITED_GIS_SHOW_AREA = "edited_gis_show_area"
+        private const val KEY_EDITED_GIS_FONT_SIZE = "edited_gis_font_size"
+        private const val KEY_DWG_CONVERTER_URL = "dwg_converter_url"
+        private const val DEFAULT_DWG_CONVERTER_URL = "https://dwg-converter-production-8708db77.up.railway.app"
+    }
+
+    var dwgConverterUrl: String
+        get() = prefs.getString(KEY_DWG_CONVERTER_URL, DEFAULT_DWG_CONVERTER_URL) ?: DEFAULT_DWG_CONVERTER_URL
+        set(value) {
+            val cleaned = value.trim()
+            prefs.edit().putString(KEY_DWG_CONVERTER_URL, cleaned).apply()
+            com.baoverung.app.gis.DxfParser.cloudConverterUrl = cleaned
+        }
+
+    init {
+        com.baoverung.app.gis.DxfParser.cloudConverterUrl = dwgConverterUrl
     }
 }
