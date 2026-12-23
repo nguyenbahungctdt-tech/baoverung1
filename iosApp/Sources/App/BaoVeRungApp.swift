@@ -111,14 +111,15 @@ struct RootTabView: View {
                 .allowsHitTesting(activeTab == .map)
 
                 if activeTab == .gisLayers {
-                    GisLayersView()
+                    GisLayersView(onReturnToMap: { activeTab = .map })
                         .zIndex(2)
                 } else if activeTab == .data {
                     WaypointsAndTracksView(
                         onOpenPatrolForm: { showPatrolForm = true },
                         onOpenDailyJournal: { showDailyJournal = true },
                         onOpenFloraFauna: { showFloraFauna = true },
-                        onOpenNaturalImpact: { showNaturalImpact = true }
+                        onOpenNaturalImpact: { showNaturalImpact = true },
+                        onReturnToMap: { activeTab = .map }
                     )
                     .zIndex(2)
                 } else if activeTab == .profile {

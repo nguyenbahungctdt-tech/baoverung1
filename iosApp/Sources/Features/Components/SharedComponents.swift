@@ -1,48 +1,126 @@
 import SwiftUI
 
+/// Logo tròn chuẩn theo LoginScreen.kt (vòng tròn trắng 64pt, viền 2.5pt, bóng đổ, ảnh 52pt cắt tròn)
+struct BrandLogoCircle: View {
+    var outerSize: CGFloat = 64
+    var innerSize: CGFloat = 52
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color.white)
+                .frame(width: outerSize, height: outerSize)
+                .overlay(Circle().stroke(AppColors.surfaceLight, lineWidth: 2.5))
+                .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+            Image("app_icon_forestry")
+                .resizable()
+                .scaledToFill()
+                .frame(width: innerSize, height: innerSize)
+                .clipShape(Circle())
+        }
+    }
+}
+
+/// Khớp 1:1 SatelliteStatusBar.kt (#81D4FA vệ tinh, #66BB6A/#FFCA28/#4FC3F7 đồng bộ cloud)
 struct SatelliteStatusBarView: View {
     let location: GpsPoint?
     let system: CoordinateSystem
     let headingDegrees: Double
+    var isSynced: Bool = true
     let onTapCompass: () -> Void
 
     var body: some View {
+        let satCount = location?.satellitesCount ?? 0
         HStack(spacing: 10) {
-            Image(systemName: location == nil ? "location.slash.fill" : "location.fill")
-                .foregroundColor(location == nil ? .orange : AppColors.navBarSelected)
-            VStack(alignment: .leading, spacing: 2) {
-                if let loc = location {
-                    let coord = CoordinateSystemConverter.fromWgs84(lat: loc.latitude, lon: loc.longitude, system: system)
-                    if system.projection == "WGS84" {
-                        Text(String(format: "%.6f, %.6f  ±%.1fm", loc.latitude, loc.longitude, loc.accuracy))
-                            .font(.caption.bold())
-                            .foregroundColor(.white)
-                    } else {
-                        Text(String(format: "X: %.1f | Y: %.1f  ±%.1fm", coord.x, coord.y, loc.accuracy))
-                            .font(.caption.bold())
-                            .foregroundColor(.white)
-                    }
-                    Text(String(format: "%@ • H: %.1fm • %@", system.name, loc.altitude, GeometryUtils.formatCompassDirection(headingDegrees)))
-                        .font(.caption2)
-                        .foregroundColor(.white.opacity(0.8))
-                        .lineLimit(1)
-                } else {
-                    Text("Đang tìm tín hiệu GPS...")
-                        .font(.caption.bold())
-                        .foregroundColor(.white)
-                }
+            HStack(spacing: 4) {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(Color(hex: "#81D4FA"))
+                Text("Vệ tinh: \(satCount)/\(max(satCount, location == nil ? 0 : 12))")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(.white)
             }
-            Spacer()
+            Image(systemName: isSynced ? "checkmark.icloud.fill" : "icloud.fill")
+                .font(.system(size: 15))
+                .foregroundColor(isSynced ? Color(hex: "#66BB6A") : Color(hex: "#FFCA28"))
+
+            Spacer(minLength: 4)
+
+            if let loc = location {
+                let coord = CoordinateSystemConverter.fromWgs84(lat: loc.latitude, lon: loc.longitude, system: system)
+                Text(system.projection == "WGS84"
+                     ? String(format: "%.5f, %.5f (±%.0fm)", loc.latitude, loc.longitude, loc.accuracy)
+                     : String(format: "X:%.0f Y:%.0f (±%.0fm)", coord.x, coord.y, loc.accuracy))
+                    .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                    .foregroundColor(Color(hex: "#E2E8F0"))
+                    .lineLimit(1)
+            }
+
             Button(action: onTapCompass) {
                 Image(systemName: "safari.fill")
-                    .font(.title3)
-                    .foregroundColor(.yellow)
+                    .font(.system(size: 17))
+                    .foregroundColor(Color(hex: "#FACC15"))
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Color.black.opacity(0.68))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color(hex: "#D90F172A"))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color(hex: "#38BDF8").opacity(0.35), lineWidth: 0.9)
+        )
         .cornerRadius(12)
+    }
+}
+
+/// Khớp 1:1 EmptyDataTabGuide trong WaypointsAndTracksScreen.kt
+struct EmptyDataTabGuide: View {
+    let icon: String
+    let title: String
+    let guideText: String
+    var actionLabel: String? = "VỀ MÀN HÌNH BẢN ĐỒ"
+    var onAction: (() -> Void)? = nil
+
+    var body: some View {
+        VStack(spacing: 10) {
+            ZStack {
+                Circle()
+                    .fill(AppColors.forestGreenMain.opacity(0.12))
+                    .frame(width: 64, height: 64)
+                Image(systemName: icon)
+                    .font(.system(size: 28))
+                    .foregroundColor(AppColors.forestGreenMain)
+            }
+            Text(title)
+                .font(.system(size: 14, weight: .heavy))
+                .multilineTextAlignment(.center)
+            Text(guideText)
+                .font(.system(size: 12))
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+                .lineSpacing(3)
+            if let actionLabel, let onAction {
+                Button(action: onAction) {
+                    Label(actionLabel, systemImage: "map.fill")
+                        .font(.system(size: 11, weight: .bold))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 9)
+                        .background(AppColors.forestGreenLight)
+                        .foregroundColor(AppColors.forestGreenDark)
+                        .cornerRadius(10)
+                }
+                .padding(.top, 4)
+            }
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity)
+        .background(Color(.secondarySystemGroupedBackground).opacity(0.6))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(Color.gray.opacity(0.25), lineWidth: 1)
+        )
+        .cornerRadius(18)
+        .padding(16)
     }
 }
 
@@ -76,7 +154,7 @@ struct CoordinateSystemSelectorView: View {
                         }
                         Spacer()
                         if sys.id == selected.id {
-                            Image(systemName: "checkmark").foregroundColor(AppColors.forestGreenMain)
+                            Image(systemName: "checkmark.circle.fill").foregroundColor(AppColors.forestGreenMain)
                         }
                     }
                 }
@@ -99,8 +177,11 @@ struct CompassSatelliteView: View {
         VStack(spacing: 20) {
             ZStack {
                 Circle()
-                    .stroke(AppColors.forestGreenMain.opacity(0.3), lineWidth: 8)
+                    .stroke(Color(hex: "#10B981").opacity(0.35), lineWidth: 8)
                     .frame(width: 220, height: 220)
+                Circle()
+                    .stroke(Color(hex: "#38BDF8").opacity(0.25), lineWidth: 2)
+                    .frame(width: 170, height: 170)
                 Image(systemName: "location.north.fill")
                     .font(.system(size: 80))
                     .foregroundColor(AppColors.errorRed)
@@ -108,6 +189,7 @@ struct CompassSatelliteView: View {
             }
             Text(GeometryUtils.formatCompassDirection(tracking.headingDegrees))
                 .font(AppTypography.displayLarge)
+                .foregroundColor(Color(hex: "#FACC15"))
 
             if let loc = tracking.currentLocation {
                 VStack(spacing: 6) {
@@ -116,19 +198,22 @@ struct CompassSatelliteView: View {
                     Text(String(format: "Độ chính xác ngang: ±%.1f m", loc.accuracy))
                 }
                 .font(.subheadline)
-                .foregroundColor(.secondary)
+                .foregroundColor(Color(hex: "#CBD5E1"))
             }
             Text("Lưu ý: iOS sử dụng định vị hợp nhất CoreLocation (không công bố danh sách SV/CN0 từng vệ tinh).")
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(Color(hex: "#94A3B8"))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
             Spacer()
         }
         .padding(.top, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(hex: "#0F172A").ignoresSafeArea())
         .navigationTitle("La bàn & GNSS")
+        .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() }.foregroundColor(Color(hex: "#34D399")) }
         }
     }
 }
@@ -138,12 +223,14 @@ struct PermissionDisclosureSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Image(systemName: "shield.lefthalf.filled")
-                .font(.system(size: 48))
-                .foregroundColor(AppColors.forestGreenMain)
-            Text("Quyền truy cập cần thiết")
-                .font(AppTypography.titleLarge)
-            Text("Bảo Vệ Rừng cần các quyền sau để hoạt động đầy đủ ngoài thực địa:")
+            HStack(spacing: 12) {
+                BrandLogoCircle(outerSize: 54, innerSize: 44)
+                VStack(alignment: .leading) {
+                    Text("BẢO VỆ RỪNG").font(.system(size: 18, weight: .black)).foregroundColor(AppColors.forestGreenDark)
+                    Text("Quyền truy cập cần thiết").font(.subheadline).foregroundColor(.secondary)
+                }
+            }
+            Text("Ứng dụng cần các quyền sau để hoạt động đầy đủ ngoài thực địa:")
                 .font(.subheadline)
                 .foregroundColor(.secondary)
 
@@ -153,7 +240,7 @@ struct PermissionDisclosureSheet: View {
 
             Spacer()
             Button(action: onAccept) {
-                Text("Đồng ý & Tiếp tục")
+                Text("ĐỒNG Ý & TIẾP TỤC")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding()
