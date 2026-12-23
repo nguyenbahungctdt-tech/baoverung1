@@ -5,17 +5,19 @@ struct PatrolLogFormView: View {
     @ObservedObject private var tracking = LocationTrackingService.shared
     @Environment(\.dismiss) private var dismiss
 
+    // Đúng danh sách Điều luật Lâm nghiệp khớp frame f_011 trong video
     private let incidentTypes = [
-        "Phá rừng trái pháp luật",
-        "Khai thác gỗ trái phép",
-        "Lấn chiếm đất rừng",
-        "Cháy rừng",
-        "Săn bẫy ĐTVHD",
-        "Vận chuyển lâm sản trái phép",
+        "Phá rừng trái pháp luật (Điều 23)",
+        "Vi phạm quy định về bảo vệ động vật rừng (Điều 24)",
+        "Vận chuyển lâm sản trái pháp luật (Điều 25)",
+        "Tàng trữ, mua bán, chế biến lâm sản trái luật (Điều 26)",
+        "Vi phạm quy định về phòng cháy và chữa cháy rừng (Điều 20)",
+        "Vi phạm các quy định chung của Nhà nước về bảo vệ rừng (Điều 19)",
+        "Phá hủy công trình bảo vệ và phát triển rừng (Điều 22)",
         "Khác"
     ]
 
-    @State private var incidentType = "Phá rừng trái pháp luật"
+    @State private var incidentType = "Phá rừng trái pháp luật (Điều 23)"
     @State private var violationField = "Lâm nghiệp"
     @State private var leaderName = ""
     @State private var province = "Lâm Đồng"

@@ -15,6 +15,7 @@ struct MapExtractSheet: View {
     @State private var isLandscape = true
     @State private var scale = 2000
     @State private var useFractionLabel = false
+    @State private var customMode = false
     @State private var fracNum = ""
     @State private var fracDen = ""
     @State private var generatedURL: URL?
@@ -31,7 +32,14 @@ struct MapExtractSheet: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    SectionBannerTitle(icon: "doc.richtext.fill", title: "CẤU HÌNH KHỔ GIẤY & TỶ LỆ")
+                    // 2 mode tabs matching f_016: Tự động (Chuẩn) | Tùy chọn chi tiết
+                    Picker("Chế độ", selection: $customMode) {
+                        Text("Tự động (Chuẩn)").tag(false)
+                        Text("Tùy chọn chi tiết").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+
+                    SectionBannerTitle(icon: "doc.richtext.fill", title: "KHỔ GIẤY A4 & TỶ LỆ TRÍCH LỤC")
                     HStack(spacing: 10) {
                         Picker("Khổ giấy", selection: $isLandscape) {
                             Text("A4 Ngang").tag(true)

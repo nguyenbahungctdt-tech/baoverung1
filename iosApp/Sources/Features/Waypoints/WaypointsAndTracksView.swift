@@ -328,9 +328,17 @@ struct WaypointsAndTracksView: View {
                 attachments.append(URL(fileURLWithPath: p))
             }
         }
-        for trk in trks {
-            let pts = viewModel.repository.decodePoints(from: trk.pointsJson)
-            if let gpx = try? GpxExporter.saveTrackToFile(title: trk.title, points: pts, filename: "Track_\(trk.id ?? 0)_\(dayKey).gpx") {
+        // Khớp c0e0f220 [6270]: chỉ xuất DUY NHẤT 1 file KhaoSat_<officer>_<dd_MM_yyyy>.gpx gộp toàn bộ tuyến trong ngày
+        let allDayPoints = trks.flatMap { viewModel.repository.decodePoints(from: $0.pointsJson) }
+        if !allDayPoints.isEmpty {
+            let p = dayKey.split(separator: "-")
+            let dmy = p.count == 3 ? "\(p[2])_\(p[1])_\(p[0])" : dayKey
+            let officerSlug = ReportNamingHelper.cleanOfficerName(viewModel.userSession.effectiveName())
+            if let gpx = try? GpxExporter.saveTrackToFile(
+                title: "KhaoSat_\(officerSlug)_\(dmy)",
+                points: allDayPoints,
+                filename: "KhaoSat_\(officerSlug)_\(dmy).gpx"
+            ) {
                 attachments.append(gpx)
             }
         }

@@ -100,46 +100,119 @@ struct EmptyDataTabGuide: View {
     }
 }
 
+/// Khớp 1:1 frame f_007 trong video (VN-2000 3° / VN-2000 6° / WGS-84/UTM pills + search + KTT + Hủy/Áp dụng)
 struct CoordinateSystemSelectorView: View {
     @Binding var selected: CoordinateSystem
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
+    @State private var zoneFilter = "ALL" // ALL, VN3, VN6, WGS
+    @State private var draftSelection: CoordinateSystem?
 
     var filtered: [CoordinateSystem] {
         CoordinateSystemConverter.shared.initialize()
         let all = CoordinateSystemConverter.shared.systems
+        let byZone = all.filter { sys in
+            switch zoneFilter {
+            case "VN3": return sys.projection == "VN2000" && sys.zoneDegrees == 3
+            case "VN6": return sys.projection == "VN2000" && sys.zoneDegrees == 6
+            case "WGS": return sys.projection == "WGS84" || sys.projection == "UTM"
+            default: return true
+            }
+        }
         let trimmed = query.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return all }
-        return all.filter {
-            $0.name.localizedCaseInsensitiveContains(trimmed) || $0.id.localizedCaseInsensitiveContains(trimmed)
+        guard !trimmed.isEmpty else { return byZone }
+        return byZone.filter {
+            $0.name.localizedCaseInsensitiveContains(trimmed)
+                || $0.id.localizedCaseInsensitiveContains(trimmed)
+                || String(format: "%.2f", $0.centralMeridian).contains(trimmed)
         }
     }
 
     var body: some View {
-        NavigationStack {
+        let active = draftSelection ?? selected
+        VStack(spacing: 10) {
+            HStack {
+                Image(systemName: "globe").foregroundColor(AppColors.forestGreenMain)
+                Text("Chọn hệ chiếu tọa độ").font(.system(size: 16, weight: .bold))
+                Spacer()
+                Button { dismiss() } label: { Image(systemName: "xmark").foregroundColor(.secondary) }
+            }
+            .padding(.horizontal, 16).padding(.top, 16)
+
+            // Active pill
+            HStack {
+                Image(systemName: "checkmark.circle.fill").foregroundColor(AppColors.forestGreenMain)
+                Text(active.name).font(.system(size: 12.5, weight: .bold)).lineLimit(1)
+                Spacer()
+                Text(String(format: "%.1f°", active.centralMeridian)).font(.caption2.bold()).foregroundColor(AppColors.forestGreenMain)
+            }
+            .padding(10)
+            .background(Color(hex: "#EAF7F0"))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(AppColors.forestGreenMain.opacity(0.5), lineWidth: 1))
+            .cornerRadius(10)
+            .padding(.horizontal, 16)
+
+            // 3 zone filter pills matching f_007
+            HStack(spacing: 6) {
+                zonePill("VN3", "VN-2000 3°")
+                zonePill("VN6", "VN-2000 6°")
+                zonePill("WGS", "WGS-84 / UTM")
+            }
+            .padding(.horizontal, 16)
+
+            TextField("Tìm tỉnh hoặc KTT...", text: $query)
+                .textFieldStyle(.roundedBorder)
+                .padding(.horizontal, 16)
+
             List(filtered) { sys in
-                Button {
-                    selected = sys
-                    dismiss()
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text(sys.name).foregroundColor(.primary)
-                            Text(String(format: "%@ • KTT %.2f° • Múi %d°", sys.id, sys.centralMeridian, sys.zoneDegrees))
-                                .font(.caption).foregroundColor(.secondary)
-                        }
+                Button { draftSelection = sys } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: sys.id == active.id ? "checkmark.circle.fill" : "circle")
+                            .foregroundColor(sys.id == active.id ? AppColors.forestGreenMain : .secondary)
+                        Text(sys.name)
+                            .font(.system(size: 13, weight: sys.id == active.id ? .bold : .regular))
+                            .foregroundColor(.primary)
+                            .lineLimit(1)
                         Spacer()
-                        if sys.id == selected.id {
-                            Image(systemName: "checkmark.circle.fill").foregroundColor(AppColors.forestGreenMain)
-                        }
+                        Text(sys.zoneDegrees > 0 ? String(format: "%.1f° • %d°", sys.centralMeridian, sys.zoneDegrees) : sys.projection)
+                            .font(.caption2.bold())
+                            .foregroundColor(AppColors.forestGreenMain)
                     }
                 }
             }
-            .searchable(text: $query, prompt: "Tìm tỉnh hoặc mã EPSG...")
-            .navigationTitle("Chọn hệ tọa độ")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Đóng") { dismiss() } }
+            .listStyle(.plain)
+
+            HStack(spacing: 12) {
+                Button("Hủy") { dismiss() }
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+                Button {
+                    selected = active
+                    dismiss()
+                } label: {
+                    Label("Áp dụng", systemImage: "checkmark")
+                        .font(.system(size: 14, weight: .bold))
+                        .frame(maxWidth: .infinity).padding(.vertical, 12)
+                        .background(AppColors.forestGreenMain)
+                        .foregroundColor(.white)
+                        .cornerRadius(12)
+                }
             }
+            .padding(.horizontal, 16).padding(.bottom, 16)
+        }
+        .onAppear { draftSelection = selected }
+    }
+
+    private func zonePill(_ code: String, _ title: String) -> some View {
+        let sel = zoneFilter == code
+        return Button { zoneFilter = (sel ? "ALL" : code) } label: {
+            Text(title)
+                .font(.system(size: 11.5, weight: .bold))
+                .frame(maxWidth: .infinity).padding(.vertical, 8)
+                .background(sel ? AppColors.forestGreenMain : Color(.secondarySystemGroupedBackground))
+                .foregroundColor(sel ? .white : .primary)
+                .cornerRadius(10)
         }
     }
 }

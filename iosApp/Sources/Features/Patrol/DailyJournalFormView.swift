@@ -19,9 +19,11 @@ struct DailyJournalFormView: View {
     @State private var content = ""
     @State private var workVolume = ""
     @State private var notes = ""
+    @State private var selectedColorHex = "#FF2E7D32"
     @State private var exportedDocxURL: URL?
     @State private var showMail = false
     @State private var showExtract = false
+    private let journalColors = ["#1976D2", "#2E7D32", "#DC2626", "#EAB308", "#9333EA", "#EA580C"]
 
     private var displayDate: String {
         let p = dateStr.split(separator: "-")
@@ -97,7 +99,51 @@ struct DailyJournalFormView: View {
                     OutlinedIconField(icon: "building.2.fill", placeholder: "Lâm phần / Chủ rừng", text: $forestOwner)
                     OutlinedIconField(icon: "doc.text.fill", placeholder: "Nội dung thực hiện", text: $content, axis: .vertical)
                     OutlinedIconField(icon: "chart.bar.fill", placeholder: "Khối lượng công việc", text: $workVolume)
-                    OutlinedIconField(icon: "note.text", placeholder: "Ghi chú thêm", text: $notes, axis: .vertical)
+                    OutlinedIconField(icon: "note.text", placeholder: "Ghi chú bổ sung & Đề xuất", text: $notes, axis: .vertical)
+
+                    // Sơ đồ trích lục đính kèm + chọn 6 màu + 2 nút XUẤT WORD / BÁO CÁO GMAIL (khớp f_010)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("SƠ ĐỒ TRÍCH LỤC ĐÍNH KÈM (TÙY CHỌN)")
+                            .font(.system(size: 11.5, weight: .heavy))
+                            .foregroundColor(AppColors.forestGreenMain)
+                        Text("Chọn sơ đồ trích lục PDF để gửi kèm báo cáo.")
+                            .font(.caption2).foregroundColor(.secondary)
+                        Button { showExtract = true } label: {
+                            Label("CHỌN SƠ ĐỒ TRÍCH LỤC (PDF)", systemImage: "doc.richtext.fill")
+                                .font(.system(size: 12, weight: .bold))
+                                .frame(maxWidth: .infinity).padding(.vertical, 10)
+                                .foregroundColor(AppColors.forestGreenDark)
+                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(AppColors.forestGreenMain.opacity(0.6), lineWidth: 1))
+                        }
+                    }
+                    .padding(12).background(Color(hex: "#F1F8F2")).cornerRadius(12)
+
+                    Text("Màu sắc định dạng nhật ký").font(.system(size: 12, weight: .bold))
+                    HStack(spacing: 12) {
+                        ForEach(journalColors, id: \.self) { hex in
+                            Circle()
+                                .fill(Color(hex: hex))
+                                .frame(width: 30, height: 30)
+                                .overlay(Circle().stroke(Color.white, lineWidth: selectedColorHex.contains(hex.dropFirst()) ? 2.5 : 0))
+                                .shadow(radius: selectedColorHex.contains(hex.dropFirst()) ? 3 : 0)
+                                .onTapGesture { selectedColorHex = "#FF" + hex.dropFirst() }
+                        }
+                    }
+
+                    HStack(spacing: 10) {
+                        Button { exportDocx(sendAfter: false) } label: {
+                            Label("XUẤT WORD", systemImage: "doc.fill")
+                                .font(.system(size: 12.5, weight: .heavy))
+                                .frame(maxWidth: .infinity).padding(.vertical, 12)
+                                .background(Color(hex: "#795548")).foregroundColor(.white).cornerRadius(10)
+                        }
+                        Button { exportDocx(sendAfter: true) } label: {
+                            Label("BÁO CÁO GMAIL", systemImage: "envelope.fill")
+                                .font(.system(size: 12.5, weight: .heavy))
+                                .frame(maxWidth: .infinity).padding(.vertical, 12)
+                                .background(Color(hex: "#B91C1C")).foregroundColor(.white).cornerRadius(10)
+                        }
+                    }
 
                     if let exportedDocxURL {
                         ShareLink(item: exportedDocxURL) {
@@ -143,6 +189,7 @@ struct DailyJournalFormView: View {
             weather: weather,
             patrolTeam: patrolTeam,
             patrolCompartment: compartment,
+            displayColorHex: selectedColorHex,
             forestOwner: forestOwner,
             patrolRoute: patrolRoute,
             fireRiskLevel: fireRiskLevel,

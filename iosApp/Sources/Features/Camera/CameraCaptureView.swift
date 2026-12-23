@@ -465,18 +465,48 @@ struct CameraCaptureView: View {
                         .background(Color(hex: "#162032"))
                         .cornerRadius(12)
                     } else if settingsTab == 1 {
-                        darkToggle("Hiển thị logo thương hiệu", isOn: $watermarkSettings.showLogo)
-                        Picker("Kiểu logo", selection: $watermarkSettings.logoType) {
-                            Text("Logo Bảo Vệ Rừng").tag("DEFAULT")
-                            Text("Khiên Kiểm lâm").tag("SHIELD")
-                            Text("Cây thông").tag("PINE")
-                            Text("Ngôi sao").tag("STAR")
-                            Text("Ẩn logo").tag("NONE")
+                        darkToggle("Hiển thị dòng Logo & Tên đơn vị/ứng dụng", isOn: $watermarkSettings.showLogo)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("TÊN HIỂN THỊ CẠNH LOGO").font(.system(size: 10.5, weight: .bold)).foregroundColor(Color(hex: "#38BDF8"))
+                            TextField("Tên ứng dụng / Đơn vị kiểm lâm", text: $watermarkSettings.customLogoText)
+                                .textFieldStyle(.roundedBorder)
+                            HStack(spacing: 8) {
+                                Button("Mặc định: Bảo vệ rừng") { watermarkSettings.customLogoText = "Bảo vệ rừng" }
+                                    .font(.caption2.bold()).padding(.horizontal, 10).padding(.vertical, 6)
+                                    .background(Color(hex: "#1E293B")).foregroundColor(.white).cornerRadius(8)
+                                Button("Kiểm lâm thực địa") { watermarkSettings.customLogoText = "Kiểm lâm thực địa" }
+                                    .font(.caption2.bold()).padding(.horizontal, 10).padding(.vertical, 6)
+                                    .background(Color(hex: "#1E293B")).foregroundColor(.white).cornerRadius(8)
+                            }
                         }
-                        .pickerStyle(.inline)
-                        .colorScheme(.dark)
-                        TextField("Tên thương hiệu đóng dấu", text: $watermarkSettings.customLogoText)
-                            .textFieldStyle(.roundedBorder)
+                        Text("CHỌN HÌNH BIỂU TƯỢNG (LOGO)").font(.system(size: 10.5, weight: .bold)).foregroundColor(Color(hex: "#38BDF8")).frame(maxWidth: .infinity, alignment: .leading)
+                        ForEach([
+                            ("DEFAULT", "Logo Bảo vệ rừng", "Biểu tượng mặc định của ứng dụng"),
+                            ("SHIELD", "Khiên Kiểm lâm", "Biểu tượng khiên bảo vệ màu xanh"),
+                            ("PINE", "Cây thông", "Biểu tượng rừng lá kim"),
+                            ("STAR", "Ngôi sao", "Biểu tượng sao vàng nền đỏ"),
+                            ("NONE", "Ẩn biểu tượng", "Chỉ hiển thị dòng chữ")
+                        ], id: \.0) { code, title, desc in
+                            let sel = watermarkSettings.logoType == code
+                            Button { watermarkSettings.logoType = code } label: {
+                                HStack(spacing: 10) {
+                                    Image("app_icon_forestry").resizable().scaledToFill()
+                                        .frame(width: 28, height: 28).clipShape(RoundedRectangle(cornerRadius: 6))
+                                        .opacity(code == "NONE" ? 0.25 : 1)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(title).font(.system(size: 12.5, weight: .bold)).foregroundColor(.white)
+                                        Text(desc).font(.system(size: 10)).foregroundColor(Color(hex: "#94A3B8"))
+                                    }
+                                    Spacer()
+                                    Image(systemName: sel ? "checkmark.circle.fill" : "circle")
+                                        .foregroundColor(sel ? Color(hex: "#4ADE80") : Color.gray)
+                                }
+                                .padding(10)
+                                .background(sel ? Color(hex: "#14532D").opacity(0.45) : Color(hex: "#162032"))
+                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(sel ? Color(hex: "#4ADE80") : Color(hex: "#334155"), lineWidth: 1))
+                                .cornerRadius(10)
+                            }
+                        }
                     } else {
                         Picker("Tỷ lệ khung hình", selection: $watermarkSettings.aspectRatio) {
                             ForEach(["9:16", "3:4", "1:1", "FULL"], id: \.self) { Text($0).tag($0) }

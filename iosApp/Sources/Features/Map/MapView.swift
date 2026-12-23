@@ -30,11 +30,17 @@ struct MapView: View {
     @State private var showNkMenu = false
     @State private var showCoordSelector = false
     @State private var isHudExpanded = true
+    @State private var showMeasureBar = false
+    @State private var measureAreaMode = false
+    @State private var measurePoints: [GpsPoint] = []
 
+    // 5 exact basemaps matching live Android video (f_006)
     private let baseMapOptions: [(key: String, title: String, desc: String, icon: String)] = [
-        ("HYBRID", "Kết hợp (Google Hybrid)", "Ảnh vệ tinh kèm tên đường & địa danh (mặc định)", "square.3.layers.3d"),
-        ("SATELLITE", "Vệ tinh (Esri Imagery)", "Ảnh vệ tinh độ phân giải cao", "globe.asia.australia.fill"),
-        ("OSM", "Giao thông (OSM)", "Bản đồ đường bộ OpenStreetMap", "map.fill")
+        ("GOOGLE_SAT", "Ảnh vệ tinh Google", "Ảnh chụp vệ tinh độ phân giải cao", "globe.asia.australia.fill"),
+        ("HYBRID", "Vệ tinh + Địa danh", "Ảnh vệ tinh kèm tên đường, địa giới", "square.3.layers.3d"),
+        ("GOOGLE_ROAD", "Bản đồ đường bộ", "Bản đồ giao thông, sông suối rõ nét", "map.fill"),
+        ("SATELLITE", "Ảnh vệ tinh Esri", "Nguồn ảnh vệ tinh ArcGIS toàn cầu", "globe"),
+        ("OSM", "Bản đồ OSM", "Bản đồ địa hình & đường mòn cộng đồng", "point.topleft.down.curvedto.point.bottomright.up")
     ]
 
     var body: some View {
@@ -83,6 +89,10 @@ struct MapView: View {
                             location: tracking.currentLocation,
                             isSynced: viewModel.waypoints.allSatisfy(\.isSynced)
                         )
+                        if showMeasureBar {
+                            compactMeasureBar
+                                .padding(.top, 4)
+                        }
                         if tracking.isTracking {
                             Button { viewModel.showTracklogDialog = true } label: {
                                 HStack(spacing: 6) {
@@ -92,8 +102,8 @@ struct MapView: View {
                                         Circle().fill(Color(hex: "#FCA5A5")).frame(width: 8, height: 8)
                                     }
                                     Text(tracking.isPaused
-                                         ? "Tracklog tạm dừng (\(tracking.trackedPoints.count) điểm)"
-                                         : String(format: "Đang ghi Tracklog (%d điểm • %.0fm)", tracking.trackedPoints.count, tracking.trackedDistanceMeters))
+                                         ? "Tracklog tạm dừng (\(tracking.trackedPoints.count) điểm) • Chạm điều khiển"
+                                         : "Đang ghi Tracklog (\(tracking.trackedPoints.count) điểm) • Chạm điều khiển")
                                         .font(.system(size: 11, weight: .semibold))
                                         .foregroundColor(.white)
                                 }
@@ -217,7 +227,7 @@ struct MapView: View {
                             VStack(spacing: 12) {
                                 neonCircleBtn(icon: "hexagon.fill", size: 42, iconColor: Color(hex: "#4ADE80"), border: Color(hex: "#4ADE80")) {
                                     showPlusMenu = false
-                                    onOpenMapExtract()
+                                    withAnimation { showMeasureBar = true }
                                 }
                                 neonCircleBtn(icon: "figure.hiking", size: 42, iconColor: Color(hex: "#FB923C"), border: Color(hex: "#38BDF8")) {
                                     showPlusMenu = false
@@ -438,6 +448,96 @@ struct MapView: View {
         .cornerRadius(14)
     }
 
+    /// Thanh đo đạc gọn nhẹ khớp 1:1 frame f_015 trong video
+    private var compactMeasureBar: some View {
+        let len = GisAreaCalculator.calculatePathLength(measurePoints)
+        let areaHa = GisAreaCalculator.calculatePolygonArea(measurePoints) / 10000.0
+        return VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Button { measureAreaMode = false } label: {
+                    Label("Khoảng cách", systemImage: "ruler")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .padding(.horizontal, 8).padding(.vertical, 5)
+                        .background(!measureAreaMode ? Color(hex: "#0284C7") : Color(hex: "#1E293B"))
+                        .foregroundColor(.white).cornerRadius(8)
+                }
+                Button { measureAreaMode = true } label: {
+                    Label("Diện tích", systemImage: "square.dashed")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .padding(.horizontal, 8).padding(.vertical, 5)
+                        .background(measureAreaMode ? Color(hex: "#059669") : Color(hex: "#1E293B"))
+                        .foregroundColor(.white).cornerRadius(8)
+                }
+                Spacer()
+                Button {
+                    showMeasureBar = false
+                    measurePoints.removeAll()
+                } label: {
+                    Image(systemName: "xmark").font(.caption.bold()).foregroundColor(.white)
+                }
+            }
+            HStack(spacing: 8) {
+                Text(measureAreaMode
+                     ? String(format: "%.3f ha (%.0f m²)", areaHa, areaHa * 10000)
+                     : String(format: "%.1f m (%d điểm)", len, measurePoints.count))
+                    .font(.system(size: 12.5, weight: .heavy))
+                    .foregroundColor(measureAreaMode ? Color(hex: "#34D399") : Color(hex: "#38BDF8"))
+                Spacer()
+                Button {
+                    let pt = tracking.currentLocation ?? GpsPoint(latitude: mapCenter.latitude, longitude: mapCenter.longitude)
+                    measurePoints.append(pt)
+                } label: {
+                    Text("+ Điểm")
+                        .font(.system(size: 11, weight: .bold))
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(Color(hex: "#059669")).foregroundColor(.white).cornerRadius(8)
+                }
+                Button {
+                    if measurePoints.count >= 2 {
+                        let ptsJson = viewModel.repository.encodePoints(measurePoints)
+                        if measureAreaMode && measurePoints.count >= 3 {
+                            let c = GisAreaCalculator.calculatePolygonCentroid(measurePoints)
+                            let vn = CoordinateSystemConverter.wgs84ToVn2000(lat: c.latitude, lon: c.longitude, cm: viewModel.vn2000CentralMeridian, zd: viewModel.vn2000ZoneDegrees)
+                            let poly = PolygonEntity(
+                                id: nil, title: "Vùng đo \(viewModel.polygons.count + 1)",
+                                pointsJson: ptsJson,
+                                areaSquareMeters: areaHa * 10000, areaHa: areaHa,
+                                perimeterMeters: GisAreaCalculator.calculatePolygonPerimeter(measurePoints),
+                                centroidLat: c.latitude, centroidLon: c.longitude,
+                                centroidVn2000X: vn.x, centroidVn2000Y: vn.y,
+                                userEmail: viewModel.userSession.email
+                            )
+                            _ = try? viewModel.repository.db.polygonDao.insert(poly)
+                        } else {
+                            let trk = TrackLogEntity(
+                                id: nil, title: "Đo khoảng cách \(viewModel.trackLogs.count + 1)",
+                                startTimeUtc: Int64(Date().timeIntervalSince1970 * 1000),
+                                endTimeUtc: Int64(Date().timeIntervalSince1970 * 1000),
+                                totalDistanceMeters: len, pointsJson: ptsJson,
+                                userEmail: viewModel.userSession.email, category: "MEASURE"
+                            )
+                            _ = try? viewModel.repository.db.trackLogDao.insert(trk)
+                        }
+                        viewModel.refreshAllData()
+                        viewModel.statusBanner = "Đã lưu kết quả đo đạc"
+                        measurePoints.removeAll()
+                        showMeasureBar = false
+                    }
+                } label: {
+                    Text("Lưu")
+                        .font(.system(size: 11, weight: .bold))
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(Color(hex: "#0284C7")).foregroundColor(.white).cornerRadius(8)
+                }
+            }
+        }
+        .padding(10)
+        .background(Color(hex: "#E60F172A"))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: "#10B981").opacity(0.6), lineWidth: 1))
+        .cornerRadius(12)
+        .frame(maxWidth: 290)
+    }
+
     private func nkMenuRow(icon: String, ring: Color, title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
@@ -575,6 +675,10 @@ struct MapLibreContainerView: UIViewRepresentable {
             if let oldSource = style.source(withIdentifier: sourceId) { style.removeSource(oldSource) }
             let template: String
             switch mode {
+            case "GOOGLE_SAT":
+                template = "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}"
+            case "GOOGLE_ROAD":
+                template = "https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}"
             case "OSM":
                 template = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
             case "SATELLITE":
