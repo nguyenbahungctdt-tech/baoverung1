@@ -262,11 +262,56 @@ struct LoginView: View {
                             .textFieldStyle(.roundedBorder)
                             .keyboardType(.emailAddress)
                             .autocapitalization(.none)
+                        HStack {
+                            Text("Tự động đính kèm tệp Word, GPX & ảnh hiện trường")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Button {
+                                EmailSenderHelper.openMailto(
+                                    to: reportRecipient,
+                                    subject: "Báo cáo thực địa - Bảo Vệ Rừng",
+                                    body: "Báo cáo tuần tra từ \(viewModel.userSession.effectiveName()) (\(viewModel.userSession.effectiveUnit()))."
+                                )
+                            } label: {
+                                Label("GỬI NGAY", systemImage: "paperplane.fill")
+                                    .font(.system(size: 11.5, weight: .bold))
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 9)
+                                    .background(AppColors.forestGreenMain)
+                                    .foregroundColor(.white)
+                                    .cornerRadius(10)
+                            }
+                        }
                     }
                     .padding(16)
                     .background(Color.white)
                     .cornerRadius(18)
                     .shadow(color: .black.opacity(0.06), radius: 6, y: 2)
+
+                    // Author / Version Footer Card matching w2_01_map.png
+                    HStack(spacing: 12) {
+                        Image("app_icon_forestry")
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 48, height: 48)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("PHẦN MỀM CHUYÊN NGÀNH LÂM NGHIỆP")
+                                .font(.system(size: 12.5, weight: .heavy))
+                                .foregroundColor(AppColors.forestGreenMain)
+                            Text("Hệ thống tuần tra & GIS Bảo vệ rừng • v1.22")
+                                .font(.system(size: 11))
+                                .foregroundColor(.secondary)
+                            Text("Tác giả: Nguyễn Bá Hưng • ĐT: 0983.407.464")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundColor(.primary)
+                        }
+                        Spacer()
+                    }
+                    .padding(14)
+                    .background(Color(hex: "#EEF3EE"))
+                    .cornerRadius(16)
 
                     // Quick Tools Card
                     VStack(spacing: 0) {
