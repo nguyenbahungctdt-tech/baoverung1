@@ -103,7 +103,7 @@ BASE_ANDROID_COMMIT: c2296c7346f07eadb90ddf8470a57de7bdaffb7c
 | app/src/main/java/com/example/util/GeometryUtils.kt | iosApp/Sources/Utilities/GeometryUtils.swift | DONE | Point-in-polygon, chuẩn hóa góc la bàn |
 | app/src/main/java/com/example/util/ReportNamingHelper.kt | iosApp/Sources/Utilities/ReportNamingHelper.swift | DONE | Định dạng tên file đồng nhất với Android Firebase Storage |
 | app/src/main/java/com/example/util/MapExtractPdfGenerator.kt | iosApp/Sources/Utilities/MapExtractPdfGenerator.swift | DONE | Xuất PDF bằng `UIGraphicsPDFRenderer` |
-| app/src/main/java/com/example/util/WordExportHelper.kt | iosApp/Sources/Utilities/WordExportHelper.swift | PARTIAL | Khung xuất báo cáo `.docx`/RTF (không có Apache POI trên iOS) |
+| app/src/main/java/com/example/util/WordExportHelper.kt | iosApp/Sources/Utilities/WordExportHelper.swift | DONE | Pure-Swift OOXML `.docx` (ZIP STORE + CRC32) đủ 5 loại báo cáo |
 | app/src/main/java/com/example/util/EmailSenderHelper.kt | iosApp/Sources/Utilities/EmailSenderHelper.swift | DONE | `MFMailComposeViewController` / `mailto:` |
 | app/src/main/java/com/example/util/StorageUtils.kt | iosApp/Sources/Utilities/StorageUtils.swift | DONE | Quản lý thư mục `Documents/BaoVeRung/` |
 | app/src/main/java/com/example/util/PhotoAttachmentScanner.kt | iosApp/Sources/Utilities/PhotoAttachmentScanner.swift | DONE | Quét tệp ảnh đính kèm theo chuỗi `|` |

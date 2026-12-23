@@ -35,6 +35,9 @@ struct WaypointsAndTracksView: View {
 
     @State private var selectedSection: DataSection = .byDate
     @State private var expandedDates = Set<String>()
+    @State private var mailAttachments: [URL] = []
+    @State private var mailSubject = ""
+    @State private var showMail = false
 
     private var totalCount: Int {
         viewModel.waypoints.count + viewModel.trackLogs.count + viewModel.patrolLogs.count
@@ -144,10 +147,14 @@ struct WaypointsAndTracksView: View {
                                                 .font(.system(size: 13.5, weight: .heavy))
                                                 .foregroundColor(AppColors.forestGreenDark)
                                             Spacer()
-                                            Image(systemName: "paperplane.fill")
-                                                .font(.system(size: 15))
-                                                .foregroundColor(AppColors.forestGreenMain)
-                                                .padding(.trailing, 8)
+                                            Button {
+                                                exportAndMailDay(group.dayKey, displayDate: group.displayDate)
+                                            } label: {
+                                                Image(systemName: "paperplane.fill")
+                                                    .font(.system(size: 15))
+                                                    .foregroundColor(AppColors.forestGreenMain)
+                                                    .padding(.trailing, 8)
+                                            }
                                             Image(systemName: "trash.fill")
                                                 .font(.system(size: 15))
                                                 .foregroundColor(Color(hex: "#B91C1C"))
@@ -240,6 +247,61 @@ struct WaypointsAndTracksView: View {
                 .padding(12)
             }
             .background(AppColors.surfaceLight)
+        }
+        .sheet(isPresented: $showMail) {
+            MailComposeSheet(
+                recipients: ["nguyenbahung.ctdt@gmail.com"],
+                subject: mailSubject,
+                body: "Đính kèm Báo cáo tổng hợp tuần tra (.docx) và dữ liệu thực địa từ Bảo Vệ Rừng iOS.",
+                attachmentURLs: mailAttachments
+            )
+        }
+    }
+
+    private func exportAndMailDay(_ dayKey: String, displayDate: String) {
+        let wps = viewModel.waypoints.filter { ReportNamingHelper.formatDayKey($0.timestampUtc) == dayKey }
+        let trks = viewModel.trackLogs.filter { ReportNamingHelper.formatDayKey($0.startTimeUtc) == dayKey }
+        let pats = viewModel.patrolLogs.filter { ReportNamingHelper.formatDayKey($0.discoveryTimeUtc) == dayKey }
+        let jrs = viewModel.dailyJournals.filter { $0.dateStr == dayKey || ReportNamingHelper.formatDayKey($0.timestampUtc) == dayKey }
+        let fls = viewModel.floraFaunaLogs.filter { ReportNamingHelper.formatDayKey($0.timestampUtc) == dayKey }
+        let imps = viewModel.naturalImpactLogs.filter { ReportNamingHelper.formatDayKey($0.timestampUtc) == dayKey }
+
+        var attachments: [URL] = []
+        if let docx = try? WordExportHelper.exportComprehensiveDailyReport(
+            dateKey: dayKey,
+            user: viewModel.userSession,
+            waypoints: wps,
+            tracks: trks,
+            patrols: pats,
+            journals: jrs,
+            flora: fls,
+            impacts: imps
+        ) {
+            attachments.append(docx)
+            viewModel.statusBanner = "Đã xuất báo cáo tổng hợp: \(docx.lastPathComponent)"
+        }
+        for wp in wps {
+            if let p = wp.photoPath, FileManager.default.fileExists(atPath: p) {
+                attachments.append(URL(fileURLWithPath: p))
+            }
+        }
+        for trk in trks {
+            let pts = viewModel.repository.decodePoints(from: trk.pointsJson)
+            if let gpx = try? GpxExporter.saveTrackToFile(title: trk.title, points: pts, filename: "Track_\(trk.id ?? 0)_\(dayKey).gpx") {
+                attachments.append(gpx)
+            }
+        }
+
+        if EmailSenderHelper.canSendMail(), !attachments.isEmpty {
+            mailSubject = "Báo cáo tổng hợp ngày \(displayDate) - \(viewModel.userSession.effectiveName())"
+            mailAttachments = attachments
+            showMail = true
+        } else {
+            EmailSenderHelper.openMailto(
+                to: "nguyenbahung.ctdt@gmail.com",
+                subject: "Báo cáo tổng hợp ngày \(displayDate)",
+                body: "Đã lưu báo cáo Word & tệp GPX trong thư mục BaoVeRung/Reports/."
+            )
         }
     }
 

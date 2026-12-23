@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Dựng lại 1:1 theo ảnh chụp thực tế từ Samsung SM_S711B (w2_05_settings_bottom.png)
 struct DailyJournalFormView: View {
     @EnvironmentObject private var viewModel: MainViewModel
     @ObservedObject private var tracking = LocationTrackingService.shared
@@ -20,6 +19,9 @@ struct DailyJournalFormView: View {
     @State private var content = ""
     @State private var workVolume = ""
     @State private var notes = ""
+    @State private var exportedDocxURL: URL?
+    @State private var showMail = false
+    @State private var showExtract = false
 
     private var displayDate: String {
         let p = dateStr.split(separator: "-")
@@ -32,22 +34,13 @@ struct DailyJournalFormView: View {
                 title: "NHẬT KÝ TUẦN TRA HẰNG NGÀY",
                 subtitle: "\(displayDate) • Người lập: \(viewModel.userSession.effectiveName())",
                 onBack: { dismiss() },
-                onSave: saveJournal
+                onSave: { _ = saveEntity(); dismiss() }
             )
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 8) {
-                        ZStack {
-                            Circle().fill(Color(hex: "#E8F5E9")).frame(width: 28, height: 28)
-                            Image(systemName: "cloud.fill").foregroundColor(AppColors.forestGreenMain).font(.caption)
-                        }
-                        Text("THÔNG TIN CHUNG, ĐỊA BÀN & THỜI TIẾT")
-                            .font(.system(size: 12.5, weight: .heavy))
-                            .foregroundColor(AppColors.forestGreenMain)
-                    }
+                VStack(alignment: .leading, spacing: 11) {
+                    SectionBannerTitle(icon: "cloud.fill", title: "THÔNG TIN CHUNG, ĐỊA BÀN & THỜI TIẾT")
 
-                    // Weather with auto refresh icon
                     HStack(spacing: 10) {
                         Image(systemName: "cloud.fill").foregroundColor(Color(hex: "#475569")).frame(width: 20)
                         TextField("Tình hình thời tiết & Nhiệt độ", text: $weather).font(.system(size: 14))
@@ -59,12 +52,11 @@ struct DailyJournalFormView: View {
                             Image(systemName: "arrow.clockwise").foregroundColor(AppColors.forestGreenMain)
                         }
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 13)
+                    .padding(.horizontal, 12).padding(.vertical, 12)
                     .background(Color.white)
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.gray.opacity(0.45), lineWidth: 1))
                     .cornerRadius(12)
 
-                    // PCCR Dropdown
                     Menu {
                         ForEach(["Cấp I", "Cấp II", "Cấp III", "Cấp IV", "Cấp V"], id: \.self) { lv in
                             Button(lv) { fireRiskLevel = lv }
@@ -79,7 +71,7 @@ struct DailyJournalFormView: View {
                             Spacer()
                             Image(systemName: "arrowtriangle.down.fill").font(.caption2).foregroundColor(.secondary)
                         }
-                        .padding(.horizontal, 12).padding(.vertical, 11)
+                        .padding(.horizontal, 12).padding(.vertical, 10)
                         .background(Color.white)
                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.gray.opacity(0.45), lineWidth: 1))
                         .cornerRadius(12)
@@ -87,22 +79,8 @@ struct DailyJournalFormView: View {
 
                     OutlinedIconField(icon: "person.2.fill", placeholder: "Thành phần đoàn tuần tra", text: $patrolTeam)
                     OutlinedIconField(icon: "point.topleft.down.curvedto.point.bottomright.up", placeholder: "Tuyến tuần tra", text: $patrolRoute)
-
-                    // 3-column row: Tiểu khu | Khoảnh | Lô (exact match w2_05_settings_bottom.png)
-                    HStack(spacing: 8) {
-                        TextField("Tiểu khu", text: $compartment)
-                            .padding(12).background(Color.white)
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.gray.opacity(0.45), lineWidth: 1))
-                        TextField("Khoảnh", text: $subCompartment)
-                            .padding(12).background(Color.white)
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.gray.opacity(0.45), lineWidth: 1))
-                        TextField("Lô", text: $plot)
-                            .padding(12).background(Color.white)
-                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.gray.opacity(0.45), lineWidth: 1))
-                    }
-
+                    CompartmentTripleRow(compartment: $compartment, subCompartment: $subCompartment, plot: $plot)
                     OutlinedIconField(icon: "map.fill", placeholder: "Khu vực / Địa bàn tuần tra chung", text: $patrolArea)
-
                     Menu {
                         ForEach(["Rừng đặc dụng", "Rừng phòng hộ", "Rừng sản xuất", "Đất chưa có rừng"], id: \.self) { t in
                             Button(t) { forestCategory = t }
@@ -113,23 +91,49 @@ struct DailyJournalFormView: View {
                             Spacer()
                             Image(systemName: "arrowtriangle.down.fill").font(.caption2).foregroundColor(.secondary)
                         }
-                        .padding(13).background(Color.white)
+                        .padding(12).background(Color.white)
                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.gray.opacity(0.45), lineWidth: 1))
                     }
-
                     OutlinedIconField(icon: "building.2.fill", placeholder: "Lâm phần / Chủ rừng", text: $forestOwner)
                     OutlinedIconField(icon: "doc.text.fill", placeholder: "Nội dung thực hiện", text: $content, axis: .vertical)
                     OutlinedIconField(icon: "chart.bar.fill", placeholder: "Khối lượng công việc", text: $workVolume)
                     OutlinedIconField(icon: "note.text", placeholder: "Ghi chú thêm", text: $notes, axis: .vertical)
+
+                    if let exportedDocxURL {
+                        ShareLink(item: exportedDocxURL) {
+                            Label("Chia sẻ tệp Word: \(exportedDocxURL.lastPathComponent)", systemImage: "square.and.arrow.up")
+                                .font(.caption.bold())
+                                .frame(maxWidth: .infinity).padding(10)
+                                .background(Color(hex: "#DBEAFE")).foregroundColor(Color(hex: "#1D4ED8")).cornerRadius(10)
+                        }
+                    }
                 }
                 .padding(14)
             }
             .background(AppColors.surfaceLight)
+
+            ReportBottomActionBar(
+                onSave: { _ = saveEntity(); dismiss() },
+                onExportWord: { exportDocx(sendAfter: false) },
+                onSendEmail: { exportDocx(sendAfter: true) },
+                onMapExtract: { showExtract = true }
+            )
         }
         .navigationBarHidden(true)
+        .sheet(isPresented: $showExtract) { NavigationStack { MapExtractSheet() }.environmentObject(viewModel) }
+        .sheet(isPresented: $showMail) {
+            if let url = exportedDocxURL {
+                MailComposeSheet(
+                    recipients: ["nguyenbahung.ctdt@gmail.com"],
+                    subject: "Nhật ký tuần tra ngày \(displayDate)",
+                    body: "Đính kèm Nhật ký tuần tra hằng ngày (.docx) của \(viewModel.userSession.effectiveName()).",
+                    attachmentURLs: [url]
+                )
+            }
+        }
     }
 
-    private func saveJournal() {
+    private func saveEntity() -> DailyJournalEntity {
         let entity = DailyJournalEntity(
             id: nil,
             dateStr: dateStr,
@@ -149,6 +153,18 @@ struct DailyJournalFormView: View {
             workVolume: workVolume
         )
         viewModel.saveDailyJournal(entity)
-        dismiss()
+        return entity
+    }
+
+    private func exportDocx(sendAfter: Bool) {
+        let entity = saveEntity()
+        if let url = try? WordExportHelper.exportDailyJournalToDocx(entity, user: viewModel.userSession) {
+            exportedDocxURL = url
+            viewModel.statusBanner = "Đã xuất Word: \(url.lastPathComponent)"
+            if sendAfter {
+                if EmailSenderHelper.canSendMail() { showMail = true }
+                else { EmailSenderHelper.openMailto(to: "nguyenbahung.ctdt@gmail.com", subject: "Nhật ký tuần tra \(displayDate)", body: "Tệp Word: \(url.lastPathComponent)") }
+            }
+        }
     }
 }
