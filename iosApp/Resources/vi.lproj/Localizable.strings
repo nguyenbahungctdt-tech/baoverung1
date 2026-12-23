@@ -1,0 +1,15 @@
+/* Bảo Vệ Rừng - Localizable.strings (vi) */
+"app_name" = "Bảo Vệ Rừng";
+"tab_map" = "BẢN ĐỒ";
+"tab_gis_layers" = "LỚP GIS";
+"tab_data" = "DỮ LIỆU";
+"tab_profile" = "HỒ SƠ";
+"offline_mode" = "Chế độ Ngoại tuyến";
+"sync_now" = "Đồng bộ ngay";
+"start_tracklog" = "Bắt đầu ghi vết GPS";
+"stop_tracklog" = "Dừng & Lưu Tracklog";
+"add_waypoint" = "Thêm điểm mốc";
+"capture_photo" = "Chụp ảnh đóng dấu";
+"coord_converter" = "Chuyển đổi hệ tọa độ";
+"settings" = "Cài đặt";
+"ntrip_settings" = "Cài đặt NTRIP / DGPS";

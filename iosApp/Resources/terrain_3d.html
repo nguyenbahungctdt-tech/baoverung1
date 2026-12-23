@@ -1,0 +1,2217 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BVR 3D Terrain Viewer</title>
+  <link rel="stylesheet" href="maplibre-gl.css" />
+  <script src="maplibre-gl.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #0b1120;
+      overflow: hidden;
+      touch-action: none;
+      overscroll-behavior: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Khung thông tin trên (Top-Left HUD) - Trình bày gọn gàng */
+    .hud-controls {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      padding: 8px 12px;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+      min-width: 200px;
+      max-width: 260px;
+      transition: all 0.25s ease;
+    }
+    .hud-controls.collapsed {
+      display: none;
+    }
+    .hud-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .hud-title {
+      font-weight: 700;
+      color: #4ADE80;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      letter-spacing: 0.3px;
+    }
+    .hud-collapse-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #cbd5e1;
+      border-radius: 6px;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .status-badges {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 5px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 8px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .badge-gps-off { background: rgba(100, 116, 139, 0.35); color: #cbd5e1; }
+    .badge-gps-on { background: rgba(14, 165, 233, 0.3); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.5); }
+    .badge-track-off { background: rgba(100, 116, 139, 0.35); color: #cbd5e1; }
+    .badge-track-on { background: rgba(239, 68, 68, 0.3); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.5); animation: pulseRed 1.5s infinite; }
+
+    @keyframes pulseRed {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .exaggeration-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: #94a3b8;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 5px;
+      margin-top: 2px;
+    }
+    .exaggeration-box input[type="range"] {
+      width: 75px;
+      height: 4px;
+      accent-color: #4ADE80;
+    }
+
+    /* Floating Pill khi thu gọn khung trên */
+    #top-hud-pill {
+      display: none;
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(8px);
+      padding: 5px 11px;
+      border-radius: 16px;
+      color: #4ade80;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+      cursor: pointer;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Thanh công cụ nổi bên phải - Thiết kế & Màu viền đồng bộ 100% với 2D */
+    /* Nút tròn thu gọn / mở bung công cụ 3D */
+    .tools-fab {
+      position: absolute;
+      right: 60px;
+      top: 12px;
+      z-index: 150;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid #10b981;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
+      border-radius: 24px;
+      color: #fff;
+      height: 38px;
+      padding: 0 13px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .tools-fab:active {
+      transform: scale(0.95);
+      background: rgba(16, 185, 129, 0.25);
+    }
+    .floating-toolbar {
+      position: absolute;
+      right: 12px;
+      top: 56px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: calc(100% - 132px);
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding: 2px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .floating-toolbar::-webkit-scrollbar {
+      display: none;
+    }
+    .floating-toolbar.collapsed {
+      display: none !important;
+    }
+    .tool-btn {
+      width: 38px;
+      height: 38px;
+      flex-shrink: 0;
+      border-radius: 19px;
+      background: rgba(30, 41, 59, 0.92);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      padding: 0;
+    }
+    .tool-btn:active {
+      transform: scale(0.92);
+    }
+    /* Màu viền và trạng thái active đồng bộ hoàn toàn với bản đồ 2D */
+    #btnCleanView { border-color: #38bdf8; }
+    #btnCleanView.clean-view-active {
+      background: #0284c7 !important;
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+    }
+    #btnContours { border-color: #7dd3fc; }
+    #btnContours.contour-active {
+      background: #15803d !important;
+      border-color: #86efac !important;
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.7);
+    }
+    #btnContours.contour-active .contour-minor {
+      stroke: #bbf7d0 !important;
+    }
+    #btnContours.contour-active .contour-major {
+      stroke: #ffffff !important;
+    }
+    #btnGisLayers { border-color: #4ade80; }
+    #btnGisLayers.gis-active {
+      background: #16a34a !important;
+      border-color: #4ade80 !important;
+    }
+    #btnGps { border-color: #38bdf8; }
+    #btnWaypoint { border-color: #c084fc; }
+    #btnTracklog { border-color: #f87171; }
+    #btnTracklog.tracking-active {
+      background: #dc2626 !important;
+      border-color: #ffffff !important;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.8);
+      animation: pulseBtn 1.5s infinite;
+    }
+    @keyframes pulseBtn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); }
+      70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    #btnTilt { border-color: #4ade80; }
+    #btnCompass { border-color: #ef4444; }
+    #btnMeasure { border-color: #38bdf8; }
+    #btnMeasure.measure-active {
+      background: #0284c7 !important;
+      border-color: #ffffff !important;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+    }
+    #btnCrosshair { border-color: #f87171; }
+    #btnCrosshair.active {
+      background: #b91c1c !important;
+      border-color: #fca5a5 !important;
+    }
+
+    /* Crosshair Center */
+    #map-crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 32px;
+      height: 32px;
+      pointer-events: none;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.3s;
+    }
+    #map-crosshair::before, #map-crosshair::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 4px rgba(0,0,0,0.8);
+    }
+    #map-crosshair::before {
+      width: 2px;
+      height: 28px;
+    }
+    #map-crosshair::after {
+      width: 28px;
+      height: 2px;
+    }
+    .crosshair-center-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 2px solid #ef4444;
+      background: rgba(255,255,255,0.9);
+      z-index: 1;
+    }
+
+    /* Khung thông tin dưới (Bottom-Left HUD) - Trình bày gọn gàng */
+    #coords-hud {
+      position: absolute;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      left: 12px;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      padding: 8px 12px;
+      border-radius: 12px;
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+      line-height: 1.45;
+      max-width: calc(100vw - 24px);
+      transition: all 0.25s ease;
+    }
+    #coords-hud.collapsed {
+      display: none;
+    }
+    .hud-coord-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hud-coord-system {
+      font-weight: 700;
+      color: #38bdf8;
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: normal;
+      word-break: break-word;
+    }
+    .hud-coord-sub {
+      color: #cbd5e1;
+      font-size: 10.5px;
+      margin-top: 2px;
+      white-space: normal;
+      word-break: break-word;
+    }
+
+    /* Floating Pill khi thu gọn khung dưới */
+    #bottom-hud-pill {
+      display: none;
+      position: absolute;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      left: 12px;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(8px);
+      padding: 5px 11px;
+      border-radius: 16px;
+      color: #38bdf8;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+      cursor: pointer;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Modal / Popups Floating Styles */
+    .floating-card-modal {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.97);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 16px;
+      padding: 15px 18px;
+      color: #fff;
+      width: 310px;
+      max-width: 92vw;
+      z-index: 250;
+      box-shadow: 0 10px 32px rgba(0,0,0,0.75);
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .floating-card-modal h3 {
+      margin: 0 0 10px 0;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .modal-btn {
+      width: 100%;
+      padding: 8px;
+      margin-top: 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(255,255,255,0.2);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .modal-btn-primary { background: #2563eb; color: #fff; }
+    .modal-btn-secondary { background: #059669; color: #fff; }
+    .modal-btn-cancel { background: rgba(255,255,255,0.1); color: #cbd5e1; border: none; }
+
+    /* Contour Intervals Selector */
+    .interval-buttons {
+      display: flex;
+      gap: 5px;
+      margin: 9px 0;
+    }
+    .interval-btn {
+      flex: 1;
+      padding: 7px 3px;
+      border-radius: 7px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .interval-btn.active {
+      background: #d97706;
+      border-color: #fbbf24;
+      color: #fff;
+    }
+
+    /* GIS Layers Item Row */
+    .gis-layer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.06);
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .gis-layer-info {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .gis-color-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    /* Custom Switch */
+    .switch-toggle {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+    }
+    .switch-toggle input { opacity: 0; width: 0; height: 0; }
+    .slider-toggle {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #475569;
+      transition: .25s;
+      border-radius: 20px;
+    }
+    .slider-toggle:before {
+      position: absolute;
+      content: "";
+      height: 14px; width: 14px;
+      left: 3px; bottom: 3px;
+      background-color: white;
+      transition: .25s;
+      border-radius: 50%;
+    }
+    input:checked + .slider-toggle { background-color: #10b981; }
+    input:checked + .slider-toggle:before { transform: translateX(16px); }
+
+    /* Measurement Status Panel */
+    #measure-panel {
+      display: none;
+      position: absolute;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid #4ade80;
+      border-radius: 14px;
+      padding: 8px 14px;
+      color: #fff;
+      font-size: 12.5px;
+      z-index: 150;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+      text-align: center;
+      min-width: 220px;
+    }
+    #measure-panel .measure-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: #4ade80;
+      margin: 3px 0;
+    }
+    #measure-panel .measure-actions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 5px;
+    }
+    .measure-act-btn {
+      padding: 3px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    /* Loading / Error Banner */
+    #loading-overlay {
+      position: absolute;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      right: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 16px;
+      font-size: 11px;
+      pointer-events: none;
+      z-index: 200;
+      transition: opacity 0.4s ease;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Custom 3D Markers - Đồng bộ hình ảnh với bản đồ 2D (createCustomIconBitmap) */
+    .user-gps-marker {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .user-gps-pulse {
+      position: absolute;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.35);
+      animation: gpsPulse 2s infinite ease-out;
+      pointer-events: none;
+    }
+    .user-gps-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+      z-index: 2;
+    }
+    .user-gps-heading {
+      position: absolute;
+      top: -8px;
+      left: 8px;
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-bottom: 12px solid #38bdf8;
+      pointer-events: none;
+      transform-origin: 6px 22px;
+      z-index: 1;
+    }
+    @keyframes gpsPulse {
+      0% { transform: scale(0.6); opacity: 1; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+
+    /* Điểm mốc đồng bộ hình dáng tròn viền trắng với bản đồ 2D (createCustomIconBitmap) */
+    .waypoint-pin {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.65));
+    }
+    .waypoint-marker-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+    }
+    .waypoint-marker-dot:active {
+      transform: scale(1.2);
+    }
+    .waypoint-pin-label {
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      white-space: nowrap;
+      margin-top: 3px;
+      letter-spacing: 0.2px;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- Tâm bản đồ -->
+  <div id="map-crosshair">
+    <div class="crosshair-center-dot"></div>
+  </div>
+
+  <!-- Khung thông tin trên (Header HUD) - Gọn gàng -->
+  <div class="hud-controls collapsed" id="hud-controls">
+    <div class="hud-header-row">
+      <div class="hud-title">
+        <span>🏔️ ĐỊA HÌNH 3D</span>
+      </div>
+      <button class="hud-collapse-btn" onclick="toggleTopHUD(false)" title="Thu gọn khung trên">▲</button>
+    </div>
+    <div class="status-badges">
+      <span id="badge-gps" class="badge badge-gps-off">📍 GPS: Đang chờ</span>
+      <span id="badge-track" class="badge badge-track-off" style="cursor:pointer;" onclick="if(isTrackingGpx) toggleTracking()">🛰️ Tắt</span>
+    </div>
+    <div class="exaggeration-box">
+      <span>Độ nổi đồi núi:</span>
+      <input type="range" id="exaggerationSlider" min="1.0" max="4.0" step="0.5" value="2.5" oninput="updateExaggeration(this.value)" />
+      <span id="exagVal" style="font-weight: 700; color: #4ade80;">2.5x</span>
+    </div>
+  </div>
+
+  <!-- Nút pill nổi khi thu gọn khung trên -->
+  <div id="top-hud-pill" onclick="toggleTopHUD(true)">
+    <span>🏔️ 3D</span>
+    <span style="font-size: 9px; color:#94a3b8;">▼</span>
+  </div>
+
+  <!-- Nút thu gọn / mở bung công cụ 3D -->
+  <button id="toggle-tools-fab" class="tools-fab" onclick="toggle3DToolsPanel()">
+    <span id="tools-fab-icon" style="font-size: 14px;">🛠️</span>
+    <span id="tools-fab-label">Công cụ 3D</span>
+  </button>
+
+  <!-- Thanh công cụ nổi bên phải (Mặc định thu gọn, đồng bộ 100% icon 2D) -->
+  <div class="floating-toolbar collapsed">
+    <!-- 1. Xem toàn cảnh (Ẩn/Hiện toàn bộ khung thông tin) -->
+    <button class="tool-btn" id="btnCleanView" title="Xem toàn cảnh (Ẩn/Hiện thông tin)" onclick="toggleCleanView()">
+      <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 18s5-9 14-9 14 9 14 9-5 9-14 9-14-9-14-9z"/>
+        <circle cx="18" cy="18" r="4" fill="#38bdf8"/>
+      </svg>
+    </button>
+
+    <!-- 2. Bật/tắt Đường đồng mức (Đồng bộ icon contour 2D) -->
+    <button class="tool-btn" id="btnContours" title="Đường đồng mức" onclick="openContourPanel()">
+      <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path class="contour-minor" d="M6 21 C5 10, 20 5, 28 11 C32 16, 28 28, 17 28 C10 28, 7 25, 6 21 Z" stroke="#38bdf8" stroke-width="1.8"/>
+        <path class="contour-major" d="M10 20 C9.5 13, 18.5 10, 23.5 14 C26.5 17.5, 23.5 24.5, 16 24.5 C12 24.5, 10.5 22.5, 10 20 Z" stroke="#7dd3fc" stroke-width="2.1"/>
+        <circle class="contour-major" cx="16.5" cy="17.5" r="3.4" stroke="#7dd3fc" stroke-width="1.7"/>
+        <circle cx="16.5" cy="17.5" r="1.8" fill="#fbbf24"/>
+      </svg>
+    </button>
+
+    <!-- 3. Quản lý Lớp GIS (Đồng bộ icon gis_layers đa sắc 2D) -->
+    <button class="tool-btn" id="btnGisLayers" title="Lớp bản đồ & Dữ liệu GIS" onclick="openGisLayersPanel()">
+      <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="18,6 29,12.5 18,19 7,12.5" fill="#4ade80"/>
+        <line x1="13" y1="9.2" x2="23" y2="15.8" stroke="#0f172a" stroke-width="1.6"/>
+        <path d="M7 18.5 L18 24.5 L29 18.5" stroke="#38bdf8" stroke-width="2.2"/>
+        <path d="M7 23.5 L18 29.5 L29 23.5" stroke="#fbbf24" stroke-width="2.2"/>
+      </svg>
+    </button>
+
+    <!-- 4. Vị trí GPS của tôi (Đồng bộ icon my_location 2D) -->
+    <button class="tool-btn" id="btnGps" title="Vị trí GPS của tôi" onclick="flyToUserGps()">
+      <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
+        <circle cx="18" cy="18" r="8.8"/>
+        <circle cx="18" cy="18" r="3.4" fill="#38bdf8"/>
+        <line x1="18" y1="3.5" x2="18" y2="9.5"/>
+        <line x1="18" y1="26.5" x2="18" y2="32.5"/>
+        <line x1="3.5" y1="18" x2="9.5" y2="18"/>
+        <line x1="26.5" y1="18" x2="32.5" y2="18"/>
+      </svg>
+    </button>
+
+    <!-- 5. Lưu điểm mốc 3D (Đồng bộ icon add_waypoint_tool 2D) -->
+    <button class="tool-btn" id="btnWaypoint" title="Lưu điểm mốc 3D" onclick="openWaypointMenu()">
+      <svg viewBox="0 0 36 36" width="22" height="22" fill="none">
+        <path d="M18 5.5 C11.6 5.5 7.2 10.2 7.2 16.5 C7.2 23.6 18 31.2 18 31.2 C18 31.2 28.8 23.6 28.8 16.5 C28.8 10.2 24.4 5.5 18 5.5 Z" fill="#c084fc"/>
+        <line x1="18" y1="11.5" x2="18" y2="18.5" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="14.5" y1="15" x2="21.5" y2="15" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <!-- 6. Ghi Tracklog (Biểu tượng người đi bộ + đường nét đứt + ghim nhiều màu sắc) -->
+    <button class="tool-btn" id="btnTracklog" title="Ghi Tracklog" onclick="toggleTracking()">
+      <svg id="svg-track-icon" viewBox="0 0 36 36" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Ba lô cam -->
+        <rect x="4" y="12.2" width="4.2" height="8.8" rx="1.8" fill="#fb923c"/>
+        <!-- Đầu & thân + chân người đi bộ xanh dương sáng -->
+        <circle cx="11.5" cy="7.5" r="2.7" fill="#38bdf8"/>
+        <path d="M10.5 11.5 L11.5 19.5 L7.5 29" stroke="#38bdf8" stroke-width="3"/>
+        <path d="M11.5 19.5 L14.8 24.2 L13.8 29.5" stroke="#38bdf8" stroke-width="2.7"/>
+        <path d="M11.2 13.4 L16 17.2" stroke="#38bdf8" stroke-width="2.5"/>
+        <!-- Gậy tuần tra vàng -->
+        <line x1="16.4" y1="15.5" x2="15.6" y2="30" stroke="#fde047" stroke-width="1.9"/>
+        <!-- Đường mòn nét đứt chữ S xanh lá -->
+        <path d="M18 29 C23 29, 25 25, 22 22.5 C19 20, 27 19, 28 16.5" stroke="#4ade80" stroke-width="2.2" stroke-dasharray="2.8 2.2"/>
+        <!-- Ghim đích đỏ nhân trắng -->
+        <path d="M28.2 4.5 C25 4.5, 23 6.8, 23 9.7 C23 13.1, 28.2 16.2, 28.2 16.2 C28.2 16.2, 33.4 13.1, 33.4 9.7 C33.4 6.8, 31.4 4.5, 28.2 4.5 Z" fill="#ef4444"/>
+        <circle cx="28.2" cy="9.6" r="2" fill="#ffffff"/>
+      </svg>
+    </button>
+
+    <!-- 7. Chuyển góc nhìn 2D/3D (Đồng bộ icon 3d_mode khối 3D xanh lá 2D) -->
+    <button class="tool-btn" id="btnTilt" title="Chuyển góc nhìn 2D/3D" onclick="toggleTilt()">
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;">
+        <svg viewBox="0 0 24 18" width="17" height="13" fill="none">
+          <polygon points="12,1.5 21,6.2 12,10.8 3,6.2" fill="#86efac" stroke="#bbf7d0" stroke-width="1"/>
+          <polygon points="3,6.2 12,10.8 12,17 3,12.4" fill="#22c55e" stroke="#bbf7d0" stroke-width="1"/>
+          <polygon points="21,6.2 12,10.8 12,17 21,12.4" fill="#15803d" stroke="#bbf7d0" stroke-width="1"/>
+        </svg>
+        <span id="txt-tilt" style="font-weight:900;font-size:9px;color:#4ade80;font-family:sans-serif;margin-top:1px;">3D</span>
+      </div>
+    </button>
+
+    <!-- 8. Khóa hướng Bắc (Đồng bộ 100% với icon north 2D mới) -->
+    <button class="tool-btn" id="btnCompass" title="Khóa hướng Bắc" onclick="resetNorth()">
+      <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke-linecap="round">
+        <path d="M27.8 9.2 A13 13 0 0 1 27.8 26.8" stroke="#fca5a5" stroke-width="1.6"/>
+        <path d="M8.2 26.8 A13 13 0 0 1 8.2 9.2" stroke="#fca5a5" stroke-width="1.6"/>
+        <line x1="18" y1="2.2" x2="18" y2="6.2" stroke="#fbbf24" stroke-width="2.1"/>
+        <polygon points="18,6.8 18,18.5 11.8,21.2" fill="#ef4444"/>
+        <polygon points="18,6.8 24.2,21.2 18,18.5" fill="#dc2626"/>
+        <text x="18" y="30.5" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="900" fill="#ffffff" text-anchor="middle">B</text>
+      </svg>
+    </button>
+
+    <!-- 9. Công cụ Đo vẽ tổng hợp (Lồng ghép Đường & Vùng đồng bộ 2D) -->
+    <button class="tool-btn" id="btnMeasure" title="Đo vẽ khoảng cách & diện tích" onclick="toggleMeasureTool()">
+      <svg viewBox="0 0 36 36" width="24" height="24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Vùng đa giác xanh lá -->
+        <polygon points="9,25.5 15,15 28.5,17.5 26,29 12,30" fill="rgba(74, 222, 128, 0.32)" stroke="#4ade80" stroke-width="2"/>
+        <circle cx="9" cy="25.5" r="1.9" fill="#4ade80"/>
+        <circle cx="28.5" cy="17.5" r="1.9" fill="#4ade80"/>
+        <circle cx="26" cy="29" r="1.9" fill="#4ade80"/>
+        <circle cx="12" cy="30" r="1.9" fill="#4ade80"/>
+        <!-- Đường thước đo có vạch chia lồng ghép phía trên -->
+        <polyline points="6.5,15.5 17.5,7.5 29.5,12" stroke="#38bdf8" stroke-width="2.4"/>
+        <line x1="10.5" y1="12.6" x2="12" y2="14.7" stroke="#7dd3fc" stroke-width="1.6"/>
+        <line x1="14" y1="10" x2="15.5" y2="12.2" stroke="#7dd3fc" stroke-width="1.6"/>
+        <line x1="21.5" y1="9" x2="20.7" y2="11.5" stroke="#7dd3fc" stroke-width="1.6"/>
+        <line x1="25.5" y1="10.5" x2="24.7" y2="13" stroke="#7dd3fc" stroke-width="1.6"/>
+        <circle cx="6.5" cy="15.5" r="2.2" fill="#fbbf24"/>
+        <circle cx="17.5" cy="7.5" r="2.2" fill="#fbbf24"/>
+        <circle cx="29.5" cy="12" r="2.2" fill="#fbbf24"/>
+      </svg>
+    </button>
+
+    <!-- 11. Bật/tắt tâm ngắm bản đồ -->
+    <button class="tool-btn active" id="btnCrosshair" title="Bật/Tắt tâm bản đồ" onclick="toggleCrosshair()">
+      <svg viewBox="0 0 36 36" width="22" height="22" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round">
+        <circle cx="18" cy="18" r="10.5"/>
+        <circle cx="18" cy="18" r="3" fill="#ef4444"/>
+        <line x1="18" y1="2.5" x2="18" y2="9"/>
+        <line x1="18" y1="27" x2="18" y2="33.5"/>
+        <line x1="2.5" y1="18" x2="9" y2="18"/>
+        <line x1="27" y1="18" x2="33.5" y2="18"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Hộp thoại tùy chọn Đường đồng mức (Contour Panel) -->
+  <div id="contour-modal" class="floating-card-modal">
+    <h3 style="color: #f59e0b;">〰️ Đường đồng mức</h3>
+    <div style="font-size: 11.5px; color: #94a3b8; margin-bottom: 6px;">Hiển thị các đường đẳng cao địa hình trên bề mặt đồi núi 3D.</div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin: 8px 0; background: rgba(255,255,255,0.06); padding: 7px 10px; border-radius: 9px;">
+      <span style="font-weight: 600;">Bật đường đồng mức</span>
+      <label class="switch-toggle">
+        <input type="checkbox" id="switch-contour-toggle" onchange="toggleContourActive(this.checked)">
+        <span class="slider-toggle"></span>
+      </label>
+    </div>
+    <div style="font-size: 11px; color: #cbd5e1; margin-top: 6px;">Khoảng cao đều (m):</div>
+    <div class="interval-buttons">
+      <div class="interval-btn" onclick="selectContourInterval(5)">5m</div>
+      <div class="interval-btn" onclick="selectContourInterval(10)">10m</div>
+      <div class="interval-btn" onclick="selectContourInterval(20)">20m</div>
+      <div class="interval-btn active" onclick="selectContourInterval(50)">50m</div>
+      <div class="interval-btn" onclick="selectContourInterval(100)">100m</div>
+    </div>
+    <div id="contour-status-text" style="font-size: 10.5px; color: #94a3b8; margin: 5px 0;">Trạng thái: Tắt</div>
+    <button class="modal-btn modal-btn-cancel" onclick="closeContourPanel()">Đóng</button>
+  </div>
+
+  <!-- Hộp thoại Quản lý Lớp GIS & Dữ liệu 3D (Đồng bộ 2D) -->
+  <div id="gis-modal" class="floating-card-modal">
+    <h3 style="color: #38bdf8;">📑 Lớp bản đồ & Dữ liệu GIS</h3>
+    
+    <!-- Lớp GIS tổng thể (đồng bộ với 2D) -->
+    <div class="gis-layer-item" style="border: 1px solid rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.12);">
+      <div class="gis-layer-info">
+        <div class="gis-color-dot" style="background: #38bdf8;"></div>
+        <span style="font-weight: 700; color: #e0f2fe;">Lớp GIS</span>
+      </div>
+      <label class="switch-toggle">
+        <input type="checkbox" id="switch-gis-master-toggle" checked onchange="toggleAllGisLayersMaster(this.checked)">
+        <span class="slider-toggle"></span>
+      </label>
+    </div>
+
+    <!-- Lớp Điểm mốc -->
+    <div class="gis-layer-item">
+      <div class="gis-layer-info">
+        <div class="gis-color-dot" style="background: #f97316;"></div>
+        <span>Điểm mốc (🚩 Waypoints)</span>
+      </div>
+      <label class="switch-toggle">
+        <input type="checkbox" id="switch-waypoints-toggle" checked onchange="toggleWaypointsVisibility(this.checked)">
+        <span class="slider-toggle"></span>
+      </label>
+    </div>
+
+    <!-- Lớp Vết Tracklog -->
+    <div class="gis-layer-item">
+      <div class="gis-layer-info">
+        <div class="gis-color-dot" style="background: #00e5ff;"></div>
+        <span>Tuyến đường (🛰️ Tracklogs)</span>
+      </div>
+      <label class="switch-toggle">
+        <input type="checkbox" id="switch-tracks-toggle" checked onchange="toggleTracksVisibility(this.checked)">
+        <span class="slider-toggle"></span>
+      </label>
+    </div>
+
+    <!-- Danh sách các lớp GIS chi tiết đồng bộ từ chế độ 2D -->
+    <div style="font-size: 11px; color: #94a3b8; margin: 8px 0 4px 0; text-transform: uppercase; font-weight: 600;">Danh sách lớp GIS (2D):</div>
+    <div id="dynamic-gis-layers-container">
+      <div style="font-size: 11px; color: #64748b; padding: 4px;">Đang tải danh sách lớp...</div>
+    </div>
+
+    <button class="modal-btn modal-btn-cancel" onclick="closeGisLayersPanel()">Đóng</button>
+  </div>
+
+  <!-- Hộp thoại lưu điểm mốc 3D -->
+  <div id="waypoint-modal" class="floating-card-modal">
+    <h3 style="color: #f97316;">🚩 Lưu điểm mốc 3D</h3>
+    <div id="waypoint-modal-info" style="font-size: 11px; color: #cbd5e1; margin-bottom: 10px; line-height: 1.45;">Đang lấy tọa độ...</div>
+    <button class="modal-btn modal-btn-primary" onclick="confirmSaveWaypoint('native')">📝 Lưu điểm 2D</button>
+    <button class="modal-btn modal-btn-secondary" onclick="confirmSaveWaypoint('quick_center')">🎯 Lưu nhanh tại tâm bản đồ</button>
+    <button class="modal-btn modal-btn-secondary" onclick="confirmSaveWaypoint('quick_gps')">📍 Lưu nhanh tại vị trí GPS</button>
+    <button class="modal-btn modal-btn-cancel" onclick="closeWaypointMenu()">Đóng</button>
+  </div>
+
+  <!-- Bảng kết quả đo -->
+  <div id="measure-panel">
+    <div style="display:flex; gap:5px; margin-bottom:6px;">
+      <button id="btnModeDist" class="measure-act-btn" style="flex:1;" onclick="switchMeasureMode('distance')">📏 Đường</button>
+      <button id="btnModeArea" class="measure-act-btn" style="flex:1;" onclick="switchMeasureMode('area')">📐 Vùng</button>
+    </div>
+    <div id="measure-title" style="font-size: 11px; color: #94a3b8;">Đang đo khoảng cách</div>
+    <div class="measure-val" id="measure-result">Chạm để thêm điểm</div>
+    <div class="measure-actions">
+      <button class="measure-act-btn" onclick="undoMeasurePoint()">Hoàn tác</button>
+      <button class="measure-act-btn" onclick="clearMeasure()">Xóa hết</button>
+      <button class="measure-act-btn" style="background:#dc2626; border-color:#ef4444;" onclick="stopMeasure()">Xong</button>
+    </div>
+  </div>
+
+  <!-- Khung thông tin dưới (Coords HUD VN-2000) - Gọn gàng -->
+  <div id="coords-hud" style="display: none;">
+    <div class="hud-coord-row">
+      <div class="hud-coord-system" id="hud-center-system">🎯 Tâm: Đang chuyển đổi tọa độ...</div>
+      <button class="hud-collapse-btn" onclick="toggleBottomHUD(false)" title="Thu gọn khung dưới">▼</button>
+    </div>
+    <div class="hud-coord-sub" id="hud-center-sub">WGS84: Đang tải...</div>
+  </div>
+
+  <!-- Nút pill nổi khi thu gọn khung dưới -->
+  <div id="bottom-hud-pill" onclick="toggleBottomHUD(true)">
+    <span>🎯 Tọa độ</span>
+    <span style="font-size: 9px; color:#94a3b8;">▲</span>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay">Đang dựng địa hình 3D...</div>
+
+  <script>
+    console.log("3D Viewer initializing with Compact HUDs and GIS synchronization...");
+
+    let areToolsExpanded = false; // Mặc định thu gọn công cụ khi mở 3D
+    function toggle3DToolsPanel(forceState) {
+      if (typeof forceState === 'boolean') areToolsExpanded = forceState;
+      else areToolsExpanded = !areToolsExpanded;
+
+      const tb = document.querySelector('.floating-toolbar');
+      const topHud = document.getElementById('hud-controls');
+      const bottomHud = document.getElementById('coords-hud');
+      const fabLabel = document.getElementById('tools-fab-label');
+      const fabIcon = document.getElementById('tools-fab-icon');
+      const fabBtn = document.getElementById('toggle-tools-fab');
+
+      if (tb) {
+        if (areToolsExpanded) tb.classList.remove('collapsed');
+        else tb.classList.add('collapsed');
+      }
+      if (topHud) {
+        if (areToolsExpanded) topHud.classList.remove('collapsed');
+        else topHud.classList.add('collapsed');
+      }
+      if (bottomHud) {
+        if (areToolsExpanded) bottomHud.style.display = 'block';
+        else bottomHud.style.display = 'none';
+      }
+      if (fabLabel) {
+        fabLabel.innerText = areToolsExpanded ? 'Đóng công cụ' : 'Công cụ 3D';
+      }
+      if (fabIcon) {
+        fabIcon.innerText = areToolsExpanded ? '✕' : '🛠️';
+      }
+      if (fabBtn) {
+        fabBtn.style.borderColor = areToolsExpanded ? '#ef4444' : '#10b981';
+      }
+    }
+
+    window.onerror = function(msg, url, line) {
+      console.error("Global JS Error:", msg, "at", url, ":", line);
+      const loader = document.getElementById('loading-overlay');
+      if (loader) {
+        loader.innerText = 'Lỗi JS: ' + msg;
+        loader.style.background = 'rgba(220, 38, 38, 0.9)';
+        loader.style.opacity = '1';
+      }
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const startLat = parseFloat(urlParams.get('lat')) || 21.0;
+    const startLon = parseFloat(urlParams.get('lon')) || 105.0;
+    let startZoom = parseFloat(urlParams.get('zoom')) || 13.5;
+    if (isNaN(startZoom) || startZoom < 0.0) startZoom = 13.5;
+    if (startZoom > 20.0) startZoom = 14.0;
+
+    let currentExaggeration = 2.5;
+
+    // Cấu hình hệ tọa độ hiện hành
+    let currentSystemInfo = {
+      name: "VN-2000",
+      projection: "VN2000"
+    };
+
+    // Khởi tạo bản đồ MapLibre GL tối ưu hóa phần cứng & WebGL siêu mượt (60 FPS)
+    const map = new maplibregl.Map({
+      container: 'map',
+      zoom: startZoom,
+      center: [startLon, startLat],
+      pitch: 62,
+      bearing: -15,
+      maxPitch: 85,
+      minZoom: 0,
+      maxZoom: 22,
+      pixelRatio: window.devicePixelRatio || 1,
+      fadeDuration: 0,
+      refreshExpiredTiles: false,
+      trackResize: true,
+      maxTileCacheSize: 80,
+      preserveDrawingBuffer: false,
+      failIfMajorPerformanceCaveat: false,
+      dragPan: true,
+      touchZoomRotate: true,
+      touchPitch: true,
+      style: {
+        version: 8,
+        sources: {
+          'google-satellite': {
+            type: 'raster',
+            tiles: [
+              'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+              'https://mt2.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+              'https://mt3.google.com/vt/lyrs=y&x={x}&y={y}&z={z}'
+            ],
+            tileSize: 256,
+            maxzoom: 22
+          },
+          'aws-terrain-dem': {
+            type: 'raster-dem',
+            tiles: [
+              'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
+            ],
+            encoding: 'terrarium',
+            tileSize: 256,
+            minzoom: 0,
+            maxzoom: 15
+          }
+        },
+        layers: [
+          {
+            id: 'google-satellite-layer',
+            type: 'raster',
+            source: 'google-satellite',
+            paint: {
+              'raster-opacity': 1.0,
+              'raster-resampling': 'linear'
+            }
+          },
+          {
+            id: 'terrain-hillshade-layer',
+            type: 'hillshade',
+            source: 'aws-terrain-dem',
+            paint: {
+              'hillshade-exaggeration': 0.55,
+              'hillshade-shadow-color': '#0f172a',
+              'hillshade-highlight-color': '#fef3c7',
+              'hillshade-illumination-direction': 315
+            }
+          }
+        ]
+      }
+    });
+
+    /* ========================================================
+       1. ẨN / HIỆN CÁC KHUNG THÔNG TIN & XEM TOÀN CẢNH
+       ======================================================== */
+    let isCleanView = false;
+    let isTopHudOpen = true;
+    let isBottomHudOpen = true;
+
+    function toggleTopHUD(open) {
+      isTopHudOpen = open;
+      const hud = document.getElementById('hud-controls');
+      const pill = document.getElementById('top-hud-pill');
+      if (open) {
+        hud.classList.remove('collapsed');
+        pill.style.display = 'none';
+      } else {
+        hud.classList.add('collapsed');
+        pill.style.display = 'flex';
+      }
+    }
+
+    function toggleBottomHUD(open) {
+      isBottomHudOpen = open;
+      const hud = document.getElementById('coords-hud');
+      const pill = document.getElementById('bottom-hud-pill');
+      if (open) {
+        hud.classList.remove('collapsed');
+        pill.style.display = 'none';
+      } else {
+        hud.classList.add('collapsed');
+        pill.style.display = 'flex';
+      }
+    }
+
+    function toggleCleanView() {
+      isCleanView = !isCleanView;
+      const btn = document.getElementById('btnCleanView');
+      btn.classList.toggle('clean-view-active', isCleanView);
+      if (isCleanView) {
+        document.getElementById('hud-controls').classList.add('collapsed');
+        document.getElementById('top-hud-pill').style.display = 'none';
+        document.getElementById('coords-hud').classList.add('collapsed');
+        document.getElementById('bottom-hud-pill').style.display = 'none';
+      } else {
+        toggleTopHUD(isTopHudOpen);
+        toggleBottomHUD(isBottomHudOpen);
+      }
+    }
+
+    // Cập nhật tọa độ tâm mượt mà: phân tách Fast HUD (khi vuốt) và Complete HUD (khi dừng)
+    let moveHudRaf = null;
+    let lastMoveTime = 0;
+    let fullCoordTimer = null;
+
+    // Khi người dùng đang kéo / xoay bản đồ: chỉ cập nhật thông số nhẹ, tuyệt đối không gọi đồng bộ Java Bridge để tránh giật lag
+    function onMapMoveFast() {
+      const now = performance.now();
+      if (now - lastMoveTime < 120) return; // Giới hạn tần suất xử lý DOM ở ~8fps khi đang vuốt
+      lastMoveTime = now;
+
+      if (moveHudRaf) cancelAnimationFrame(moveHudRaf);
+      moveHudRaf = requestAnimationFrame(function() {
+        if (!map) return;
+        const c = map.getCenter();
+        const z = map.getZoom().toFixed(1);
+        const p = Math.round(map.getPitch());
+        const sub = document.getElementById('hud-center-sub');
+        if (sub) {
+          sub.innerText = `🌐 WGS84: ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} | Z:${z} | ${p}°`;
+        }
+      });
+
+      // Hoãn tính toán VN-2000 phức tạp và đồng mức cho đến khi camera dừng hẳn
+      clearTimeout(fullCoordTimer);
+      fullCoordTimer = setTimeout(updateCoordsHUDComplete, 200);
+    }
+
+    // Khi dừng di chuyển: thực hiện chuyển đổi hệ tọa độ VN-2000 đầy đủ và cập nhật đường đồng mức
+    function updateCoordsHUDComplete() {
+      if (!map) return;
+      const c = map.getCenter();
+      const z = map.getZoom().toFixed(1);
+      const p = Math.round(map.getPitch());
+      let elevText = "";
+      if (map.queryTerrainElevation) {
+        const elev = map.queryTerrainElevation([c.lng, c.lat]);
+        if (elev !== null && !isNaN(elev)) {
+          elevText = ` | Cao: ${Math.round(elev)}m`;
+        }
+      }
+
+      let systemDisplay = "";
+      if (window.AndroidBridge && window.AndroidBridge.convertCoords) {
+        try {
+          const resStr = window.AndroidBridge.convertCoords(c.lat, c.lng);
+          const res = JSON.parse(resStr);
+          if (res && res.x && res.y) {
+            systemDisplay = `🎯 Tâm: X: ${res.x} | Y: ${res.y}${elevText}`;
+          }
+        } catch (e) {}
+      }
+
+      if (!systemDisplay) {
+        systemDisplay = `🎯 Tâm: ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}${elevText}`;
+      }
+
+      const sysEl = document.getElementById('hud-center-system');
+      if (sysEl) sysEl.innerText = systemDisplay;
+      const subEl = document.getElementById('hud-center-sub');
+      if (subEl) subEl.innerText = `🌐 WGS84: ${c.lat.toFixed(6)}, ${c.lng.toFixed(6)} | Z:${z} | ${p}°`;
+
+      scheduleContourUpdate();
+    }
+
+    function updateCoordsHUD() {
+      updateCoordsHUDComplete();
+    }
+
+    map.on('move', onMapMoveFast);
+    map.on('moveend', updateCoordsHUDComplete);
+
+    function forceResize() {
+      if (map) map.resize();
+    }
+    window.addEventListener('resize', forceResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      const mapEl = document.getElementById('map');
+      if (mapEl) {
+        new ResizeObserver(() => forceResize()).observe(mapEl);
+      }
+    }
+    map.on('error', function(e) {
+      console.warn('MapLibre 3D error:', e && e.error ? e.error.message : e);
+    });
+
+    map.on('load', function() {
+      console.log("MapLibre 3D loaded successfully!");
+      try {
+        if (map.setTerrain) {
+          map.setTerrain({ source: 'aws-terrain-dem', exaggeration: currentExaggeration });
+          console.log("3D Terrain enabled with exaggeration: " + currentExaggeration);
+        }
+      } catch (err) {
+        console.warn("setTerrain error:", err);
+      }
+      forceResize();
+
+      const loader = document.getElementById('loading-overlay');
+      if (loader) {
+        loader.innerText = 'Địa hình 3D sẵn sàng!';
+        setTimeout(() => { loader.style.opacity = '0'; }, 1500);
+      }
+      updateCoordsHUD();
+      initGisLayers();
+      initContourLayers();
+      initMeasureLayers();
+
+      // Thông báo cho Native Android đã sẵn sàng nhận dữ liệu GIS
+      if (window.AndroidBridge && window.AndroidBridge.requestSync) {
+        window.AndroidBridge.requestSync();
+      }
+    });
+
+    map.on('error', function(e) {
+      if (e && e.error && (e.error.status === 404 || e.error.message?.includes('404'))) return;
+      console.warn('Map error notification:', e);
+    });
+
+    function updateExaggeration(val) {
+      document.getElementById('exagVal').innerText = val + 'x';
+      currentExaggeration = parseFloat(val);
+      if (map && map.setTerrain) {
+        map.setTerrain({ source: 'aws-terrain-dem', exaggeration: currentExaggeration });
+      }
+    }
+
+    let is3DView = true;
+    function toggleTilt() {
+      if (!map) return;
+      if (is3DView) {
+        map.easeTo({ pitch: 0, duration: 600 });
+        const txt = document.getElementById('txt-tilt');
+        if (txt) {
+          txt.innerText = '2D';
+          txt.style.color = '#ffffff';
+        }
+        document.getElementById('btnTilt').style.borderColor = '#94a3b8';
+        is3DView = false;
+      } else {
+        map.easeTo({ pitch: 62, duration: 600 });
+        const txt = document.getElementById('txt-tilt');
+        if (txt) {
+          txt.innerText = '3D';
+          txt.style.color = '#4ade80';
+        }
+        document.getElementById('btnTilt').style.borderColor = '#4ade80';
+        is3DView = true;
+      }
+    }
+
+    function resetNorth() {
+      if (!map) return;
+      map.easeTo({ bearing: 0, duration: 500 });
+    }
+
+    let showCrosshair = true;
+    function toggleCrosshair() {
+      const el = document.getElementById('map-crosshair');
+      showCrosshair = !showCrosshair;
+      el.style.display = showCrosshair ? 'flex' : 'none';
+      document.getElementById('btnCrosshair').classList.toggle('active', showCrosshair);
+    }
+
+    /* ========================================================
+       2. CÔNG CỤ ĐƯỜNG ĐỒNG MỨC (CONTOUR LINES) 3D
+       ======================================================== */
+    let isContourActive = false;
+    let selectedContourInterval = 50;
+    let contourDebounceTimer = null;
+
+    function initContourLayers() {
+      if (!map.getSource('contour-lines-source')) {
+        map.addSource('contour-lines-source', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] }
+        });
+
+        map.addLayer({
+          id: 'contour-lines-minor',
+          type: 'line',
+          source: 'contour-lines-source',
+          filter: ['!=', ['get', 'isMajor'], true],
+          paint: {
+            'line-color': '#f59e0b',
+            'line-width': 1.2,
+            'line-opacity': 0.85
+          }
+        });
+
+        map.addLayer({
+          id: 'contour-lines-major',
+          type: 'line',
+          source: 'contour-lines-source',
+          filter: ['==', ['get', 'isMajor'], true],
+          paint: {
+            'line-color': '#b45309',
+            'line-width': 2.4,
+            'line-opacity': 0.95
+          }
+        });
+
+        map.on('click', 'contour-lines-major', function(e) {
+          const ele = e.features[0].properties.ele;
+          new maplibregl.Popup({ offset: 10, closeButton: true })
+            .setLngLat(e.lngLat)
+            .setHTML(`<strong>Độ cao đường đồng mức:</strong> ${ele}m`)
+            .addTo(map);
+        });
+      }
+    }
+
+    function openContourPanel() {
+      document.getElementById('contour-modal').style.display = 'block';
+    }
+
+    function closeContourPanel() {
+      document.getElementById('contour-modal').style.display = 'none';
+    }
+
+    function toggleContourActive(active) {
+      isContourActive = active;
+      document.getElementById('btnContours').classList.toggle('contour-active', active);
+      document.getElementById('contour-status-text').innerText =
+        active ? `Trạng thái: Bật (${selectedContourInterval}m)` : 'Trạng thái: Tắt';
+
+      if (!active) {
+        if (map.getSource('contour-lines-source')) {
+          map.getSource('contour-lines-source').setData({ type: 'FeatureCollection', features: [] });
+        }
+      } else {
+        triggerFetchContours();
+      }
+    }
+
+    function selectContourInterval(interval) {
+      selectedContourInterval = interval;
+      const btns = document.querySelectorAll('.interval-btn');
+      btns.forEach(b => {
+        b.classList.toggle('active', b.innerText === (interval + 'm'));
+      });
+      if (isContourActive) {
+        document.getElementById('contour-status-text').innerText = `Đang tính toán (${interval}m)...`;
+        triggerFetchContours();
+      }
+    }
+
+    function scheduleContourUpdate() {
+      if (!isContourActive) return;
+      clearTimeout(contourDebounceTimer);
+      contourDebounceTimer = setTimeout(triggerFetchContours, 600);
+    }
+
+    function triggerFetchContours() {
+      if (!isContourActive || !map) return;
+      const c = map.getCenter();
+      const z = map.getZoom();
+      const radiusKm = Math.min(15.0, Math.max(3.0, 30.0 / Math.pow(1.3, z - 10)));
+
+      if (window.AndroidBridge && window.AndroidBridge.requestContours) {
+        window.AndroidBridge.requestContours(c.lat, c.lng, radiusKm, selectedContourInterval);
+      }
+    }
+
+    window.updateContourData = function(geoJson) {
+      if (typeof geoJson === 'string') {
+        try { geoJson = JSON.parse(geoJson); } catch(e) { return; }
+      }
+      if (map && map.getSource('contour-lines-source') && isContourActive) {
+        map.getSource('contour-lines-source').setData(geoJson);
+        const count = geoJson.features ? geoJson.features.length : 0;
+        document.getElementById('contour-status-text').innerText = `Đã vẽ ${count} đường (${selectedContourInterval}m)`;
+      }
+    };
+
+    /* ========================================================
+       3. CÔNG CỤ LỚP GIS (ĐỒNG BỘ 2D & 3D)
+       ======================================================== */
+    let showGisMaster = true;
+    let showWaypoints = true;
+    let showTracks = true;
+    let cachedGisLayersMeta = [];
+
+    function initGisLayers() {
+      // 1. Layer vết Tracklog đã lưu (Saved Tracks)
+      if (!map.getSource('saved-tracks-source')) {
+        map.addSource('saved-tracks-source', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] }
+        });
+        map.addLayer({
+          id: 'saved-tracks-glow',
+          type: 'line',
+          source: 'saved-tracks-source',
+          paint: {
+            'line-color': ['coalesce', ['get', 'color'], '#00e5ff'],
+            'line-width': 6,
+            'line-opacity': 0.4,
+            'line-blur': 2
+          }
+        });
+        map.addLayer({
+          id: 'saved-tracks-main',
+          type: 'line',
+          source: 'saved-tracks-source',
+          paint: {
+            'line-color': ['coalesce', ['get', 'color'], '#00e5ff'],
+            'line-width': 3.5,
+            'line-opacity': 0.95
+          }
+        });
+      }
+
+      // 2. Layer vết đang ghi trực tiếp (Live Tracklog)
+      if (!map.getSource('live-track-source')) {
+        map.addSource('live-track-source', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] }
+        });
+        map.addLayer({
+          id: 'live-track-glow',
+          type: 'line',
+          source: 'live-track-source',
+          paint: {
+            'line-color': '#ff3d00',
+            'line-width': 7,
+            'line-opacity': 0.5,
+            'line-blur': 2.5
+          }
+        });
+        map.addLayer({
+          id: 'live-track-main',
+          type: 'line',
+          source: 'live-track-source',
+          paint: {
+            'line-color': '#ff3d00',
+            'line-width': 4.5,
+            'line-opacity': 1.0
+          }
+        });
+      }
+
+      // 3. Layer Lô rừng / Đa giác quy hoạch (Polygons)
+      if (!map.getSource('polygons-source')) {
+        map.addSource('polygons-source', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] }
+        });
+        map.addLayer({
+          id: 'polygons-fill',
+          type: 'fill',
+          source: 'polygons-source',
+          paint: {
+            'fill-color': ['coalesce', ['get', 'color'], '#22c55e'],
+            'fill-opacity': 0.35
+          }
+        });
+        map.addLayer({
+          id: 'polygons-line',
+          type: 'line',
+          source: 'polygons-source',
+          paint: {
+            'line-color': ['coalesce', ['get', 'color'], '#15803d'],
+            'line-width': 2.2,
+            'line-opacity': 0.9
+          }
+        });
+
+        map.on('click', 'polygons-fill', function(e) {
+          const p = e.features[0].properties;
+          let extra = "";
+          if (p.compartment || p.plot) {
+            extra = `Tiểu khu: ${p.compartment || '-'} | Khoảnh: ${p.subCompartment || '-'} | Lô: ${p.plot || '-'}<br/>`;
+          }
+          new maplibregl.Popup({ offset: 15, closeButton: true })
+            .setLngLat(e.lngLat)
+            .setHTML(`
+              <div style="font-family: sans-serif; padding: 4px;">
+                <strong style="color: #15803d; font-size: 13px;">${p.title || 'Lô rừng'}</strong>
+                <div style="font-size: 12px; color: #334155; margin-top: 4px;">
+                  ${extra}
+                  Diện tích: ${p.areaHa ? parseFloat(p.areaHa).toFixed(2) + ' ha' : 'Chưa tính'}
+                </div>
+              </div>
+            `)
+            .addTo(map);
+        });
+      }
+
+      // 4. Layer các đối tượng GIS khác (gis-features-source)
+      if (!map.getSource('gis-features-source')) {
+        map.addSource('gis-features-source', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] }
+        });
+        map.addLayer({
+          id: 'gis-features-fill',
+          type: 'fill',
+          source: 'gis-features-source',
+          filter: ['==', '$type', 'Polygon'],
+          paint: {
+            'fill-color': ['coalesce', ['get', 'fillColor'], '#3b82f6'],
+            'fill-opacity': 0.35
+          }
+        });
+        map.addLayer({
+          id: 'gis-features-line',
+          type: 'line',
+          source: 'gis-features-source',
+          paint: {
+            'line-color': ['coalesce', ['get', 'color'], '#1d4ed8'],
+            'line-width': 2.0,
+            'line-opacity': 0.9
+          }
+        });
+      }
+    }
+
+    function openGisLayersPanel() {
+      document.getElementById('gis-modal').style.display = 'block';
+    }
+
+    function closeGisLayersPanel() {
+      document.getElementById('gis-modal').style.display = 'none';
+    }
+
+    // Bật/tắt công tắc tổng Lớp GIS (Đồng bộ với 2D)
+    function toggleAllGisLayersMaster(visible) {
+      showGisMaster = visible;
+      
+      // Bật/tắt hiển thị trên WebGL 3D
+      if (map.getLayer('polygons-fill')) {
+        map.setLayoutProperty('polygons-fill', 'visibility', visible ? 'visible' : 'none');
+        map.setLayoutProperty('polygons-line', 'visibility', visible ? 'visible' : 'none');
+      }
+      if (map.getLayer('gis-features-fill')) {
+        map.setLayoutProperty('gis-features-fill', 'visibility', visible ? 'visible' : 'none');
+        map.setLayoutProperty('gis-features-line', 'visibility', visible ? 'visible' : 'none');
+      }
+
+      // Cập nhật tất cả các checkbox con trong bảng
+      document.querySelectorAll('.gis-layer-child-switch').forEach(sw => {
+        sw.checked = visible;
+      });
+
+      // Gửi tín hiệu đồng bộ về Android 2D
+      if (window.AndroidBridge && window.AndroidBridge.toggleAllGisLayers) {
+        window.AndroidBridge.toggleAllGisLayers(visible);
+      }
+    }
+
+    // Bật/tắt từng lớp GIS cụ thể (Đồng bộ với 2D)
+    function toggleSingleGisLayer(layerId, isVisible) {
+      // Gửi sang Android để cập nhật cơ sở dữ liệu và chế độ 2D
+      if (window.AndroidBridge && window.AndroidBridge.toggleGisLayer) {
+        window.AndroidBridge.toggleGisLayer(layerId);
+      }
+    }
+
+    function toggleWaypointsVisibility(visible) {
+      showWaypoints = visible;
+      waypointMarkers.forEach(m => {
+        m.getElement().style.display = visible ? 'flex' : 'none';
+      });
+    }
+
+    function toggleTracksVisibility(visible) {
+      showTracks = visible;
+      if (map.getLayer('saved-tracks-main')) {
+        map.setLayoutProperty('saved-tracks-glow', 'visibility', visible ? 'visible' : 'none');
+        map.setLayoutProperty('saved-tracks-main', 'visibility', visible ? 'visible' : 'none');
+      }
+    }
+
+    // Cập nhật giao diện danh sách các lớp GIS đồng bộ từ 2D
+    function updateGisLayersUI(metaList) {
+      cachedGisLayersMeta = metaList || [];
+      const container = document.getElementById('dynamic-gis-layers-container');
+      if (!container) return;
+
+      if (!metaList || metaList.length === 0) {
+        container.innerHTML = '<div style="font-size: 11px; color: #64748b; padding: 4px;">Không có lớp GIS nào được tải.</div>';
+        return;
+      }
+
+      let html = '';
+      metaList.forEach(layer => {
+        const isChecked = layer.isVisible ? 'checked' : '';
+        html += `
+          <div class="gis-layer-item">
+            <div class="gis-layer-info">
+              <div class="gis-color-dot" style="background: ${layer.color || '#3b82f6'};"></div>
+              <span>${layer.name || 'Lớp GIS'}</span>
+            </div>
+            <label class="switch-toggle">
+              <input type="checkbox" class="gis-layer-child-switch" ${isChecked} onchange="toggleSingleGisLayer(${layer.id}, this.checked)">
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    /* ========================================================
+       4. ĐỒNG BỘ DỮ LIỆU GIS TỪ ANDROID NATIVE
+       ======================================================== */
+    let lastGps = null;
+    let gpsMarker = null;
+    let waypointMarkers = [];
+    let isTrackingGpx = false;
+
+    window.updateGisData = function(data) {
+      if (typeof data === 'string') {
+        try { data = JSON.parse(data); } catch(e) { console.error('Parse GIS error:', e); return; }
+      }
+      if (!data) return;
+
+      // 0. Lưu cấu hình hệ tọa độ từ hệ thống
+      if (data.coordSys) {
+        currentSystemInfo = data.coordSys;
+        updateCoordsHUD();
+      }
+
+      // 1. Cập nhật vị trí GPS theo Hệ tọa độ cấu hình hệ thống
+      if (data.gps && typeof data.gps.lat === 'number' && typeof data.gps.lon === 'number') {
+        lastGps = data.gps;
+        updateGpsMarker(data.gps, data.compassAzimuth || 0);
+        const badgeGps = document.getElementById('badge-gps');
+        if (badgeGps) {
+          const eleStr = (data.gps.ele && !isNaN(data.gps.ele)) ? ` (${Math.round(data.gps.ele)}m)` : '';
+          badgeGps.className = 'badge badge-gps-on';
+          if (data.gps.x && data.gps.y) {
+            badgeGps.innerText = `📍 GPS: X: ${data.gps.x}, Y: ${data.gps.y}${eleStr}`;
+          } else {
+            badgeGps.innerText = `📍 GPS: ${data.gps.lat.toFixed(4)}, ${data.gps.lon.toFixed(4)}${eleStr}`;
+          }
+        }
+      }
+
+      // 2. Cập nhật trạng thái Tracklog
+      if (typeof data.isTracking === 'boolean') {
+        isTrackingGpx = data.isTracking;
+        const isTrackPaused = !!data.isTrackPaused;
+        const btnTrack = document.getElementById('btnTracklog');
+        const badgeTrack = document.getElementById('badge-track');
+        if (isTrackingGpx) {
+          btnTrack.classList.add('tracking-active');
+          const count = (data.liveTrack && data.liveTrack.length) ? ` (${data.liveTrack.length}đ)` : '';
+          badgeTrack.className = 'badge badge-track-on';
+          if (isTrackPaused) {
+            badgeTrack.style.background = 'rgba(245, 158, 11, 0.35)';
+            badgeTrack.style.color = '#fbbf24';
+            badgeTrack.style.borderColor = 'rgba(245, 158, 11, 0.65)';
+            badgeTrack.innerText = `⏸ Tạm dừng${count}`;
+          } else {
+            badgeTrack.style.background = '';
+            badgeTrack.style.color = '';
+            badgeTrack.style.borderColor = '';
+            badgeTrack.innerText = `🔴 Ghi${count}`;
+          }
+        } else {
+          btnTrack.classList.remove('tracking-active');
+          badgeTrack.className = 'badge badge-track-off';
+          badgeTrack.style.background = '';
+          badgeTrack.style.color = '';
+          badgeTrack.style.borderColor = '';
+          badgeTrack.innerText = '🛰️ Tắt';
+        }
+      }
+
+      // 3. Cập nhật Live Track Points
+      if (data.liveTrack && map.getSource('live-track-source')) {
+        const coords = data.liveTrack.map(pt => [pt[0], pt[1]]);
+        const feature = (coords.length >= 2) ? {
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: coords }
+        } : null;
+        map.getSource('live-track-source').setData({
+          type: 'FeatureCollection',
+          features: feature ? [feature] : []
+        });
+      }
+
+      // 4. Cập nhật các Tracklog đã lưu
+      if (data.savedTracks && map.getSource('saved-tracks-source')) {
+        const features = data.savedTracks.map(t => ({
+          type: 'Feature',
+          properties: { name: t.name, color: t.color || '#00e5ff' },
+          geometry: { type: 'LineString', coordinates: t.points }
+        })).filter(f => f.geometry.coordinates && f.geometry.coordinates.length >= 2);
+
+        map.getSource('saved-tracks-source').setData({
+          type: 'FeatureCollection',
+          features: features
+        });
+      }
+
+      // 5. Cập nhật Điểm mốc (Waypoints)
+      if (data.waypoints) {
+        renderWaypoints(data.waypoints);
+      }
+
+      // 6. Cập nhật Lô rừng / Đa giác (Polygons)
+      if (data.polygons && map.getSource('polygons-source')) {
+        const features = data.polygons.map(p => {
+          const closed = (p.points && p.points.length >= 3) ? [...p.points, p.points[0]] : [];
+          return {
+            type: 'Feature',
+            properties: {
+              id: p.id,
+              title: p.title,
+              color: p.color || '#22c55e',
+              areaHa: p.areaHa,
+              compartment: p.compartment,
+              subCompartment: p.subCompartment,
+              plot: p.plot
+            },
+            geometry: {
+              type: 'Polygon',
+              coordinates: [closed]
+            }
+          };
+        }).filter(f => f.geometry.coordinates[0].length >= 4);
+
+        map.getSource('polygons-source').setData({
+          type: 'FeatureCollection',
+          features: features
+        });
+      }
+
+      // 7. Cập nhật Metadata danh sách các lớp GIS (đồng bộ với 2D)
+      if (data.gisLayersMeta) {
+        updateGisLayersUI(data.gisLayersMeta);
+      }
+
+      // 8. Cập nhật Các lớp GIS (GIS Features)
+      if (data.gisFeatures && map.getSource('gis-features-source')) {
+        const features = data.gisFeatures.map(f => {
+          const isPoly = f.shapeType === 'POLYGON';
+          const coords = isPoly ? [[...f.points, f.points[0]]] : f.points;
+          return {
+            type: 'Feature',
+            properties: {
+              layerId: f.layerId,
+              layerName: f.layerName,
+              color: f.color || '#3b82f6',
+              fillColor: f.fillColor || '#3b82f6'
+            },
+            geometry: {
+              type: isPoly ? 'Polygon' : 'LineString',
+              coordinates: coords
+            }
+          };
+        });
+
+        map.getSource('gis-features-source').setData({
+          type: 'FeatureCollection',
+          features: features
+        });
+      }
+    };
+
+    function updateGpsMarker(gps, heading) {
+      if (!gpsMarker) {
+        const el = document.createElement('div');
+        el.className = 'user-gps-marker';
+        el.innerHTML = '<div class="user-gps-pulse"></div><div class="user-gps-heading" id="gps-heading-arrow"></div><div class="user-gps-dot"></div>';
+        gpsMarker = new maplibregl.Marker({ element: el })
+          .setLngLat([gps.lon, gps.lat])
+          .addTo(map);
+      } else {
+        gpsMarker.setLngLat([gps.lon, gps.lat]);
+      }
+      const arrow = document.getElementById('gps-heading-arrow');
+      if (arrow) {
+        arrow.style.transform = `rotate(${heading}deg)`;
+      }
+    }
+
+    function flyToUserGps() {
+      if (lastGps) {
+        map.flyTo({
+          center: [lastGps.lon, lastGps.lat],
+          zoom: 15.5,
+          pitch: 62,
+          duration: 1200
+        });
+      } else {
+        alert('Đang chờ tín hiệu GPS...');
+      }
+      if (window.AndroidBridge && window.AndroidBridge.centerGps) {
+        window.AndroidBridge.centerGps();
+      }
+    }
+
+    function renderWaypoints(list) {
+      waypointMarkers.forEach(m => m.remove());
+      waypointMarkers = [];
+
+      list.forEach(wp => {
+        const el = document.createElement('div');
+        el.className = 'waypoint-pin';
+        if (!showWaypoints) el.style.display = 'none';
+
+        const eleLabel = (typeof wp.ele === 'number' && !isNaN(wp.ele)) ? ` (${Math.round(wp.ele)}m)` : '';
+        const wpColor = wp.color || '#ef4444';
+        const hasPhoto = !!wp.photoPath;
+
+        // Biểu tượng bên trong marker mốc đồng bộ với 2D: Camera nếu có ảnh, Pin nếu là điểm mốc
+        const innerIcon = hasPhoto ? `
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="#ffffff">
+            <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/>
+            <path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>
+          </svg>
+        ` : `
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="#ffffff">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+          </svg>
+        `;
+
+        el.innerHTML = `
+          <div class="waypoint-marker-dot" style="background-color: ${wpColor};">
+            ${innerIcon}
+          </div>
+          <div class="waypoint-pin-label">${wp.name || 'Điểm mốc'}${eleLabel}</div>
+        `;
+
+        const sysCoordText = (wp.x && wp.y) ? `
+          <div style="color:#0284c7; font-weight:600; margin-top:4px;">
+            📐 ${currentSystemInfo.name || 'VN-2000'}:<br/>
+            X: ${wp.x} | Y: ${wp.y}
+          </div>
+        ` : '';
+
+        const popup = new maplibregl.Popup({ offset: 25, closeButton: true })
+          .setHTML(`
+            <div style="padding: 8px 4px; font-family: sans-serif; min-width: 185px;">
+              <strong style="color:#f97316; font-size:14px;">${wp.name || 'Điểm mốc'}</strong>
+              <div style="font-size:12px; color:#475569; margin-top:4px;">
+                ${sysCoordText}
+                🌐 WGS84: ${wp.lat.toFixed(6)}, ${wp.lon.toFixed(6)}<br/>
+                🏔️ Độ cao: ${wp.ele ? Math.round(wp.ele) + 'm' : 'Chưa có'}<br/>
+                📝 ${wp.note || 'Không có ghi chú'}
+              </div>
+              <button onclick="navigateToWaypoint3D(${wp.lat}, ${wp.lon})" style="margin-top:8px; width:100%; padding:7px 10px; border:none; border-radius:8px; background:#0284c7; color:#ffffff; font-weight:700; font-size:12px; cursor:pointer;">🧭 Dẫn đường</button>
+            </div>
+          `);
+
+        const marker = new maplibregl.Marker({ element: el })
+          .setLngLat([wp.lon, wp.lat])
+          .setPopup(popup)
+          .addTo(map);
+
+        waypointMarkers.push(marker);
+      });
+    }
+
+    function toggleTracking() {
+      if (window.AndroidBridge && window.AndroidBridge.toggleTracking) {
+        window.AndroidBridge.toggleTracking();
+      } else {
+        alert('Chức năng điều khiển Tracklog gọi từ thiết bị.');
+      }
+    }
+
+    function openWaypointMenu() {
+      const c = map.getCenter();
+      let elev = 0;
+      if (map.queryTerrainElevation) {
+        elev = Math.round(map.queryTerrainElevation([c.lng, c.lat]) || 0);
+      }
+
+      let centerSysText = `Tâm: ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
+      let gpsSysText = lastGps ? `GPS: ${lastGps.lat.toFixed(5)}, ${lastGps.lon.toFixed(5)}` : 'GPS: Chưa có';
+
+      if (window.AndroidBridge && window.AndroidBridge.convertCoords) {
+        try {
+          const res = JSON.parse(window.AndroidBridge.convertCoords(c.lat, c.lng));
+          if (res && res.x && res.y) {
+            centerSysText = `🎯 Tâm [${res.systemName}]:<br/>X: <b>${res.x}</b> | Y: <b>${res.y}</b> (Cao: ${elev}m)`;
+          }
+          if (lastGps) {
+            const gRes = JSON.parse(window.AndroidBridge.convertCoords(lastGps.lat, lastGps.lon));
+            if (gRes && gRes.x && gRes.y) {
+              const gEle = lastGps.ele ? ` (Cao: ${Math.round(lastGps.ele)}m)` : '';
+              gpsSysText = `📍 GPS [${gRes.systemName}]:<br/>X: <b>${gRes.x}</b> | Y: <b>${gRes.y}</b>${gEle}`;
+            }
+          }
+        } catch (e) {}
+      }
+
+      const infoEl = document.getElementById('waypoint-modal-info');
+      infoEl.innerHTML = `
+        <div style="color:#38bdf8; font-weight:700; margin-bottom:5px;">Hệ tọa độ: ${currentSystemInfo.name}</div>
+        <div style="margin-bottom:5px;">${centerSysText}</div>
+        <div>${gpsSysText}</div>
+      `;
+      document.getElementById('waypoint-modal').style.display = 'block';
+    }
+
+    function closeWaypointMenu() {
+      document.getElementById('waypoint-modal').style.display = 'none';
+    }
+
+    function confirmSaveWaypoint(mode) {
+      closeWaypointMenu();
+      const c = map.getCenter();
+      let elev = 0;
+      if (map.queryTerrainElevation) {
+        elev = Math.round(map.queryTerrainElevation([c.lng, c.lat]) || 0);
+      }
+
+      if (mode === 'native') {
+        if (window.AndroidBridge && window.AndroidBridge.openAddWaypointDialog) {
+          window.AndroidBridge.openAddWaypointDialog();
+        }
+      } else if (mode === 'quick_center') {
+        const name = prompt('Nhập tên điểm mốc tại tâm bản đồ 3D:', `Điểm ${waypointMarkers.length + 1}`);
+        if (name && name.trim()) {
+          if (window.AndroidBridge && window.AndroidBridge.saveWaypointDirect) {
+            window.AndroidBridge.saveWaypointDirect(c.lat, c.lng, elev, name.trim());
+          }
+        }
+      } else if (mode === 'quick_gps') {
+        if (!lastGps) {
+          alert('Chưa có vị trí GPS chính xác.');
+          return;
+        }
+        const name = prompt('Nhập tên điểm mốc tại vị trí GPS:', `Điểm GPS ${waypointMarkers.length + 1}`);
+        if (name && name.trim()) {
+          if (window.AndroidBridge && window.AndroidBridge.saveWaypointDirect) {
+            window.AndroidBridge.saveWaypointDirect(lastGps.lat, lastGps.lon, lastGps.ele || 0, name.trim());
+          }
+        }
+      }
+    }
+
+    /* ========================================================
+       5. CÔNG CỤ ĐO KHOẢNG CÁCH & DIỆN TÍCH
+       ======================================================== */
+    let measureMode = null;
+    let measurePoints = [];
+
+    function initMeasureLayers() {
+      if (!map.getSource('measure-source')) {
+        map.addSource('measure-source', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] }
+        });
+
+        map.addLayer({
+          id: 'measure-polygon-fill',
+          type: 'fill',
+          source: 'measure-source',
+          filter: ['==', '$type', 'Polygon'],
+          paint: {
+            'fill-color': '#4ade80',
+            'fill-opacity': 0.35
+          }
+        });
+
+        map.addLayer({
+          id: 'measure-line',
+          type: 'line',
+          source: 'measure-source',
+          filter: ['in', '$type', 'LineString', 'Polygon'],
+          paint: {
+            'line-color': '#ef4444',
+            'line-width': 3,
+            'line-dasharray': [2, 2]
+          }
+        });
+
+        map.addLayer({
+          id: 'measure-points',
+          type: 'circle',
+          source: 'measure-source',
+          filter: ['==', '$type', 'Point'],
+          paint: {
+            'circle-radius': 6,
+            'circle-color': '#ffffff',
+            'circle-stroke-color': '#ef4444',
+            'circle-stroke-width': 2.5
+          }
+        });
+      }
+    }
+
+    function toggleMeasureTool() {
+      if (measureMode) {
+        stopMeasure();
+      } else {
+        startMeasure('distance');
+      }
+    }
+
+    function switchMeasureMode(mode) {
+      if (measureMode === mode) return;
+      startMeasure(mode);
+    }
+
+    function startMeasure(mode) {
+      if (measureMode === mode) {
+        stopMeasure();
+        return;
+      }
+      measureMode = mode;
+      measurePoints = [];
+      updateMeasureUI();
+      document.getElementById('btnMeasure')?.classList.add('measure-active');
+      const btnD = document.getElementById('btnModeDist');
+      const btnA = document.getElementById('btnModeArea');
+      if (btnD) {
+        btnD.style.background = mode === 'distance' ? '#0284c7' : '';
+        btnD.style.borderColor = mode === 'distance' ? '#38bdf8' : '';
+      }
+      if (btnA) {
+        btnA.style.background = mode === 'area' ? '#059669' : '';
+        btnA.style.borderColor = mode === 'area' ? '#4ade80' : '';
+      }
+      document.getElementById('measure-panel').style.display = 'block';
+      document.getElementById('measure-title').innerText =
+        mode === 'distance' ? 'Đo khoảng cách (chạm bản đồ)' : 'Đo diện tích (chạm >= 3 điểm)';
+      document.getElementById('measure-result').innerText = 'Chạm để thêm điểm';
+    }
+
+    function stopMeasure() {
+      measureMode = null;
+      measurePoints = [];
+      updateMeasureUI();
+      document.getElementById('btnMeasure')?.classList.remove('measure-active');
+      document.getElementById('measure-panel').style.display = 'none';
+    }
+
+    function clearMeasure() {
+      measurePoints = [];
+      updateMeasureUI();
+      document.getElementById('measure-result').innerText = 'Chạm để thêm điểm';
+    }
+
+    function undoMeasurePoint() {
+      if (measurePoints.length > 0) {
+        measurePoints.pop();
+        updateMeasureUI();
+      }
+    }
+
+    function navigateToWaypoint3D(lat, lon) {
+      if (window.AndroidBridge && window.AndroidBridge.navigateToPoint) {
+        window.AndroidBridge.navigateToPoint(lat, lon);
+      }
+    }
+
+    function createWaypointAtLngLat3D(lngLat) {
+      if (!lngLat || measureMode) return;
+      let elev = 0;
+      if (map.queryTerrainElevation) {
+        elev = Math.round(map.queryTerrainElevation([lngLat.lng, lngLat.lat]) || 0);
+      }
+      const defaultName = `Điểm ${waypointMarkers.length + 1}`;
+      const name = prompt(`Tạo điểm tại vị trí vừa ấn giữ (${lngLat.lat.toFixed(5)}, ${lngLat.lng.toFixed(5)}):`, defaultName);
+      if (name && name.trim()) {
+        if (window.AndroidBridge && window.AndroidBridge.saveWaypointDirect) {
+          window.AndroidBridge.saveWaypointDirect(lngLat.lat, lngLat.lng, elev, name.trim());
+        }
+      }
+    }
+
+    map.on('contextmenu', function(e) {
+      if (e && e.originalEvent && e.originalEvent.preventDefault) e.originalEvent.preventDefault();
+      if (!measureMode) {
+        createWaypointAtLngLat3D(e.lngLat);
+      }
+    });
+
+    (function setup3DLongPress() {
+      const container = map.getContainer();
+      let holdTimer = null;
+      let startX = 0;
+      let startY = 0;
+      function cancelHold() {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+      }
+      container.addEventListener('touchstart', function(ev) {
+        cancelHold();
+        if (!ev.touches || ev.touches.length !== 1 || measureMode) return;
+        const t = ev.touches[0];
+        startX = t.clientX;
+        startY = t.clientY;
+        const rect = container.getBoundingClientRect();
+        const ptX = t.clientX - rect.left;
+        const ptY = t.clientY - rect.top;
+        holdTimer = setTimeout(function() {
+          holdTimer = null;
+          try {
+            const lngLat = map.unproject([ptX, ptY]);
+            createWaypointAtLngLat3D(lngLat);
+          } catch (_) {}
+        }, 550);
+      }, { passive: true });
+      container.addEventListener('touchmove', function(ev) {
+        if (!holdTimer || !ev.touches || ev.touches.length !== 1) {
+          cancelHold();
+          return;
+        }
+        const t = ev.touches[0];
+        if (Math.hypot(t.clientX - startX, t.clientY - startY) > 10) {
+          cancelHold();
+        }
+      }, { passive: true });
+      container.addEventListener('touchend', cancelHold, { passive: true });
+      container.addEventListener('touchcancel', cancelHold, { passive: true });
+    })();
+
+    map.on('click', function(e) {
+      const contourModal = document.getElementById('contour-modal');
+      const gisModal = document.getElementById('gis-modal');
+      const wpModal = document.getElementById('waypoint-modal');
+      if ((contourModal && contourModal.style.display === 'block') ||
+          (gisModal && gisModal.style.display === 'block') ||
+          (wpModal && wpModal.style.display === 'block')) {
+        closeContourPanel();
+        closeGisLayersPanel();
+        closeWaypointMenu();
+        return;
+      }
+      if (!measureMode) {
+        if (areToolsExpanded) {
+          toggle3DToolsPanel(false);
+        }
+        return;
+      }
+      measurePoints.push([e.lngLat.lng, e.lngLat.lat]);
+      updateMeasureUI();
+    });
+
+    function haversineDist(p1, p2) {
+      const R = 6371000;
+      const dLat = (p2[1] - p1[1]) * Math.PI / 180;
+      const dLon = (p2[0] - p1[0]) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(p1[1] * Math.PI / 180) * Math.cos(p2[1] * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return R * c;
+    }
+
+    function polygonAreaM2(coords) {
+      if (coords.length < 3) return 0;
+      const R = 6378137;
+      let total = 0;
+      for (let i = 0; i < coords.length; i++) {
+        const j = (i + 1) % coords.length;
+        const p1 = coords[i];
+        const p2 = coords[j];
+        total += ((p2[0] - p1[0]) * Math.PI / 180) *
+                 (2 + Math.sin(p1[1] * Math.PI / 180) + Math.sin(p2[1] * Math.PI / 180));
+      }
+      return Math.abs(total * R * R / 2.0);
+    }
+
+    function updateMeasureUI() {
+      const source = map.getSource('measure-source');
+      if (!source) return;
+
+      const features = [];
+      measurePoints.forEach((pt, idx) => {
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: pt },
+          properties: { index: idx }
+        });
+      });
+
+      if (measureMode === 'distance') {
+        if (measurePoints.length >= 2) {
+          features.push({
+            type: 'Feature',
+            geometry: { type: 'LineString', coordinates: measurePoints },
+            properties: {}
+          });
+          let totalMeters = 0;
+          for (let i = 0; i < measurePoints.length - 1; i++) {
+            totalMeters += haversineDist(measurePoints[i], measurePoints[i+1]);
+          }
+          if (totalMeters >= 1000) {
+            document.getElementById('measure-result').innerText = (totalMeters / 1000).toFixed(2) + ' km';
+          } else {
+            document.getElementById('measure-result').innerText = totalMeters.toFixed(1) + ' m';
+          }
+        } else if (measurePoints.length === 1) {
+          document.getElementById('measure-result').innerText = 'Chạm điểm tiếp theo';
+        }
+      } else if (measureMode === 'area') {
+        if (measurePoints.length >= 3) {
+          const closed = [...measurePoints, measurePoints[0]];
+          features.push({
+            type: 'Feature',
+            geometry: { type: 'Polygon', coordinates: [closed] },
+            properties: {}
+          });
+          const areaM2 = polygonAreaM2(measurePoints);
+          if (areaM2 >= 10000) {
+            document.getElementById('measure-result').innerText =
+              (areaM2 / 10000).toFixed(2) + ' ha (' + Math.round(areaM2).toLocaleString('vi-VN') + ' m²)';
+          } else {
+            document.getElementById('measure-result').innerText = Math.round(areaM2).toLocaleString('vi-VN') + ' m²';
+          }
+        } else {
+          document.getElementById('measure-result').innerText = `Đã chọn ${measurePoints.length}/3 điểm`;
+        }
+      }
+
+      source.setData({
+        type: 'FeatureCollection',
+        features: features
+      });
+    }
+  </script>
+</body>
+</html>
