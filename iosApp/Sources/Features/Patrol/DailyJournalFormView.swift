@@ -119,7 +119,7 @@ struct DailyJournalFormView: View {
                 onMapExtract: { showExtract = true }
             )
         }
-        .navigationBarHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showExtract) { NavigationStack { MapExtractSheet() }.environmentObject(viewModel) }
         .sheet(isPresented: $showMail) {
             if let url = exportedDocxURL {

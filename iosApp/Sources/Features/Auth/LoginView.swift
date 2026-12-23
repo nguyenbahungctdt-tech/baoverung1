@@ -132,7 +132,7 @@ struct LoginView: View {
                             VStack(spacing: 8) {
                                 Divider()
                                 TextField("Họ và tên", text: $name).textFieldStyle(.roundedBorder)
-                                TextField("Gmail", text: $email).textFieldStyle(.roundedBorder).keyboardType(.emailAddress).autocapitalization(.none)
+                                TextField("Gmail", text: $email).textFieldStyle(.roundedBorder).keyboardType(.emailAddress).textInputAutocapitalization(.never)
                                 TextField("Số điện thoại", text: $phone).textFieldStyle(.roundedBorder).keyboardType(.phonePad)
                                 Menu {
                                     ForEach(units, id: \.self) { u in Button(u) { unit = u } }
@@ -261,7 +261,7 @@ struct LoginView: View {
                         TextField("Email nhận báo cáo thực địa mặc định", text: $reportRecipient)
                             .textFieldStyle(.roundedBorder)
                             .keyboardType(.emailAddress)
-                            .autocapitalization(.none)
+                            .textInputAutocapitalization(.never)
                         HStack {
                             Text("Tự động đính kèm tệp Word, GPX & ảnh hiện trường")
                                 .font(.caption2)

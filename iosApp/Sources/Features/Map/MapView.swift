@@ -27,6 +27,7 @@ struct MapView: View {
     @State private var trackTitleInput: String = "Tracklog tuần tra"
     @State private var showBaseMapModal = false
     @State private var showPlusMenu = false
+    @State private var showNkMenu = false
     @State private var showCoordSelector = false
     @State private var isHudExpanded = true
 
@@ -193,15 +194,12 @@ struct MapView: View {
                             action: onOpenCamera
                         )
 
-                        // Cyan NK (Nhật ký) Menu FAB
-                        Menu {
-                            Button { onOpenPatrolForm() } label: { Label("Biên bản sự vụ", systemImage: "exclamationmark.triangle.fill") }
-                            Button { onOpenDailyJournal() } label: { Label("Nhật ký hằng ngày", systemImage: "book.fill") }
-                            Button { onOpenFloraFauna() } label: { Label("Điều tra động thực vật", systemImage: "leaf.fill") }
-                            Button { onOpenNaturalImpact() } label: { Label("Tác động thiên nhiên", systemImage: "flame.fill") }
-                            Divider()
-                            Button { onOpenMapExtract() } label: { Label("Sơ đồ trích lục PDF", systemImage: "doc.richtext.fill") }
-                            Button { onOpenConverter() } label: { Label("Chuyển đổi tọa độ", systemImage: "arrow.left.arrow.right") }
+                        // Cyan NK (Nhật ký) Popup Card matching live Samsung a01_data_expanded.png!
+                        Button {
+                            withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
+                                showNkMenu.toggle()
+                                if showNkMenu { showPlusMenu = false }
+                            }
                         } label: {
                             VStack(spacing: 1) {
                                 Image(systemName: "doc.text.fill").font(.system(size: 16))
@@ -253,12 +251,55 @@ struct MapView: View {
                         ) {
                             withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) {
                                 showPlusMenu.toggle()
+                                if showPlusMenu { showNkMenu = false }
                             }
                         }
                     }
                     .padding(.trailing, 10)
                     .padding(.bottom, 10)
                 }
+            }
+
+            // Floating Dark NK Menu Card matching live Samsung a01_data_expanded.png
+            if showNkMenu {
+                Color.black.opacity(0.2).ignoresSafeArea().onTapGesture {
+                    withAnimation { showNkMenu = false }
+                }
+                VStack {
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        VStack(alignment: .leading, spacing: 12) {
+                            nkMenuRow(icon: "calendar.badge.checkmark", ring: Color(hex: "#38BDF8"), title: "Nhật ký ngày") {
+                                showNkMenu = false; onOpenDailyJournal()
+                            }
+                            nkMenuRow(icon: "exclamationmark.triangle.fill", ring: Color(hex: "#EF4444"), title: "Nhật ký sự vụ") {
+                                showNkMenu = false; onOpenPatrolForm()
+                            }
+                            nkMenuRow(icon: "pawprint.fill", ring: Color(hex: "#4ADE80"), title: "Nhật ký động thực vật") {
+                                showNkMenu = false; onOpenFloraFauna()
+                            }
+                            nkMenuRow(icon: "flame.fill", ring: Color(hex: "#FB923C"), title: "Tác động tự nhiên") {
+                                showNkMenu = false; onOpenNaturalImpact()
+                            }
+                            Divider().background(Color.white.opacity(0.15))
+                            nkMenuRow(icon: "doc.richtext.fill", ring: Color(hex: "#A78BFA"), title: "Sơ đồ trích lục PDF") {
+                                showNkMenu = false; onOpenMapExtract()
+                            }
+                            nkMenuRow(icon: "arrow.left.arrow.right", ring: Color(hex: "#FACC15"), title: "Chuyển đổi tọa độ") {
+                                showNkMenu = false; onOpenConverter()
+                            }
+                        }
+                        .padding(14)
+                        .background(Color(hex: "#D90F172A"))
+                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.15), lineWidth: 1))
+                        .cornerRadius(18)
+                        .shadow(color: .black.opacity(0.5), radius: 10)
+                        .padding(.trailing, 72)
+                        .padding(.bottom, 76)
+                    }
+                }
+                .transition(.scale.combined(with: .opacity))
             }
 
             // Basemap selector modal
@@ -395,6 +436,22 @@ struct MapView: View {
                 .stroke(Color.white.opacity(0.2), lineWidth: 0.8)
         )
         .cornerRadius(14)
+    }
+
+    private func nkMenuRow(icon: String, ring: Color, title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().fill(Color(hex: "#0F172A")).frame(width: 34, height: 34)
+                    Circle().stroke(ring, lineWidth: 1.5).frame(width: 34, height: 34)
+                    Image(systemName: icon).font(.system(size: 14, weight: .semibold)).foregroundColor(ring)
+                }
+                Text(title)
+                    .font(.system(size: 13.5, weight: .bold))
+                    .foregroundColor(.white)
+                Spacer(minLength: 8)
+            }
+        }
     }
 
     private func neonCircleBtn(

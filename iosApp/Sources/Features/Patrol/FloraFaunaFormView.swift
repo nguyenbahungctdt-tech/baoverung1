@@ -116,7 +116,7 @@ struct FloraFaunaFormView: View {
                 onMapExtract: { showExtract = true }
             )
         }
-        .navigationBarHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: Binding(get: { activeSigSlot != nil }, set: { if !$0 { activeSigSlot = nil } })) {
             let slot = activeSigSlot ?? "CRE"
             SignaturePadView(title: slot == "REV" ? "Chữ ký Người kiểm tra" : "Chữ ký Người điều tra") { path in

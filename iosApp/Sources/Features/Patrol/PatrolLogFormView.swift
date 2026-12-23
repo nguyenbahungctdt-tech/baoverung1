@@ -121,7 +121,7 @@ struct PatrolLogFormView: View {
                 onMapExtract: { showExtract = true }
             )
         }
-        .navigationBarHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
         .onAppear { if leaderName.isEmpty { leaderName = viewModel.userSession.effectiveName() } }
         .sheet(isPresented: Binding(get: { activeSigSlot != nil }, set: { if !$0 { activeSigSlot = nil } })) {
             let slot = activeSigSlot ?? "CREATOR"

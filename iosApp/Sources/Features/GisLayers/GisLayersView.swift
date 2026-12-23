@@ -22,6 +22,7 @@ struct GisLayersView: View {
     @State private var selectedCategory: GisImportCategory = .all
     @State private var searchQuery = ""
     @State private var showSearch = false
+    @State private var confirmDeleteAll = false
 
     private var filteredLayers: [GisLayerEntity] {
         viewModel.gisLayers.filter { layer in
@@ -123,7 +124,7 @@ struct GisLayersView: View {
                             Image(systemName: "icloud.and.arrow.down.fill").foregroundColor(Color(hex: "#2D9C6F"))
                             Image(systemName: "arrow.up.left.and.arrow.down.right").foregroundColor(AppColors.forestGreenMain)
                             Button {
-                                for l in viewModel.gisLayers { viewModel.deleteGisLayer(l) }
+                                confirmDeleteAll = true
                             } label: {
                                 Image(systemName: "trash.fill").foregroundColor(Color(hex: "#B91C1C"))
                             }
@@ -181,6 +182,14 @@ struct GisLayersView: View {
             if case .success(let urls) = result, let first = urls.first {
                 viewModel.importGisLayer(url: first)
             }
+        }
+        .alert("Xóa toàn bộ lớp GIS?", isPresented: $confirmDeleteAll) {
+            Button("Xóa tất cả", role: .destructive) {
+                for l in viewModel.gisLayers { viewModel.deleteGisLayer(l) }
+            }
+            Button("Hủy", role: .cancel) {}
+        } message: {
+            Text("Tất cả \(viewModel.gisLayers.count) lớp GIS đã nạp sẽ bị gỡ khỏi danh sách.")
         }
     }
 

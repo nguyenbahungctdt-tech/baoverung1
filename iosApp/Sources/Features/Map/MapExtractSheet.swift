@@ -122,7 +122,7 @@ struct MapExtractSheet: View {
             }
             .background(AppColors.surfaceLight)
         }
-        .navigationBarHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showMail) {
             if let generatedURL {
                 MailComposeSheet(

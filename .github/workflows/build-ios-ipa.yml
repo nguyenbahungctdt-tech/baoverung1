@@ -60,6 +60,7 @@ jobs:
         working-directory: iosApp
         run: |
           set -o pipefail
+          mkdir -p build
           xcodebuild build \
             -project BaoVeRung.xcodeproj \
             -scheme BaoVeRung \
@@ -70,7 +71,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            ENABLE_BITCODE=NO
+            ENABLE_BITCODE=NO \
+            2>&1 | tee build/xcodebuild.log
+
+      - name: Upload xcodebuild log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BaoVeRung-xcodebuild-log
+          path: iosApp/build/xcodebuild.log
+          if-no-files-found: ignore
 
       - name: Package unsigned .ipa
         working-directory: iosApp

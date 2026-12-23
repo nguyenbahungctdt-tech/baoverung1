@@ -38,6 +38,7 @@ struct WaypointsAndTracksView: View {
     @State private var mailAttachments: [URL] = []
     @State private var mailSubject = ""
     @State private var showMail = false
+    @State private var pendingDeleteDay: String?
 
     private var totalCount: Int {
         viewModel.waypoints.count + viewModel.trackLogs.count + viewModel.patrolLogs.count
@@ -135,33 +136,42 @@ struct WaypointsAndTracksView: View {
                         } else {
                             ForEach(groupedByDate, id: \.dayKey) { group in
                                 VStack(spacing: 0) {
-                                    Button {
-                                        if expandedDates.contains(group.dayKey) { expandedDates.remove(group.dayKey) }
-                                        else { expandedDates.insert(group.dayKey) }
-                                    } label: {
-                                        HStack {
-                                            Image(systemName: expandedDates.contains(group.dayKey) ? "chevron.down" : "chevron.right")
-                                                .font(.system(size: 12, weight: .bold))
-                                                .foregroundColor(AppColors.forestGreenMain)
-                                            Text("NGÀY \(group.displayDate) (\(group.items.count) mục)")
-                                                .font(.system(size: 13.5, weight: .heavy))
-                                                .foregroundColor(AppColors.forestGreenDark)
-                                            Spacer()
-                                            Button {
-                                                exportAndMailDay(group.dayKey, displayDate: group.displayDate)
-                                            } label: {
-                                                Image(systemName: "paperplane.fill")
-                                                    .font(.system(size: 15))
+                                    HStack {
+                                        Button {
+                                            if expandedDates.contains(group.dayKey) { expandedDates.remove(group.dayKey) }
+                                            else { expandedDates.insert(group.dayKey) }
+                                        } label: {
+                                            HStack {
+                                                Image(systemName: expandedDates.contains(group.dayKey) ? "chevron.down" : "chevron.right")
+                                                    .font(.system(size: 12, weight: .bold))
                                                     .foregroundColor(AppColors.forestGreenMain)
-                                                    .padding(.trailing, 8)
+                                                Text("NGÀY \(group.displayDate) (\(group.items.count) mục)")
+                                                    .font(.system(size: 13.5, weight: .heavy))
+                                                    .foregroundColor(AppColors.forestGreenDark)
+                                                Spacer()
                                             }
+                                        }
+                                        .buttonStyle(.plain)
+                                        Button {
+                                            exportAndMailDay(group.dayKey, displayDate: group.displayDate)
+                                        } label: {
+                                            Image(systemName: "paperplane.fill")
+                                                .font(.system(size: 15))
+                                                .foregroundColor(AppColors.forestGreenMain)
+                                                .padding(.horizontal, 6)
+                                        }
+                                        .buttonStyle(.plain)
+                                        Button {
+                                            pendingDeleteDay = group.dayKey
+                                        } label: {
                                             Image(systemName: "trash.fill")
                                                 .font(.system(size: 15))
                                                 .foregroundColor(Color(hex: "#B91C1C"))
                                         }
-                                        .padding(.horizontal, 14)
-                                        .padding(.vertical, 13)
+                                        .buttonStyle(.plain)
                                     }
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 13)
                                     if expandedDates.contains(group.dayKey) {
                                         Divider().padding(.horizontal, 12)
                                         VStack(alignment: .leading, spacing: 6) {
@@ -256,6 +266,39 @@ struct WaypointsAndTracksView: View {
                 attachmentURLs: mailAttachments
             )
         }
+        .alert("Xóa dữ liệu ngày?", isPresented: Binding(get: { pendingDeleteDay != nil }, set: { if !$0 { pendingDeleteDay = nil } })) {
+            Button("Xóa", role: .destructive) {
+                if let dayKey = pendingDeleteDay { deleteDay(dayKey) }
+                pendingDeleteDay = nil
+            }
+            Button("Hủy", role: .cancel) { pendingDeleteDay = nil }
+        } message: {
+            Text("Toàn bộ điểm mốc, tracklog, biên bản và nhật ký trong ngày này sẽ bị xóa khỏi thiết bị.")
+        }
+    }
+
+    private func deleteDay(_ dayKey: String) {
+        let db = viewModel.repository.db
+        for wp in viewModel.waypoints where ReportNamingHelper.formatDayKey(wp.timestampUtc) == dayKey {
+            if let id = wp.id { try? db.waypointDao.delete(id: id) }
+        }
+        for trk in viewModel.trackLogs where ReportNamingHelper.formatDayKey(trk.startTimeUtc) == dayKey {
+            if let id = trk.id { try? db.trackLogDao.delete(id: id) }
+        }
+        for p in viewModel.patrolLogs where ReportNamingHelper.formatDayKey(p.discoveryTimeUtc) == dayKey {
+            if let id = p.id { try? db.patrolLogDao.delete(id: id) }
+        }
+        for j in viewModel.dailyJournals where j.dateStr == dayKey || ReportNamingHelper.formatDayKey(j.timestampUtc) == dayKey {
+            if let id = j.id { try? db.dailyJournalDao.delete(id: id) }
+        }
+        for f in viewModel.floraFaunaLogs where ReportNamingHelper.formatDayKey(f.timestampUtc) == dayKey {
+            if let id = f.id { try? db.floraFaunaLogDao.delete(id: id) }
+        }
+        for imp in viewModel.naturalImpactLogs where ReportNamingHelper.formatDayKey(imp.timestampUtc) == dayKey {
+            if let id = imp.id { try? db.naturalImpactLogDao.delete(id: id) }
+        }
+        viewModel.refreshAllData()
+        viewModel.statusBanner = "Đã xóa dữ liệu ngày \(dayKey)"
     }
 
     private func exportAndMailDay(_ dayKey: String, displayDate: String) {

@@ -14,13 +14,13 @@ struct NtripSettingsView: View {
             Section("Cấu hình máy chủ NTRIP") {
                 Toggle("Bật chế độ DGPS / NTRIP", isOn: $vm.config.enableDgps)
                 TextField("Host / IP", text: $vm.config.host)
-                    .autocapitalization(.none)
+                    .textInputAutocapitalization(.never)
                 TextField("Cổng (Port)", value: $vm.config.port, format: .number)
                     .keyboardType(.numberPad)
                 TextField("Mountpoint", text: $vm.config.mountPoint)
-                    .autocapitalization(.none)
+                    .textInputAutocapitalization(.never)
                 TextField("Tài khoản", text: $vm.config.username)
-                    .autocapitalization(.none)
+                    .textInputAutocapitalization(.never)
                 SecureField("Mật khẩu", text: $vm.config.password)
             }
             Section("Trạng thái") {

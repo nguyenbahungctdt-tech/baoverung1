@@ -19,7 +19,7 @@ struct ActivationKeySheet: View {
                 }
                 Section("Mã kích hoạt") {
                     TextField("Nhập mã Key (VD: BVR-XXXX-...)", text: $keyText)
-                        .autocapitalization(.allCharacters)
+                        .textInputAutocapitalization(.characters)
                     if let errorMsg {
                         Text(errorMsg).font(.caption).foregroundColor(.red)
                     }
