@@ -8,10 +8,16 @@ on:
       - 'iosApp/**'
       - '.github/workflows/build-ios-ipa.yml'
 
+concurrency:
+  group: build-ios-ipa-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-ios-ipa:
-    runs-on: macos-latest
-    timeout-minutes: 45
+    runs-on: macos-15
+    timeout-minutes: 25
+    outputs:
+      compile_failed: ${{ steps.xcodebuild.outputs.compile_failed }}
 
     steps:
       - name: Checkout repository
@@ -20,6 +26,110 @@ jobs:
       - name: Show Xcode & macOS versions
         run: |
           sw_vers
+          uname -m
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Optional Firebase GoogleService-Info.plist from Secret
+        env:
+          PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          if [ -n "$PLIST_B64" ]; then
+            echo "$PLIST_B64" | base64 --decode > iosApp/Resources/GoogleService-Info.plist
+            echo "Injected GoogleService-Info.plist from GitHub Secret."
+          elif [ -f iosApp/Resources/GoogleService-Info.plist ]; then
+            echo "Using iosApp/Resources/GoogleService-Info.plist from repository."
+          else
+            echo "WARNING: No GoogleService-Info.plist found — building in offline-only mode."
+          fi
+
+      - name: Generate Xcode project with XcodeGen
+        working-directory: iosApp
+        run: |
+          xcodegen generate
+          ls -la
+
+      - name: Resolve Swift Package dependencies
+        working-directory: iosApp
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project BaoVeRung.xcodeproj \
+            -scheme BaoVeRung \
+            -derivedDataPath build/DerivedData
+
+      - name: Build unsigned Release app (CODE_SIGNING_ALLOWED=NO)
+        id: xcodebuild
+        working-directory: iosApp
+        run: |
+          set -o pipefail
+          mkdir -p build
+          if ! xcodebuild build \
+            -project BaoVeRung.xcodeproj \
+            -scheme BaoVeRung \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ENABLE_BITCODE=NO \
+            2>&1 | tee build/xcodebuild.log; then
+            echo "compile_failed=true" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      - name: Upload xcodebuild log on failure
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: BaoVeRung-xcodebuild-log
+          path: iosApp/build/xcodebuild.log
+          if-no-files-found: ignore
+
+      - name: Package unsigned .ipa
+        working-directory: iosApp
+        run: |
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 2 -name "BaoVeRung.app" -type d | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: BaoVeRung.app not found!"
+            exit 1
+          fi
+          echo "Found app: $APP_PATH"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          rm -rf build/ipa Payload
+          mkdir -p Payload build/ipa
+          cp -R "$APP_PATH" Payload/
+          zip -r -y "build/ipa/BaoVeRung-unsigned-${SHORT_SHA}.ipa" Payload
+          ls -lh build/ipa/
+
+      - name: Upload unsigned .ipa artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: BaoVeRung-iOS-Unsigned-IPA
+          path: iosApp/build/ipa/*.ipa
+          retention-days: 30
+
+  build-ios-ipa-fallback:
+    needs: build-ios-ipa
+    if: ${{ always() && (needs.build-ios-ipa.result == 'failure' || needs.build-ios-ipa.result == 'cancelled') && needs.build-ios-ipa.outputs.compile_failed != 'true' }}
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Show Xcode & macOS versions (Intel fallback)
+        run: |
+          sw_vers
+          uname -m
           xcodebuild -version
 
       - name: Install XcodeGen
@@ -78,7 +188,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v5
         with:
-          name: BaoVeRung-xcodebuild-log
+          name: BaoVeRung-xcodebuild-log-fallback
           path: iosApp/build/xcodebuild.log
           if-no-files-found: ignore
 
@@ -91,15 +201,16 @@ jobs:
             exit 1
           fi
           echo "Found app: $APP_PATH"
+          SHORT_SHA="${GITHUB_SHA::7}"
           rm -rf build/ipa Payload
           mkdir -p Payload build/ipa
           cp -R "$APP_PATH" Payload/
-          zip -r -y build/ipa/BaoVeRung-unsigned.ipa Payload
-          ls -lh build/ipa/BaoVeRung-unsigned.ipa
+          zip -r -y "build/ipa/BaoVeRung-unsigned-${SHORT_SHA}.ipa" Payload
+          ls -lh build/ipa/
 
       - name: Upload unsigned .ipa artifact
         uses: actions/upload-artifact@v5
         with:
           name: BaoVeRung-iOS-Unsigned-IPA
-          path: iosApp/build/ipa/BaoVeRung-unsigned.ipa
+          path: iosApp/build/ipa/*.ipa
           retention-days: 30
