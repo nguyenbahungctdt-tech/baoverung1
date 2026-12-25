@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build-ios-ipa:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 25
     outputs:
       compile_failed: ${{ steps.xcodebuild.outputs.compile_failed }}
@@ -93,6 +93,16 @@ jobs:
           path: iosApp/build/xcodebuild.log
           if-no-files-found: ignore
 
+      - name: Surface xcodebuild errors in Summary on failure
+        if: failure()
+        working-directory: iosApp
+        run: |
+          if [ -f build/xcodebuild.log ]; then
+            grep -E "error:|fatal error:|\*\* BUILD FAILED \*\*" build/xcodebuild.log | head -n 20 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          fi
+
       - name: Package unsigned .ipa
         working-directory: iosApp
         run: |
@@ -119,7 +129,7 @@ jobs:
   build-ios-ipa-fallback:
     needs: build-ios-ipa
     if: ${{ always() && (needs.build-ios-ipa.result == 'failure' || needs.build-ios-ipa.result == 'cancelled') && needs.build-ios-ipa.outputs.compile_failed != 'true' }}
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 30
 
     steps:
