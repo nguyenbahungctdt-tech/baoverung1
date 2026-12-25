@@ -162,14 +162,24 @@ struct RootTabView: View {
                         activeTab = tab
                     } label: {
                         VStack(spacing: 4) {
-                            Image(systemName: tab.systemIcon)
-                                .font(.system(size: 20))
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 4)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .fill(isSelected ? AppColors.navBarIndicator : Color.clear)
-                                )
+                            Group {
+                                switch tab {
+                                case .map:
+                                    Image(systemName: "map.fill").font(.system(size: 20))
+                                case .gisLayers:
+                                    LayersDiamondIcon(color: isSelected ? AppColors.navBarSelected : AppColors.navBarUnselected, size: 20)
+                                case .data:
+                                    FolderSpecialIcon(color: isSelected ? AppColors.navBarSelected : AppColors.navBarUnselected, size: 20)
+                                case .profile:
+                                    Image(systemName: "person.crop.circle.fill").font(.system(size: 20))
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 4)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(isSelected ? AppColors.navBarIndicator : Color.clear)
+                            )
                             Text(tab.label)
                                 .font(AppTypography.navLabel)
                                 .lineLimit(1)

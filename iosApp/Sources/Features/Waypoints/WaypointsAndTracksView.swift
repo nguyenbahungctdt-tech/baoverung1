@@ -164,9 +164,7 @@ struct WaypointsAndTracksView: View {
                                         Button {
                                             pendingDeleteDay = group.dayKey
                                         } label: {
-                                            Image(systemName: "trash.fill")
-                                                .font(.system(size: 15))
-                                                .foregroundColor(Color(hex: "#B91C1C"))
+                                            DeleteSweepIcon(color: Color(hex: "#B91C1C"), size: 16)
                                         }
                                         .buttonStyle(.plain)
                                     }

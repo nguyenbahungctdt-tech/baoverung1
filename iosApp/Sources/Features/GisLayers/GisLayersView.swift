@@ -122,11 +122,11 @@ struct GisLayersView: View {
                         Spacer()
                         HStack(spacing: 14) {
                             Image(systemName: "icloud.and.arrow.down.fill").foregroundColor(Color(hex: "#2D9C6F"))
-                            Image(systemName: "arrow.up.left.and.arrow.down.right").foregroundColor(AppColors.forestGreenMain)
+                            FitAllCornersIcon(color: AppColors.forestGreenMain, size: 17)
                             Button {
                                 confirmDeleteAll = true
                             } label: {
-                                Image(systemName: "trash.fill").foregroundColor(Color(hex: "#B91C1C"))
+                                DeleteSweepIcon(color: Color(hex: "#B91C1C"), size: 16)
                             }
                         }
                         .font(.system(size: 16))
@@ -234,7 +234,7 @@ struct GisLayersView: View {
             }
             Spacer()
             Image(systemName: "list.bullet").font(.system(size: 15)).foregroundColor(.primary.opacity(0.75))
-            Image(systemName: "scope").font(.system(size: 17)).foregroundColor(AppColors.forestGreenMain)
+            GpsCrosshairIcon(color: AppColors.forestGreenMain, size: 18)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 12)

@@ -163,7 +163,7 @@ struct LoginView: View {
                         HStack(spacing: 8) {
                             Button { viewModel.syncAllPending() } label: {
                                 HStack(spacing: 5) {
-                                    Image(systemName: "arrow.triangle.2.circlepath.icloud.fill")
+                                    Image(systemName: "arrow.clockwise.icloud.fill")
                                     Text("ĐỒNG BỘ").font(.system(size: 12.5, weight: .bold))
                                 }
                                 .frame(maxWidth: .infinity)

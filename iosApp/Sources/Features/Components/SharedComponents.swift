@@ -31,15 +31,13 @@ struct SatelliteStatusBarView: View {
         let satVisible = location == nil ? 0 : max(satCount + 5, 12)
         HStack(spacing: 10) {
             HStack(spacing: 5) {
-                Image(systemName: "antenna.radiowaves.left.and.right")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundColor(Color(hex: "#81D4FA"))
+                SatelliteAltIcon(color: Color(hex: "#81D4FA"), size: 17)
                 Text("Vệ tinh: \(satCount)/\(satVisible)")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundColor(.white)
                     .shadow(color: .black.opacity(0.75), radius: 2, y: 1)
             }
-            Image(systemName: isSynced ? "checkmark.icloud.fill" : "arrow.triangle.2.circlepath.icloud.fill")
+            Image(systemName: isSynced ? "checkmark.icloud.fill" : "arrow.clockwise.icloud.fill")
                 .font(.system(size: 16))
                 .foregroundColor(isSynced ? Color(hex: "#66BB6A") : Color(hex: "#38BDF8"))
                 .shadow(color: .black.opacity(0.7), radius: 2, y: 1)

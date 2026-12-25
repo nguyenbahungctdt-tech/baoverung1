@@ -119,12 +119,18 @@ struct MapView: View {
                     Spacer()
 
                     HStack(spacing: 8) {
-                        neonCircleBtn(icon: "map.fill", iconColor: Color(hex: "#FACC15"), border: Color(hex: "#F59E0B")) {
+                        neonCircleView(border: Color(hex: "#F59E0B")) {
                             showBaseMapModal = true
+                        } content: {
+                            MapPinBadgeIcon(color: Color(hex: "#FACC15"), size: 19)
                         }
-                        neonCircleBtn(icon: "square.3.layers.3d", iconColor: Color(hex: "#4ADE80"), border: Color(hex: "#4ADE80"), action: onOpenGisTab)
-                        neonCircleBtn(icon: "arrow.triangle.2.circlepath", iconColor: Color(hex: "#38BDF8"), border: Color(hex: "#38BDF8")) {
+                        neonCircleView(border: Color(hex: "#4ADE80"), action: onOpenGisTab) {
+                            LayersDiamondIcon(color: Color(hex: "#4ADE80"), size: 19)
+                        }
+                        neonCircleView(border: Color(hex: "#38BDF8")) {
                             viewModel.syncAllPending()
+                        } content: {
+                            SyncCircleIcon(color: Color(hex: "#38BDF8"), size: 19)
                         }
                         neonCircleBtn(icon: "gearshape.fill", iconColor: Color(hex: "#38BDF8"), border: Color(hex: "#38BDF8"), action: onOpenSettings)
                     }
@@ -154,27 +160,37 @@ struct MapView: View {
                                 .frame(width: 34, height: 28)
                                 .shadow(color: .black.opacity(0.8), radius: 2)
                         }
-                        neonCircleBtn(icon: "cube.fill", size: 36, iconColor: Color(hex: "#4ADE80"), border: Color(hex: "#4ADE80")) {
+                        neonCircleView(size: 36, border: Color(hex: "#4ADE80")) {
                             viewModel.is3DMode.toggle()
+                        } content: {
+                            Cube3DIcon(color: Color(hex: "#4ADE80"), size: 24)
                         }
-                        neonCircleBtn(icon: "target", size: 36, iconColor: Color(hex: "#38BDF8"), border: Color(hex: "#38BDF8")) {
+                        neonCircleView(size: 36, border: Color(hex: "#38BDF8")) {
                             if tracking.isTracking {
                                 viewModel.showTracklogDialog = true
                             } else {
                                 tracking.startTracking()
                             }
+                        } content: {
+                            RadarRingsIcon(color: Color(hex: "#38BDF8"), size: 20)
                         }
-                        neonCircleBtn(icon: "safari.fill", size: 36, iconColor: Color(hex: "#F87171"), border: Color(hex: "#38BDF8"), action: onOpenCompass)
-                        neonCircleBtn(icon: "location.north.circle.fill", size: 36, iconColor: Color(hex: "#F87171"), border: Color(hex: "#EF4444")) {
+                        neonCircleView(size: 36, border: Color(hex: "#38BDF8"), action: onOpenCompass) {
+                            DualNeedleCompassIcon(size: 20)
+                        }
+                        neonCircleView(size: 36, border: Color(hex: "#EF4444")) {
                             resetNorthToken += 1
+                        } content: {
+                            NorthArrowBIcon(color: Color(hex: "#F87171"), size: 22)
                         }
-                        neonCircleBtn(icon: "scope", size: 36, iconColor: Color(hex: "#38BDF8"), border: Color(hex: "#38BDF8")) {
+                        neonCircleView(size: 36, border: Color(hex: "#38BDF8")) {
                             if let cur = tracking.currentLocation {
                                 centerTarget = cur.coordinate
                                 recenterToken += 1
                             } else {
                                 tracking.requestWhenInUseAuthorization()
                             }
+                        } content: {
+                            GpsCrosshairIcon(color: Color(hex: "#38BDF8"), size: 20)
                         }
                     }
                     .padding(.trailing, 10)
@@ -211,23 +227,21 @@ struct MapView: View {
                                 if showNkMenu { showPlusMenu = false }
                             }
                         } label: {
-                            VStack(spacing: 1) {
-                                Image(systemName: "doc.text.fill").font(.system(size: 16))
-                                Text("NK").font(.system(size: 9, weight: .black))
-                            }
-                            .foregroundColor(Color(hex: "#38BDF8"))
-                            .frame(width: 54, height: 54)
-                            .background(Circle().fill(Color(hex: "#CC0F172A")))
-                            .overlay(Circle().stroke(Color(hex: "#38BDF8"), lineWidth: 2))
-                            .shadow(radius: 5)
+                            ClipboardNKIcon(color: Color(hex: "#38BDF8"), size: 30)
+                                .frame(width: 54, height: 54)
+                                .background(Circle().fill(Color(hex: "#CC0F172A")))
+                                .overlay(Circle().stroke(Color(hex: "#38BDF8"), lineWidth: 2))
+                                .shadow(radius: 5)
                         }
 
                         // Expandable '+' vertical pill (exact match to 17_plus.png!)
                         if showPlusMenu {
                             VStack(spacing: 12) {
-                                neonCircleBtn(icon: "hexagon.fill", size: 42, iconColor: Color(hex: "#4ADE80"), border: Color(hex: "#4ADE80")) {
+                                neonCircleView(size: 42, border: Color(hex: "#4ADE80")) {
                                     showPlusMenu = false
                                     withAnimation { showMeasureBar = true }
+                                } content: {
+                                    PolygonNodeIcon(color: Color(hex: "#4ADE80"), size: 20)
                                 }
                                 neonCircleBtn(icon: "figure.hiking", size: 42, iconColor: Color(hex: "#FB923C"), border: Color(hex: "#38BDF8")) {
                                     showPlusMenu = false
@@ -280,7 +294,7 @@ struct MapView: View {
                     HStack {
                         Spacer()
                         VStack(alignment: .leading, spacing: 12) {
-                            nkMenuRow(icon: "calendar.badge.checkmark", ring: Color(hex: "#38BDF8"), title: "Nhật ký ngày") {
+                            nkMenuRow(icon: "calendar", ring: Color(hex: "#38BDF8"), title: "Nhật ký ngày") {
                                 showNkMenu = false; onOpenDailyJournal()
                             }
                             nkMenuRow(icon: "exclamationmark.triangle.fill", ring: Color(hex: "#EF4444"), title: "Nhật ký sự vụ") {
@@ -568,6 +582,23 @@ struct MapView: View {
             Image(systemName: icon)
                 .font(.system(size: iconSize, weight: .semibold))
                 .foregroundColor(iconColor)
+                .frame(width: size, height: size)
+                .background(Circle().fill(fill))
+                .overlay(Circle().stroke(border, lineWidth: borderWidth))
+                .shadow(color: .black.opacity(0.45), radius: 4, y: 2)
+        }
+    }
+
+    private func neonCircleView<Content: View>(
+        size: CGFloat = 38,
+        fill: Color = Color(hex: "#BF0F172A"),
+        border: Color,
+        borderWidth: CGFloat = 1.5,
+        action: @escaping () -> Void,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        Button(action: action) {
+            content()
                 .frame(width: size, height: size)
                 .background(Circle().fill(fill))
                 .overlay(Circle().stroke(border, lineWidth: borderWidth))
